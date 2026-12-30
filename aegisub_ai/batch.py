@@ -1,0 +1,199 @@
+"""Pair original media with human-timed ASS and train the existing phrase profile."""
+
+import hashlib
+import json
+from collections import defaultdict
+from datetime import datetime
+
+from .ass import read_ass, references
+from .learn import evaluate, examples, train
+from .recognize import recognize
+from .timing import validate
+
+MEDIA = {
+    "wav",
+    "mp3",
+    "m4a",
+    "aac",
+    "ogg",
+    "opus",
+    "flac",
+    "wma",
+    "aiff",
+    "aif",
+    "mka",
+    "mp4",
+    "mkv",
+    "webm",
+    "mov",
+    "avi",
+    "flv",
+    "ts",
+    "mpeg",
+    "m4v",
+}
+
+
+def discover(folder):
+    files = defaultdict(lambda: [[], []])
+    if folder.is_dir():
+        for path in sorted(folder.iterdir()):
+            ext = path.suffix.lower()[1:]
+            if path.is_file() and (ext == "ass" or ext in MEDIA):
+                files[path.stem.casefold()][int(ext == "ass")].append(path)
+    for name, (media, subs) in files.items():
+        if len(media) != 1 or len(subs) != 1:
+            yield (
+                name,
+                None,
+                None,
+                f"Cần đúng 1 media và 1 ASS, tìm thấy {len(media)} media, {len(subs)} ASS.",
+            )
+        else:
+            yield name, media[0], subs[0], None
+
+
+def media_digest(path):
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def dump(path, value):
+    temporary = path.with_suffix(".part")
+    temporary.write_text(
+        json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    temporary.replace(path)
+
+
+def prepare(media, digest, config, cache):
+    key = hashlib.sha256(
+        json.dumps([digest, config, "batch-1"], sort_keys=True).encode()
+    ).hexdigest()
+    path = cache / (key + ".words.json")
+    if path.exists():
+        data = json.loads(path.read_text("utf-8"))
+        validate(data)
+        return data, True
+    data = recognize(media, **config)
+    validate(data)
+    dump(path, data)
+    return data, False
+
+
+def run(dataset, output, config, style=""):
+    run_dir = output / datetime.now().strftime("run-%Y%m%d-%H%M%S-%f")
+    run_dir.mkdir(parents=True, exist_ok=False)
+    print(f"Thư mục kết quả: {run_dir}", flush=True)
+    cache = output / "cache"
+    cache.mkdir(exist_ok=True)
+    summary = {
+        "config": config,
+        "style": style,
+        "files": [],
+        "skipped": [],
+        "evaluation": None,
+    }
+    parts = {"train": [], "test": []}
+    seen = {}
+    for split, pairs in parts.items():
+        for name, media, subs, issue in discover(dataset / split):
+            label = f"{split}/{name}"
+            print(f"Đang xử lý {label} ...", flush=True)
+            try:
+                if issue:
+                    raise ValueError(issue)
+                ass = read_ass(subs, style)
+                digest = media_digest(media)
+                if digest in seen:
+                    raise ValueError(
+                        f"Media giống hệt {seen[digest]}, bỏ qua để tránh trùng."
+                    )
+                data, cached = prepare(media, digest, config, cache)
+                refs = references(ass)
+                if refs[-1][1] > data["duration"] + 100:
+                    raise ValueError(
+                        "Mốc cuối vượt thời lượng audio hơn 1 giây. Kiểm tra phiên bản media."
+                    )
+                if split == "train":
+                    _, _, h, _ = examples(data, ass)
+                    matched = len(h)
+                else:
+                    # Keep difficult test examples even if alignment is weak.
+                    matched = None
+                pairs.append((label, data, ass))
+                seen[digest] = label
+                summary["files"].append(
+                    {
+                        "source": label,
+                        "lines": len(refs),
+                        "matched_train_lines": matched,
+                        "cached": cached,
+                        "words": len(data["words"]),
+                    }
+                )
+                print(
+                    f"  OK · {len(refs)} câu"
+                    + (" · dùng lại kết quả nhận diện" if cached else ""),
+                    flush=True,
+                )
+            except (
+                ValueError,
+                RuntimeError,
+                OSError,
+                KeyError,
+                TypeError,
+                IndexError,
+            ) as exc:
+                summary["skipped"].append({"source": label, "reason": str(exc)})
+                print(f"  Bỏ qua · {exc}", flush=True)
+            dump(run_dir / "report.json", summary)
+    try:
+        if not parts["train"]:
+            raise ValueError("Chưa có cặp hợp lệ trong dataset/train. Xem report.json.")
+        profile = train(parts["train"])
+        summary["stats"] = profile["stats"]
+        if parts["test"]:
+            results = {
+                "default": evaluate(parts["test"]),
+                "trained": evaluate(parts["test"], profile),
+            }
+            summary["evaluation"] = results
+            print(
+                f"F1 mốc câu (±250 ms) · mặc định {results['default']['f1']} · sau học {results['trained']['f1']}"
+            )
+        else:
+            print("Chưa có bài kiểm tra hợp lệ. Chưa đánh giá trên bài mới.")
+        dump(run_dir / "timing.profile.json", profile)
+        print(
+            f"Đã học từ {len(parts['train'])} bài. Đã bỏ qua {len(summary['skipped'])} mục."
+        )
+        print("Mở Tùy chỉnh ngắt câu và chọn", run_dir / "timing.profile.json")
+        return run_dir
+    except ValueError as exc:
+        summary["error"] = str(exc)
+        raise
+    finally:
+        dump(run_dir / "report.json", summary)
+
+
+def audit(folder, style=""):
+    """Check file pairing and timing labels only. Do not decode media or write anything."""
+    issues = []
+    ready = 0
+    lines = 0
+    if not folder.is_dir():
+        issues.append({"error": "Không có thư mục dữ liệu."})
+    for name, media, subs, issue in discover(folder):
+        try:
+            if issue:
+                raise ValueError(issue)
+            if media.stat().st_size == 0:
+                raise ValueError("Tệp media rỗng.")
+            lines += len(references(read_ass(subs, style)))
+            ready += 1
+        except (OSError, ValueError) as exc:
+            issues.append({"name": name, "error": str(exc)})
+    if not ready and not issues:
+        issues.append({"error": "Chưa có tệp media hoặc ASS."})
+    return {"ready": ready, "lines": lines, "issues": issues}

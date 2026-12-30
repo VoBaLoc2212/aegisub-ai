@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aegisub AI · Căn lời bài hát</title>
+<style>
+:root{--ink:#172b33;--muted:#596c73;--bg:#f2f6f5;--line:#dae4e2;--accent:#006f63;--soft:#dcf2ec}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.48 "Segoe UI",system-ui,sans-serif}
+header{background:#102e36;color:white}.bar,main{max-width:1220px;margin:auto;padding:20px 32px}
+.bar,.row,.tabs,.brand{display:flex;align-items:center;gap:12px}.bar,.row{justify-content:space-between}.brand{font-size:20px;font-weight:700;letter-spacing:-.4px}.bar small{color:#b6d5d4}
+.tabs{gap:24px;border-bottom:1px solid var(--line);margin-bottom:22px}
+button,input,select,.btn{font:inherit;color:inherit}button,.btn{border-radius:9px;padding:10px 14px;background:#fff;border:1px solid #cbdad7;cursor:pointer;font-weight:600;text-align:center;display:inline-block}
+button:disabled{opacity:.5;cursor:default}button:hover:enabled,.btn:hover{background:#edf7f4}
+.tabs button{border:none;border-radius:0;padding:10px 0 14px;color:var(--muted);background:none;border-bottom:3px solid transparent}
+.tabs button.active{color:var(--accent);border-color:var(--accent)}
+.primary{background:var(--accent);border:1px solid var(--accent);color:white}.primary:hover:enabled{background:#005c51}
+.grid{display:grid;grid-template-columns:350px minmax(0,1fr);gap:22px;align-items:start}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 4px 14px #17363504}
+h2,h3,p{margin:0}h2{font-size:20px;letter-spacing:-.4px}h3{font-size:16px}
+small,.sub,summary{color:var(--muted);font-size:13px}.sub{margin:6px 0 12px}.drop{border:1.5px dashed #8bb9b3;background:#f4fbf9;color:var(--accent);padding:21px 10px;display:block;overflow-wrap:anywhere;margin:16px 0 12px}
+.drop small{display:block;margin-top:4px;font-weight:400}.drop.hover{background:var(--soft)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:13px;font-weight:600;margin-top:12px}
+select,input{width:100%;min-width:0;border:1px solid #cddbd9;border-radius:8px;padding:9px;background:white;margin-top:6px;font-weight:400;font-size:14px}
+input[type=file]{padding:7px;font-size:12px}input::file-selector-button{border:0;border-radius:5px;padding:6px;background:var(--soft);color:var(--accent);cursor:pointer}
+details{margin:16px 0}summary{cursor:pointer;font-weight:600}.wide{width:100%}.link{border:0;background:none;font-size:13px;color:var(--accent);padding:8px}
+#stage{background:linear-gradient(130deg,#112e39,#184842);border-radius:12px;min-height:150px;display:grid;place-items:center;text-align:center;color:#f4fffc;padding:24px 16px;margin:18px 0 10px}
+#caption{font-size:clamp(18px,2.1vw,28px);font-weight:600;overflow-wrap:anywhere}
+#stage small{color:#b6d5d4}.lit{color:#ffda70}audio{width:100%;height:40px;margin:4px 0}
+#segments{display:flex;gap:2px;height:20px;margin:10px 0 18px;position:relative;background:#edf2f1;border-radius:4px;overflow:hidden}#segments button{position:absolute;border:0;padding:0;height:20px;background:#8ed0be;border-radius:2px}#segments button.check{background:#f4c077}#segments button.current{background:var(--accent)}
+#list{max-height:390px;overflow:auto;margin:12px -8px 6px}#list button{display:grid;width:100%;grid-template-columns:28px 205px 1fr auto;gap:12px;align-items:center;text-align:left;padding:13px 9px;border:0;border-bottom:1px solid #edf2f1;border-radius:6px;font-weight:500;overflow-wrap:anywhere}
+#list button.current{background:var(--soft)}.time{font:12px/1.4 Consolas,monospace;color:#455e69}.badge{font-size:11px;background:#fff1d6;color:#854300;padding:3px 6px;border-radius:5px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#status{margin:0 0 16px;background:#dbefec;padding:12px 18px;border-radius:10px;overflow-wrap:anywhere}#status.error{background:#ffe9df;color:#873c1b}#status:empty,[hidden]{display:none!important}#train{max-width:780px;margin:auto}li{margin:10px 0}#report{margin:16px 0}code{color:#006359}
+@media(max-width:930px){.grid{grid-template-columns:1fr}.bar,main{padding:14px}.card{padding:16px}.bar small{display:none}#list button{grid-template-columns:22px 1fr auto;gap:4px 8px}.time{grid-column:2}#list button span:nth-child(3){grid-column:2;grid-row:2}.badge{grid-column:3;grid-row:2}}
+</style>
+<header><div class="bar"><div class="brand"><svg width="34" height="32" viewBox="0 0 34 32" fill="none" stroke="#70e7be" stroke-width="3.5" stroke-linecap="round"><path d="M3 13v6m7-12v18M17 3v26M24 10v12M31 14v4"/></svg>Aegisub AI</div><small>● &nbsp; Xử lý trên máy của bạn</small></div></header>
+<main>
+<nav class="tabs"><button id="tab1" class="active">Tạo timing</button><button id="tab2">Huấn luyện</button></nav>
+<div id="status" role="status"></div>
+<section class="grid" id="timing">
+<div class="card">
+<h2>Nguồn âm thanh</h2>
+<label id="drop" class="btn drop" for="media"><span id="fileText">＋ Chọn hoặc thả audio, video</span><small>MP3, WAV, FLAC, MP4, MKV và nhiều định dạng khác</small></label>
+<input id="media" type="file" accept="audio/*,video/*,.mkv,.flac,.m4a,.webm,.opus" hidden>
+<div class="pair">
+<label>Ngôn ngữ<select id="language"><option value="vi">Tiếng Việt</option><option value="auto">Tự nhận diện</option><option value="en">Tiếng Anh</option><option value="ja">Tiếng Nhật</option><option value="zh">Tiếng Trung</option><option value="ko">Tiếng Hàn</option><option value="th">Tiếng Thái</option></select></label>
+<label>Whisper<select id="size"><option>tiny</option><option>base</option><option selected>small</option><option>medium</option><option>large-v3</option></select></label>
+</div>
+<label>Nguồn nhận diện<select id="vocals"><option value="false">Âm thanh gốc</option><option value="true">Tách giọng hát trước (UVR)</option></select></label>
+<label>Hiệu ứng karaoke<select id="tag"><option value="kf">Quét màu từng từ (\kf)</option><option value="k">Đổi màu từng từ (\k)</option><option value="off">Chỉ căn từng câu</option></select></label>
+<details><summary>Thiết bị và gợi ý nhận diện</summary>
+<div class="pair"><label>Thiết bị<select id="device"><option value="cpu">CPU</option><option value="cuda">NVIDIA CUDA</option></select></label><label>Track (từ 0)<input type="number" id="track" min="0" value="0"></label></div>
+<label>Gợi ý từ khóa<input type="text" id="prompt" maxlength="300" placeholder="Tên riêng, từ khó nhận diện…"></label></details>
+<details id="adjust"><summary>Tùy chỉnh ngắt câu</summary>
+<div class="pair"><label>Nghỉ tối đa (ms)<input id="gap" type="number" min="50" max="5000" step="10" value="650"></label><label>Ký tự tối đa<input id="chars" type="number" min="8" max="150" value="44"></label></div>
+<label>Mô hình đã học (.profile.json)<input id="profile" type="file" accept=".json"></label>
+<p class="sub" id="profileText">Đang dùng quy tắc mặc định.</p>
+<button class="link" id="reset">Khôi phục quy tắc mặc định</button>
+</details>
+<button class="primary wide" id="run">Nhận diện và tạo timing</button>
+<p class="sub">Lần đầu cần Internet để tải mô hình. Giữ cửa sổ dòng lệnh mở trong khi sử dụng.</p>
+<button class="link wide" id="demo">Thử với dữ liệu mẫu</button>
+</div>
+<div class="card">
+<div class="row"><h2>Xem trước lời hát</h2><small id="summary"></small></div>
+<div id="stage"><div><div id="caption">Chưa có lời hát</div><small id="hint">Chọn một tệp hoặc thử dữ liệu mẫu.</small></div></div>
+<audio controls id="player" hidden></audio>
+<div id="segments" hidden></div>
+<div class="row"><h3>Danh sách câu</h3><small id="inspect">Mốc đầu và cuối theo giờ, phút, giây</small></div>
+<div id="list"></div>
+<p class="sub" id="note">Các dòng cần nghe lại sẽ có nhãn CHECK trong cột Actor của Aegisub.</p>
+<div class="actions"><button class="primary" disabled id="saveAss">Tải phụ đề .ass</button><button disabled id="saveWords">Tải dữ liệu .words.json</button></div>
+</div>
+</section>
+<section class="card" id="train" hidden>
+<h2>Học cách ngắt và căn câu</h2>
+<p class="sub">Mô hình học vị trí chia câu và độ dịch đầu, cuối câu. Giọng hát và từ vựng vẫn do Whisper nhận diện.</p>
+<p class="sub"><strong>Đã có audio gốc và ASS thủ công?</strong> Đặt các cặp cùng tên vào <code>dataset/train</code> và chạy <code>train.bat</code> trong thư mục dự án. Các bước dưới đây dành cho tệp .words.json đã tạo.</p>
+<ol><li>Trong mục Tạo timing, tải cả hai tệp cho mỗi bài. Ví dụ <code>mua.words.json</code> và <code>mua.ass</code>.</li>
+<li>Mở bản ASS trong Aegisub. Nghe, chỉnh mốc và tách hoặc gộp câu. Chỉ giữ một lớp lời hát, không để các câu chồng nhau. Lưu cùng tên.</li>
+<li>Chọn đồng thời các cặp tệp bên dưới. Bạn có thể thử với <code>demo.words.json</code> và <code>demo.ass</code> trong thư mục examples.</li></ol>
+<label>Chọn các cặp tệp đã chỉnh<input id="pairs" type="file" multiple accept=".json,.ass"></label>
+<div class="actions"><button class="primary" id="fit">Huấn luyện</button><button disabled id="saveModel">Tải mô hình</button><button disabled id="apply">Áp dụng ngay</button></div>
+<p id="report"></p><small>Hãy để riêng một số bài chưa dùng khi huấn luyện để đánh giá chất lượng. Không trộn dữ liệu mẫu vào tập bài hát thật.</small>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), audio=$('player')
+let file, data, result, profile=null, trained, base='', url, active=-1, stopAt=null, busy=false
+function statusMsg(s='',err=false){$('status').textContent=s;$('status').className=err?'error':''}
+function tabs(train){
+ $('timing').hidden=train;$('train').hidden=!train
+ $('tab1').classList.toggle('active',!train);$('tab2').classList.toggle('active',train);statusMsg()
+}
+$('tab1').onclick=()=>tabs(false);$('tab2').onclick=()=>tabs(true)
+async function post(path,body,json=false){
+ const headers={'X-Aegisub':'__TOKEN__'}
+ if(json)headers['Content-Type']='application/json'
+ const res=await fetch(path,{method:'POST',headers,body:json?JSON.stringify(body):body})
+ const obj=await res.json()
+ if(!res.ok)throw Error(obj.error||obj.detail?.[0]?.msg||'Kiểm tra lại dữ liệu.')
+ return obj
+}
+async function work(msg,fn){
+ if(busy)return
+ busy=true;statusMsg(msg)
+ const controls=[...document.querySelectorAll('input,select,#run,#demo,#fit,#apply,#reset,#tab1,#tab2')]
+ const old=controls.map(c=>c.disabled);controls.forEach(c=>c.disabled=true)
+ try{await fn();statusMsg()}catch(e){statusMsg(e.message,true)}
+ finally{busy=false;controls.forEach((c,i)=>c.disabled=old[i]);$('apply').disabled=!trained}
+}
+function clearOutput(){
+ audio.pause();active=-1;stopAt=null;result=null
+ $('list').replaceChildren();$('segments').replaceChildren();$('segments').hidden=true
+ $('caption').textContent='Chưa có lời hát';$('hint').textContent='Chọn tệp và chạy nhận diện.'
+ $('summary').textContent='';$('inspect').textContent='';$('saveWords').disabled=$('saveAss').disabled=true
+}
+function selectFile(f){
+ if(busy||!f)return
+ clearOutput();statusMsg();data=null;file=f;base=f.name.replace(/\.[^.]+$/,'')
+ $('fileText').textContent=f.name
+ if(url)URL.revokeObjectURL(url)
+ audio.src=url=URL.createObjectURL(f);audio.hidden=false
+}
+$('media').onchange=e=>selectFile(e.target.files[0])
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('hover')}
+$('drop').ondragleave=()=>$('drop').classList.remove('hover')
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('hover');selectFile(e.dataTransfer.files[0])}
+function span(text,cls=''){const el=document.createElement('span');el.className=cls;el.textContent=text;return el}
+function show(i,t){
+ if(!result||i<0)return
+ const line=result.lines[i]
+ $('hint').textContent=line.label
+ if(active!==i){
+  for(const id of ['segments','list']){
+   $(id).children[active]?.classList.remove('current');$(id).children[i].classList.add('current')
+  }
+  active=i
+ }
+ const parts=line.words.map(w=>span(w.text,($('tag').value!=='off' && !w.plain && t>=w.start)?'lit':''))
+ $('caption').replaceChildren(...parts)
+}
+function seek(i){
+ const l=result.lines[i];audio.pause();show(i,l.start)
+ if(audio.hidden)return
+ stopAt=l.end/100
+ audio.currentTime=l.start/100
+ audio.play().catch(()=>statusMsg('Trình duyệt không phát được định dạng này. Bạn vẫn có thể mở phụ đề với tệp gốc trong Aegisub.',true))
+}
+audio.onplay=function tick(){
+ if(audio.paused)return
+ if(stopAt!==null&&audio.currentTime>=stopAt){audio.pause();stopAt=null;return}
+ if(result){
+  const t=audio.currentTime*100
+  const i=result.lines.findIndex(l=>l.start<=t&&t<l.end)
+  if(i>=0)show(i,t)
+  else{$('caption').textContent='♪';$('hint').textContent=''}
+ }
+ requestAnimationFrame(tick)
+}
+audio.onpause=()=>{if(!audio.paused)return;stopAt=null}
+async function refresh(){
+ if(!data)return
+ clearOutput()
+ result=await post('/export',{data,model:profile,gap:Math.round(+$('gap').value/10),chars:+$('chars').value,tag:$('tag').value},true)
+ const lines=result.lines
+ $('summary').textContent=lines.length+' câu  ·  '+lines.filter(l=>l.review).length+' cần kiểm tra'
+ $('inspect').textContent=audio.hidden?'Dữ liệu minh họa, không có âm thanh':'Chọn câu để nghe lại'
+ $('segments').hidden=false
+ lines.forEach((l,i)=>{
+  const b=document.createElement('button'), s=document.createElement('button')
+  b.append(span(String(i+1),'sub'),span(l.label,'time'),span(l.text))
+  if(l.review){b.append(span('CHECK','badge'));s.className='check'}
+  b.onclick=s.onclick=()=>seek(i);s.title=l.text
+  s.style.left=(100*l.start/data.duration)+'%';s.style.width=(100*(l.end-l.start)/data.duration)+'%'
+  $('list').append(b);$('segments').append(s)
+ })
+ show(0,lines[0].start);$('saveWords').disabled=$('saveAss').disabled=false
+}
+$('run').onclick=()=>work('Đang nhận diện… Lần đầu tải mô hình có thể mất vài phút.',async()=>{
+ if(!file)throw Error('Hãy chọn một tệp audio hoặc video.')
+ const form=new FormData();form.append('media',file)
+ for(const k of ['language','size','device','track','prompt','vocals'])form.append(k,$(k).value)
+ clearOutput();data=null;data=await post('/read',form);await refresh()
+})
+$('demo').onclick=()=>work('Đang mở mẫu…',async()=>{
+ file=null;$('media').value='';audio.hidden=true;audio.removeAttribute('src');audio.load();base='demo'
+ $('fileText').textContent='＋ Chọn hoặc thả audio, video'
+ data=await (await fetch('/demo')).json();await refresh()
+})
+for(const k of ['gap','chars','tag'])$(k).onchange=()=>work('Đang chia câu…',refresh)
+function setProfile(p,name){
+ profile=p;$('profileText').textContent=p?'Đang dùng '+name:'Đang dùng quy tắc mặc định.'
+ return refresh()
+}
+$('profile').onchange=e=>work('Đang đọc mô hình…',async()=>{
+ const f=e.target.files[0];if(f)await setProfile(JSON.parse(await f.text()),f.name)
+})
+$('reset').onclick=()=>work('',()=>{$('profile').value='';return setProfile(null)})
+$('fit').onclick=()=>work('Đang huấn luyện…',async()=>{
+ const form=new FormData()
+ if(!$('pairs').files.length)throw Error('Chọn tệp .words.json và .ass cùng tên.')
+ trained=null;$('report').textContent='';$('saveModel').disabled=true
+ for(const f of $('pairs').files)form.append('files',f)
+ trained=await post('/train',form);$('saveModel').disabled=false
+ const s=trained.stats
+ $('report').textContent='Đã học từ '+s.pairs+' cặp tệp, '+s.lines+' câu và '+s.boundaries+' vị trí giữa hai từ.'
+})
+$('apply').onclick=()=>work('',async()=>{tabs(false);$('adjust').open=true;$('profile').value='';await setProfile(trained,'mô hình vừa học')})
+function download(name,text){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/octet-stream'}))
+ a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('saveAss').onclick=()=>download(base+'.ass','\ufeff'+result.ass)
+$('saveWords').onclick=()=>download(base+'.words.json',JSON.stringify(data,null,2))
+$('saveModel').onclick=()=>download('timing.profile.json',JSON.stringify(trained,null,2))
+</script>
+</html>

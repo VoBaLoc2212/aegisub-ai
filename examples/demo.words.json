@@ -1,0 +1,367 @@
+{
+  "format": "aegisub-words-1",
+  "language": "vi",
+  "duration": 2083,
+  "words": [
+    {
+      "text": " Mưa",
+      "start": 100,
+      "end": 129,
+      "prob": 0.92,
+      "segment": 0,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " rơi",
+      "start": 129,
+      "end": 166,
+      "prob": 0.92,
+      "segment": 0,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " ngoài",
+      "start": 166,
+      "end": 196,
+      "prob": 0.92,
+      "segment": 0,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " ô",
+      "start": 196,
+      "end": 230,
+      "prob": 0.92,
+      "segment": 0,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " cửa,",
+      "start": 230,
+      "end": 295,
+      "prob": 0.92,
+      "segment": 0,
+      "plain": false,
+      "dip": 0.85
+    },
+    {
+      "text": " Tôi",
+      "start": 330,
+      "end": 360,
+      "prob": 0.92,
+      "segment": 0,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " nghe",
+      "start": 360,
+      "end": 398,
+      "prob": 0.92,
+      "segment": 0,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " tiếng",
+      "start": 398,
+      "end": 429,
+      "prob": 0.92,
+      "segment": 0,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " phố",
+      "start": 429,
+      "end": 464,
+      "prob": 0.92,
+      "segment": 0,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " về.",
+      "start": 464,
+      "end": 530,
+      "prob": 0.92,
+      "segment": 0,
+      "plain": false,
+      "dip": 0.85
+    },
+    {
+      "text": " Từng",
+      "start": 590,
+      "end": 621,
+      "prob": 0.92,
+      "segment": 1,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " giọt",
+      "start": 621,
+      "end": 660,
+      "prob": 0.92,
+      "segment": 1,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " rơi",
+      "start": 660,
+      "end": 692,
+      "prob": 0.92,
+      "segment": 1,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " thật",
+      "start": 692,
+      "end": 728,
+      "prob": 0.36,
+      "segment": 1,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " khẽ,",
+      "start": 728,
+      "end": 795,
+      "prob": 0.92,
+      "segment": 1,
+      "plain": false,
+      "dip": 0.85
+    },
+    {
+      "text": " Qua",
+      "start": 838,
+      "end": 867,
+      "prob": 0.92,
+      "segment": 1,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " mái",
+      "start": 867,
+      "end": 904,
+      "prob": 0.92,
+      "segment": 1,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " hiên",
+      "start": 904,
+      "end": 934,
+      "prob": 0.92,
+      "segment": 1,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " nhà",
+      "start": 934,
+      "end": 968,
+      "prob": 0.92,
+      "segment": 1,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " ai.",
+      "start": 968,
+      "end": 1033,
+      "prob": 0.92,
+      "segment": 1,
+      "plain": false,
+      "dip": 0.85
+    },
+    {
+      "text": " Đường",
+      "start": 1089,
+      "end": 1119,
+      "prob": 0.92,
+      "segment": 2,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " khuya",
+      "start": 1119,
+      "end": 1157,
+      "prob": 0.92,
+      "segment": 2,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " còn",
+      "start": 1157,
+      "end": 1188,
+      "prob": 0.92,
+      "segment": 2,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " lấp",
+      "start": 1188,
+      "end": 1223,
+      "prob": 0.92,
+      "segment": 2,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " lánh,",
+      "start": 1223,
+      "end": 1289,
+      "prob": 0.92,
+      "segment": 2,
+      "plain": false,
+      "dip": 0.85
+    },
+    {
+      "text": " Đèn",
+      "start": 1324,
+      "end": 1355,
+      "prob": 0.92,
+      "segment": 2,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " vàng",
+      "start": 1355,
+      "end": 1394,
+      "prob": 0.92,
+      "segment": 2,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " soi",
+      "start": 1394,
+      "end": 1426,
+      "prob": 0.92,
+      "segment": 2,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " bước",
+      "start": 1426,
+      "end": 1462,
+      "prob": 0.92,
+      "segment": 2,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " chân.",
+      "start": 1462,
+      "end": 1529,
+      "prob": 0.92,
+      "segment": 2,
+      "plain": false,
+      "dip": 0.85
+    },
+    {
+      "text": " Mây",
+      "start": 1589,
+      "end": 1618,
+      "prob": 0.92,
+      "segment": 3,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " trôi",
+      "start": 1618,
+      "end": 1655,
+      "prob": 0.92,
+      "segment": 3,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " dần",
+      "start": 1655,
+      "end": 1685,
+      "prob": 0.92,
+      "segment": 3,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " về",
+      "start": 1685,
+      "end": 1719,
+      "prob": 0.92,
+      "segment": 3,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " sáng,",
+      "start": 1719,
+      "end": 1784,
+      "prob": 0.92,
+      "segment": 3,
+      "plain": false,
+      "dip": 0.85
+    },
+    {
+      "text": " Tôi",
+      "start": 1827,
+      "end": 1857,
+      "prob": 0.92,
+      "segment": 3,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " mở",
+      "start": 1857,
+      "end": 1895,
+      "prob": 0.92,
+      "segment": 3,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " cửa",
+      "start": 1895,
+      "end": 1926,
+      "prob": 0.92,
+      "segment": 3,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " đón",
+      "start": 1926,
+      "end": 1961,
+      "prob": 0.92,
+      "segment": 3,
+      "plain": false,
+      "dip": 0.25
+    },
+    {
+      "text": " ngày.",
+      "start": 1961,
+      "end": 2027,
+      "prob": 0.92,
+      "segment": 3,
+      "plain": false,
+      "dip": 0.85
+    }
+  ]
+}
