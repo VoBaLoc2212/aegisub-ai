@@ -1,21 +1,21 @@
 # Aegisub AI
 
-Tạo bản nháp karaoke ASS từ một tệp audio hoặc video, nghe lại từng câu và sửa trong Aegisub. Nếu đã có bản timing thủ công, bạn có thể dùng chúng để học cách chia câu và căn mốc đầu, cuối câu cho bài mới.
+Create an editable karaoke subtitle track from an audio or video file. Aegisub AI estimates word timings, groups words into lyric lines, and exports an Advanced SubStation Alpha (ASS) file. You can also train a timing profile from songs you have already timed by hand.
 
-[Hướng dẫn chi tiết](docs/USAGE.md) · [Kiến trúc hệ thống](docs/ARCHITECTURE.md) · [Dữ liệu và đánh giá](docs/DATA.md)
+[User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md)
 
-| Bạn đang có | Cách bắt đầu | Kết quả |
+| What you have | Where to start | What you get |
 |---|---|---|
-| Một bài hát hoặc video | Chạy `start.bat`, chọn tệp và bấm **Nhận diện và tạo timing** | Phụ đề `.ass` và mốc nhận diện `.words.json` |
-| Audio gốc và ASS đã căn tay | Ghép cặp theo tên và chạy `train.bat` | `timing.profile.json` và `report.json` |
-| Mốc từ đã xuất và ASS đã sửa | Chọn cả hai tệp trong mục **Huấn luyện** | Hồ sơ ngắt câu mới, không cần nhận diện lại |
-| Muốn thử trước khi tải trọng số | Chọn **Thử với dữ liệu mẫu** trong giao diện | 8 câu mô phỏng, không có bản ghi âm |
+| A song or video | Run `start.bat`, select the file, and start recognition | An editable `.ass` file and a `.words.json` file with word timings |
+| Original recordings and manually timed subtitles | Match the filenames and run `train.bat` | A timing profile and a training report |
+| Saved word timings and corrected subtitles | Open the training tab and select both files | A new profile without running recognition again |
+| No media yet | Try the sample in the browser | Eight simulated lines with precomputed timings and no audio |
 
-## Cài đặt
+## Install and run
 
 ### Windows
 
-Dùng Python 3.12 64-bit có `venv` và `pip`. Mở PowerShell và chạy các lệnh sau nếu chưa có bản sao local.
+Use 64-bit Python 3.12 with `venv` and `pip`. If you already have a local copy, double-click **start.bat** in the project folder. Otherwise, run these commands in PowerShell.
 
 ```powershell
 git clone https://github.com/VoBaLoc2212/aegisub-ai.git
@@ -23,11 +23,13 @@ cd aegisub-ai
 .\start.bat
 ```
 
-Nếu đã có thư mục dự án, nhấp đúp **start.bat** trong đó. Lần đầu ứng dụng cài thư viện vào `.venv`. Để cửa sổ lệnh mở, dùng trình duyệt tại địa chỉ `127.0.0.1` được in ra. Nhấn Ctrl+C để dừng sau khi tải các tệp cần giữ. Mô hình được tải ở lần nhận diện đầu tiên. Không cần API key.
+The launcher installs dependencies in `.venv` on first use and opens a browser tab. If the tab does not open, use the `http://127.0.0.1` address printed in the terminal. Keep the terminal open while you work. Download your files before pressing **Ctrl+C** to stop the server.
 
-### Linux và macOS
+The interface is in Vietnamese. The [user guide](docs/USAGE.md) describes the controls in English and shows how to run the same tasks from the command line.
 
-Dùng Python 3.12 trên nền tảng có các gói phụ thuộc tương thích.
+### Linux and macOS
+
+Use Python 3.12 on a platform with compatible dependency packages. From the project root, run the following commands.
 
 ```bash
 python3.12 -m venv .venv
@@ -36,33 +38,34 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Các lệnh `python` bên dưới chạy trong môi trường của dự án. Trên Windows, có thể thay `python` bằng `.\.venv\Scripts\python.exe`.
+All Python commands below assume that you are using the project environment. On Windows, you can replace `python` with `.\.venv\Scripts\python.exe`.
 
-## Tạo phụ đề đầu tiên
+## Time your first song
 
-1. Chọn đúng ngôn ngữ đang hát và track audio. Track đầu tiên là 0. Dùng **small** trên CPU làm cấu hình ban đầu.
-2. Thử bản gốc trước. Khi nhạc lấn giọng, chọn **Tách giọng hát trước (UVR)**. Nghe lại cả hai kết quả trước khi chọn.
-3. Chọn `\kf` để quét màu, `\k` để đổi màu hoặc chỉ lấy timing câu. Bấm vào từng dòng để nghe lại. Cột Actor ghi **CHECK** cho những dòng cần chú ý.
-4. Tải cả hai tệp. Mở ASS với đúng bản ghi âm trong Aegisub. Lưu riêng các mốc từ gốc để lần sau chia lại câu hoặc huấn luyện.
+1. Choose the language being sung and the audio track. Track numbering starts at 0. Start with the `small` model on CPU.
+2. Try the original mix first. If the backing track masks the singer, enable UVR vocal separation and compare the results.
+3. Choose `\kf` for a color sweep, `\k` for an instant color change, or line timing only. Start recognition. The first run downloads the selected model. No API key is required.
+4. Click a line to replay it. The **Actor** column in Aegisub marks uncertain lines with `CHECK`. Review the other lines too, especially long notes and overlapping vocals.
+5. Download both files. Open the ASS file with the original recording in Aegisub. Keep the word timings for training or regrouping lines later.
 
-Có thể chạy cùng quy trình bằng dòng lệnh. Chọn tên đầu ra mới nếu đã chạy trước đó.
+The first command below runs recognition. The second reuses the saved timings, forces a line break at pauses of at least 550 ms, and limits lines to 40 characters where possible. Choose new output names if the files already exist.
 
 ```bash
 python -m aegisub_ai time "song.mp4" --language vi --model small --tag kf -o outputs/song.ass
 python -m aegisub_ai reflow outputs/song.words.json --gap 55 --chars 40 -o outputs/song-short.ass
 ```
 
-## Huấn luyện từ audio và ASS thủ công
+## Train from manually timed subtitles
 
-Đặt các bản sao trực tiếp trong hai thư mục sau. Tên trước phần mở rộng phải trùng nhau.
+Place copies of each recording and its matching ASS file directly in the same folder. Use the same filename stem for both files.
 
-| Tập | Media | Mốc chuẩn |
+| Split | Recording | Reference subtitles |
 |---|---|---|
-| Học | `dataset/train/Mua.flac` | `dataset/train/Mua.ass` |
-| Học | `dataset/train/Nang.mp4` | `dataset/train/Nang.ass` |
-| Kiểm tra | `dataset/test/Gio.mp3` | `dataset/test/Gio.ass` |
+| Training | `dataset/train/Rain.flac` | `dataset/train/Rain.ass` |
+| Training | `dataset/train/Sun.mp4` | `dataset/train/Sun.ass` |
+| Test | `dataset/test/Wind.mp3` | `dataset/test/Wind.ass` |
 
-Giữ riêng các bài kiểm tra, kể cả các bản mã hóa khác của cùng bản thu. Dùng đúng bản audio còn nguyên đoạn dạo. Tệp chỉ có lời chính có thể bỏ `--style Lyrics`. Nếu có cả bản dịch, thay `Lyrics` bằng tên Style lời gốc, ví dụ `Romaji`.
+Keep different versions of the same recording in one split. Check that the intro, playback speed, and edits match the version used for timing. If your subtitles include translations or effects, replace `Lyrics` below with the name of the lead vocal style. Omit `--style Lyrics` if every dialogue line belongs to the lead vocal.
 
 ```bash
 python -m aegisub_ai audit dataset/train --style Lyrics
@@ -70,29 +73,31 @@ python -m aegisub_ai audit dataset/test --style Lyrics
 python train_batch.py --language vi --style Lyrics --model small
 ```
 
-- **Kiểm tra đầu vào** bằng `audit` trước khi tải mô hình. Lệnh này chỉ đọc, kiểm tra tên cặp, tệp rỗng, cấu trúc ASS, Style và chồng dòng. Nó chưa xác minh hai tệp cùng bản thu.
-- **Huấn luyện** bằng lệnh cuối hoặc chạy `train.bat`. Chương trình lưu nhận diện theo nội dung media và cấu hình. Nếu chỉ sửa ASS, lần sau có thể dùng lại mốc từ.
-- **Đánh giá** trong `outputs/run-…/report.json`. Đọc danh sách `skipped` trước khi so sánh F1 của quy tắc mặc định với F1 của hồ sơ mới. Mỗi câu chỉ được tính đúng khi cả hai đầu lệch không quá 250 ms. Không có bài test hợp lệ thì chưa có điểm.
-- **Sử dụng** bằng cách mở **Tùy chỉnh ngắt câu** trong giao diện, chọn `timing.profile.json` từ thư mục lần chạy rồi nhận diện bài mới.
+1. **Check the pairs.** The `audit` command checks filenames, empty files, ASS structure, style selection, and overlapping lines. It does not decode audio. Skip the second audit if you have no test set yet.
+2. **Train the profile.** Run the last command or use `train.bat`. Editing only the ASS file allows the next run to reuse cached word timings.
+3. **Compare the results.** Open `report.json` in the latest `outputs/run-…` folder. Review `skipped` before comparing the default and trained F1 scores. Both ends of a predicted line must fall within 250 ms of the reference. Without valid test songs, the report has no evaluation score.
+4. **Apply the profile.** In the browser, expand the line break settings and load `timing.profile.json` from the same run folder. Use it on a new song.
 
-## Hệ thống hoạt động thế nào?
+## How it works
 
 ```mermaid
 flowchart TD
-    A["Audio hoặc video"] --> B["FFmpeg và UVR tùy chọn"]
-    B --> C["Whisper tạo mốc từ"]
-    C --> D["Chia câu và căn thời gian"]
-    D --> E["ASS karaoke"]
-    E --> F["Chỉnh tay trong Aegisub"]
-    F --> G["Học từ mốc chuẩn"]
+    A["Audio or video"] --> B["FFmpeg and optional UVR"]
+    B --> C["Whisper word timings"]
+    C --> D["Group words and adjust line boundaries"]
+    D --> E["Karaoke ASS"]
+    E --> F["Edit in Aegisub"]
+    F --> G["Train on corrected boundaries"]
     C --> G
-    G --> H["Hồ sơ cá nhân"]
+    G --> H["Personal timing profile"]
     H --> D
 ```
 
-Phần học riêng là hồi quy logistic cho vị trí ngắt câu và độ dịch trung vị cho đầu, cuối câu. Whisper cung cấp thời gian từng từ. Phiên bản này chưa huấn luyện lại Whisper hoặc học trực tiếp từng âm tiết từ thẻ `\k`. Hát luyến, bè, rap nhanh và khoảng nhạc không lời có thể gây nhận sai. Hãy rà lại cả những dòng không có CHECK.
+The profile uses logistic regression to predict line breaks and median offsets to adjust line starts and ends. Whisper supplies word timestamps. Training leaves the Whisper weights unchanged and does not learn syllable timing from existing karaoke tags.
 
-## Phát triển và kiểm thử
+Fast rap, sustained notes, harmonies, and instrumental passages can lead to missing or incorrect words. Treat the exported subtitles as a draft.
+
+## Development and testing
 
 ```bash
 python -m pip install -r requirements-dev.txt
@@ -101,6 +106,10 @@ python -m aegisub_ai train examples -o outputs/demo.profile.json
 python -m aegisub_ai reflow examples/demo.words.json --profile outputs/demo.profile.json -o outputs/demo.ass
 ```
 
-Bộ kiểm thử dùng dữ liệu minh họa, âm thanh im lặng và mô phỏng phản hồi nhận diện. Không cần tải trọng số hoặc sử dụng dữ liệu cá nhân. [Quy trình CI](.github/workflows/tests.yml) chạy trên Ubuntu và Windows. Điểm đo trên chính dữ liệu mẫu không cho biết chất lượng trên bài hát mới.
+The [CI workflow](.github/workflows/tests.yml) runs on Ubuntu and Windows. The tests use simulated timings, silent audio, and mocked recognition responses. They require no personal recordings or model downloads. A score on the training examples cannot predict performance on new songs.
 
-**Quyền riêng tư.** Máy chủ giao diện chỉ lắng nghe trên máy cá nhân. Không công khai cổng này. Dữ liệu trong `dataset/`, `models/`, `outputs/` và môi trường Python được bỏ qua khi thêm tệp vào Git. Trước khi commit hãy xem `git diff --cached --name-only`. Cache, báo cáo và bản ghi mốc từ có thể chứa thông tin riêng. Trọng số của bên thứ ba được tải riêng. Xem [nguồn và xử lý lỗi](docs/USAGE.md).
+## Privacy
+
+The web server listens on the local machine. Keep it off the public network. Git ignores the project environment, personal datasets, model weights, and generated outputs in their designated folders. Check `git diff --cached --name-only` before committing. Cached transcripts, reports, and word timings can contain private information.
+
+See the [user guide](docs/USAGE.md) for model sources, offline setup, and troubleshooting.

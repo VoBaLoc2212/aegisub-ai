@@ -1,108 +1,141 @@
-# Hướng dẫn sử dụng
+# User guide
 
-[README](../README.md) · [Kiến trúc](ARCHITECTURE.md) · [Quy cách dữ liệu](DATA.md)
+[README](../README.md) · [System architecture](ARCHITECTURE.md) · [Data and evaluation](DATA.md)
 
-Ứng dụng chạy trên máy cá nhân. Chọn audio hoặc video, nhận diện lời hát, nghe lại từng câu và xuất phụ đề ASS. Khi có thời điểm từng từ, ứng dụng tạo sẵn thẻ karaoke. Bạn hoàn thiện bản nháp trong Aegisub rồi có thể dùng chính bản đã chỉnh để dạy mô hình ngắt câu.
+Aegisub AI runs on your computer. You can create subtitles for a new song, train a line timing profile from manually timed recordings, or reuse word timings you have already exported.
 
-## Đã có audio và phụ đề thủ công
+## Start the application
 
-Trên Windows, cài Python 3.12 64-bit rồi giải nén cả gói. Có thể chạy **train.bat** ngay. Bạn không phải tạo phụ đề tự động trước.
+### Windows
 
-1. Chép từng cặp vào **dataset/train**. Ví dụ `Mua.mp3` và `Mua.ass`, `Nang.wav` và `Nang.ass`. Mỗi tên chỉ có một tệp âm thanh hoặc video và một ASS. Đặt trực tiếp trong thư mục, không để trong thư mục con. Dùng đúng bản thu đã timing, kể cả phần mở đầu. Giữ tệp gốc của bạn ở nơi riêng.
-2. Nếu có đủ bài, để riêng các bài khác trong **dataset/test** để kiểm tra. Đừng dùng hai bản mã hóa hoặc hai đoạn của cùng bài ở hai tập. Công cụ chỉ phát hiện được bản sao giống hệt từng byte.
-3. Nhấp **train.bat**. Chọn ngôn ngữ hát, chẳng hạn `vi`, `ja`, `en` hoặc `auto`. Nếu tệp ASS chỉ có lời chính, nhấn Enter ở câu hỏi Style. Nếu có cả bản dịch, nhập đúng tên Style lời chính trong Aegisub, ví dụ `Romaji`. Tên này áp dụng cho cả hai tập. Nếu mỗi bài có Style khác nhau, hãy chuẩn hóa trên bản sao. Khi hai ngôn ngữ dùng cùng Style, cần lọc riêng lời chính trước. Các dòng Dialogue được chọn không được chồng nhau. Dòng Comment được bỏ qua.
-4. Chọn `y` nếu cần tách giọng. Nhấn Enter để giữ bản phối gốc. Mặc định dùng Whisper small trên CPU. Lần đầu cần Internet. Mỗi lần chạy đọc lại các mốc ASS và học từ tất cả cặp hợp lệ trong tập train. Nếu chỉ sửa mốc ASS, chương trình dùng lại kết quả nhận diện trong `outputs/cache`. Xóa cache nếu thay trọng số cục bộ mà vẫn giữ tên mô hình. Cache chứa lời nhận diện, hãy giữ riêng tư.
-5. Xem thư mục **outputs/run-…** mới nhất. Tệp **report.json** ghi các bài được dùng, bài bị bỏ qua và lý do. Nếu đủ dữ liệu, thư mục này có **timing.profile.json**. Không có tập test thì không có điểm đánh giá. Nếu có, so sánh F1 trước và sau học trên cùng những bài được ghi trong báo cáo. Nếu F1 giảm, hãy giữ cách chia mặc định và kiểm tra các bản timing.
-6. Chạy **start.bat**, mở **Tùy chỉnh ngắt câu** và chọn **timing.profile.json**. Với bài mới, dùng cấu hình nhận diện tương tự khi học. Tệp ASS gốc không bị thay đổi.
+1. Clone the repository or extract the entire ZIP to a writable folder such as `D:\Aegisub-AI`. If you downloaded a ZIP, open the extracted folder before running the launcher.
+2. Install [64-bit Python 3.12](https://www.python.org/downloads/windows/) with the Python launcher or add Python to your PATH.
+3. Double-click `start.bat`. On the first run, the launcher creates a virtual environment and installs the required packages. If the browser does not open automatically, copy the local address beginning with `http://127.0.0.1` from the terminal.
+4. Keep the terminal open while you work. Download anything you want to keep before closing or refreshing the page. Press **Ctrl+C** in the terminal when you are finished.
 
-Công cụ học cách chia câu và căn đầu, cuối câu. Mốc từng từ do Whisper ước lượng. Các thẻ karaoke có sẵn trong ASS không được dùng để dạy bộ căn âm tiết. Lời gốc cũng không được dùng để sửa bộ nhận diện. Chỉ số báo cáo đo ranh giới câu.
+If you already have recordings and manually timed ASS files, you can run `train.bat` directly. It sets up the same environment.
 
-Nếu dùng dòng lệnh, sau khi cài thư viện, có thể chạy từ thư mục dự án. Bỏ `--style` nếu đã lọc ASS. Thay `--language`, `--model`, `--track`, `--device` theo nhu cầu. Thêm `--vocals` để tách giọng.
+### Linux and macOS
 
-```bash
-python train_batch.py --language vi --style Lyrics --model small --track 0 --device cpu
-```
-
-## Chạy trên Windows
-
-1. Giải nén toàn bộ ZIP vào thư mục bạn có quyền ghi, chẳng hạn `D:\Aegisub-AI`. Không chạy ngay từ trong ZIP.
-2. Cài [Python 3.12 64-bit](https://www.python.org/downloads/windows/) cùng Python Launcher hoặc chọn **Add Python to PATH** khi cài.
-3. Nhấp đúp **start.bat**. Lần đầu chương trình tạo môi trường riêng và tải các thư viện. Trình duyệt sẽ mở địa chỉ nội bộ. Nếu không tự mở, sao chép địa chỉ bắt đầu bằng `http://127.0.0.1` từ cửa sổ dòng lệnh.
-4. Giữ cửa sổ dòng lệnh mở trong lúc làm việc. Để dừng, bấm Ctrl+C trong cửa sổ đó. Lưu các tệp cần giữ trước khi đóng hoặc tải lại trang.
-
-**Thử nhanh** bằng nút **Thử với dữ liệu mẫu**. Mẫu gồm 8 câu minh họa với mốc thời gian tạo sẵn, không kèm âm thanh. Mở `examples/karaoke.ass` trong Aegisub để kiểm tra định dạng.
-
-Trên Linux hoặc macOS có Python 3.12, chạy từ thư mục dự án.
+From the project root, use a Python 3.12 installation with compatible dependency packages.
 
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python app.py
 ```
 
-## Tạo timing cho bài đầu tiên
+## Find the controls
 
-1. Kéo tệp vào ô nguồn. Có thể dùng MP3, WAV, FLAC, M4A, MP4, MKV hoặc định dạng khác mà FFmpeg trên máy giải mã được. Với video nhiều bản âm thanh, chọn số thứ tự track ở mục **Thiết bị và gợi ý nhận diện**. Track đầu tiên là 0.
-2. Chọn ngôn ngữ đang hát. Bắt đầu với **small** và **CPU**. Dùng **tiny** để thử nhanh. Nếu chọn NVIDIA CUDA, máy cần trình điều khiển và thư viện GPU tương thích với CTranslate2.
-3. Chọn **Âm thanh gốc** trước. Nếu nhạc nền lấn giọng, thử **Tách giọng hát trước (UVR)**. Bước này chạy trên CPU và mất thêm thời gian. Phần nghe lại luôn phát bản gốc. Từ khóa gợi ý chỉ hỗ trợ nhận diện, không phải lời bài hát dùng để ép khớp thời gian.
-4. Chọn **Quét màu từng từ** (\kf), **Đổi màu từng từ** (\k) hoặc **Chỉ căn từng câu**. Bấm **Nhận diện và tạo timing**. Lần đầu dùng mỗi mô hình cần Internet để tải trọng số. Không cần khóa API.
-5. Bấm từng dòng để nghe lại. Đoạn màu cam và nhãn **CHECK** gợi ý chỗ cần kiểm tra. Khung xem trước đánh dấu từ khi đến mốc bắt đầu. Hiệu ứng quét của ASS hiển thị trong Aegisub hoặc trình phát có hỗ trợ libass.
-6. Có thể đổi kiểu karaoke, giới hạn số ký tự, khoảng nghỉ và mô hình ngắt câu mà không chạy lại Whisper. Mặc định khoảng nghỉ từ 650 ms bắt buộc xuống câu. Các giới hạn 44 ký tự và 7 giây không cắt đôi một từ hoặc một đoạn thiếu mốc từ.
-7. Tải **cả hai** tệp. Mở `.ass` trong Aegisub, sau đó mở đúng video hoặc audio gốc. Kiểm tra cột Actor, các mốc hát kéo dài, đoạn dạo và phần điệp khúc. Bản `.words.json` giữ các mốc nhận diện gốc để huấn luyện, không cần mở trong Aegisub.
+The application displays Vietnamese labels. The first tab handles timing and the second handles training. Use the following landmarks to navigate the interface.
 
-## Huấn luyện từ những bản đã chỉnh
+| Task | Where to look |
+|---|---|
+| Try the demo | The link at the bottom of the source panel loads eight simulated lines without audio. You can also open [karaoke.ass](../examples/karaoke.ass) in Aegisub. |
+| Select a file | Use the dashed box at the top of the first tab. |
+| Choose an audio track | Expand the first settings section below the karaoke options. The first track is 0. |
+| Load a profile | Expand the second settings section and use the `.profile.json` file picker. |
+| Start recognition | Click the wide green button below the two settings sections. |
+| Save the results | Use the `.ass` and `.words.json` download buttons below the line list. |
 
-Ví dụ sau khi tải hai tệp `mua.ass` và `mua.words.json`, hãy giữ một bản sao phụ đề gốc. Trong Aegisub, chỉnh bản `mua.ass` cho đúng rồi lưu lại dạng ASS UTF-8. Nếu trình duyệt tự thêm số vào tên tải xuống, đổi tên để tiền tố của hai tệp trùng nhau.
+## Time a new song
 
-- Chỉ giữ một dòng lời chính tại mỗi thời điểm. Xóa bản dịch, dòng hiệu ứng và các lớp hát đồng thời khỏi **bản dùng để học**. Các dòng Comment được bỏ qua. Dùng đúng phiên bản audio đã nhận diện.
-- Trong mục **Huấn luyện**, chọn cùng lúc các cặp `.words.json` và `.ass`, rồi bấm **Huấn luyện**. Có thể thử trước bằng đúng hai tệp `examples/demo.words.json` và `examples/demo.ass`.
-- Dùng **Áp dụng ngay** để xem thay đổi. Bấm **Tải mô hình** để lưu. Những lần sau chọn tệp `.profile.json` ở **Tùy chỉnh ngắt câu**. Mỗi lần huấn luyện dùng toàn bộ các cặp bạn chọn lúc đó. Muốn giữ bài cũ, hãy chọn cả các cặp cũ.
-- Tập thật nên có nhiều bài và nhiều kiểu câu. Chừa riêng một vài bài chưa học để đo chất lượng. Không dùng hồ sơ minh họa như một mô hình đã học cách hát thực tế.
+1. Drag an audio or video file into the source panel. Common formats include MP3, WAV, FLAC, M4A, MP4, and MKV. The available formats depend on the installed FFmpeg decoder.
+2. Select the language being sung. Start with Whisper `small` on CPU. Use `tiny` for a quick test. NVIDIA CUDA requires compatible GPU drivers and CTranslate2 libraries.
+3. Choose the original mix first. If the backing track overwhelms the vocals, try the second source option, UVR. Separation runs on CPU and adds processing time. The preview always plays the original recording. A keyword prompt can help with names and unusual words, but it cannot force the recording to align with supplied lyrics.
+4. Choose `\kf` for a color sweep, `\k` for an instant change, or the third option for line timing only. Start recognition. The first use of each model requires an internet connection to download its weights. No API key is needed.
+5. Click any line to replay it. Orange segments and `CHECK` flags identify lines worth reviewing. The browser highlights words at their start times. Preview the actual color sweep in Aegisub or a player with libass support.
+6. Adjust the karaoke mode, character limit, pause threshold, or timing profile without rerunning Whisper. The default settings force a break at 650 ms of silence between words and limit lines to 44 characters and 7 seconds. A single long word or a segment with no individual timestamps stays intact.
+7. Download both files. Open the ASS file and the matching recording in Aegisub. Check the Actor column, long notes, introductions, and repeated choruses. Keep the `.words.json` file for training or regrouping lines.
 
-### Mô hình học gì?
+## Train from recordings and manually timed ASS files
 
-Whisper nhận diện từ và ước lượng thời gian. Phần học riêng dùng trung điểm từng từ để đối chiếu với dòng ASS đã sửa. Mỗi cặp từ liền kề có nhãn **ngắt câu** hoặc **cùng câu**. Hồi quy logistic có điều chuẩn học từ khoảng nghỉ, thời lượng từ, dấu câu, độ trũng âm lượng, độ tin cậy và ranh giới đoạn Whisper. Mô hình còn học trung vị độ dịch đầu và cuối câu. Bộ chia câu dùng quy hoạch động, giới hạn thời lượng và tránh chồng dòng. Khi chưa có hồ sơ, ứng dụng dùng quy tắc mặc định.
+You can start with your own reference subtitles. Batch training generates the word timestamps automatically.
 
-Cần tối thiểu 3 chỗ ngắt và 5 cặp cùng câu để chạy thử. Đây chỉ là kiểm tra kỹ thuật. Với dữ liệu lệch quá nhiều, bộ học báo lỗi. Chữ sửa trong ASS và các thẻ karaoke chỉnh tay không cập nhật trọng số Whisper hay huấn luyện lại mốc từng từ.
+1. **Pair the files.** Put copies such as `Rain.mp3` and `Rain.ass` directly in `dataset/train`. Each filename stem must identify exactly one recording and one ASS file. Use the recording you timed, including the original intro. Keep your originals separately.
+2. **Set aside test songs.** Place different songs in `dataset/test`. Keep alternate encodings and excerpts of the same song in the same split. Automatic duplicate detection catches only byte-identical media.
+3. **Run the trainer.** On Windows, double-click `train.bat`. The prompts ask for the language, the ASS style, and whether to separate vocals, in that order. Language options include `vi`, `ja`, `en`, and `auto`. Press Enter at the style prompt if all dialogue lines contain lead vocals. Otherwise enter the lead vocal style, such as `Romaji`.
+4. **Choose the audio source.** Enter `y` for UVR or press Enter to use the original mix. The interactive defaults are Whisper `small` and CPU. Each run trains on all valid training pairs and rereads the ASS files. Editing the subtitles alone lets the trainer reuse word timings in `outputs/cache`. Clear that cache if you replace local weights at the same path. Cached transcripts are private.
+5. **Read the results.** Open the newest `outputs/run-…` folder. Check `report.json` for skipped songs and the reasons for skipping them. A successful run produces `timing.profile.json`. If the trained F1 score falls below the default score on the same test songs, keep the default settings and review the reference timings.
+6. **Apply the profile.** Open `start.bat` and load the profile in the line break settings. Use recognition settings similar to those used for training. The trainer leaves your original subtitles unchanged.
 
-## Dòng lệnh
+The style filter applies to both splits. If songs use different style names, standardize the names on working copies. If translations and lead vocals share a style, remove translations from those copies before training. Selected dialogue lines must not overlap. The trainer ignores comment events.
 
-Mở terminal ở thư mục dự án sau khi cài thư viện. Trên Windows có thể thay `python` bằng `.venv\Scripts\python.exe`. Hãy dùng tên đầu ra mới để tránh ghi đè.
+For command-line training, run the following from the project root. Omit `--style Lyrics` if you have already filtered the subtitles. Add `--vocals` to enable separation.
 
 ```bash
-python -m aegisub_ai time "bai-hat.mp4" -o outputs/bai-hat.ass --language vi --model small --tag kf
-python -m aegisub_ai time "ban-phoi.wav" -o outputs/tach-giong.ass --language vi --vocals
-python -m aegisub_ai train examples -o outputs/thu.profile.json
-python -m aegisub_ai reflow examples/demo.words.json --profile outputs/thu.profile.json -o outputs/thu.ass
+python train_batch.py --language vi --style Lyrics --model small --track 0 --device cpu
 ```
 
-Với dữ liệu riêng, đặt các cặp cùng tên vào hai thư mục riêng biệt. Tất cả tệp phải nằm trực tiếp trong từng thư mục.
+## Train from corrected exports
+
+Use this workflow when you already have a pair such as `Rain.words.json` and `Rain.ass`.
+
+1. Keep a backup of the original export. Correct the ASS line timings in Aegisub and save the training copy as UTF-8 ASS. Restore matching filename stems if the browser added suffixes to your downloads.
+2. Keep only the lead vocal line at each point in time. Remove translations, effect layers, and overlapping backing vocals from the training copy.
+3. In the second tab, select all matching `.words.json` and `.ass` files together. Click the leftmost button to train. To try the workflow, select just [demo.words.json](../examples/demo.words.json) and [demo.ass](../examples/demo.ass).
+4. The middle button downloads the profile. The rightmost button applies it immediately. Save the profile if you want to reload it later.
+5. Each run trains a fresh profile from the selected files. Include earlier pairs if you want them to contribute again. Keep the simulated examples out of your real training set.
+
+### What the profile learns
+
+The trainer assigns each recognized word to the reference line containing its midpoint. Adjacent words supply examples of line breaks and words that belong together. A regularized logistic regression model learns from pauses, word lengths, punctuation, energy dips, recognition confidence, and Whisper segment boundaries. The profile also stores median offsets for line starts and ends.
+
+Training requires at least three observed line breaks and five adjacent word pairs within lines. These are minimum input checks. Use several songs with varied phrasing and evaluate on separate recordings. Correcting text or karaoke tags in ASS does not retrain Whisper or adjust its individual word timestamps.
+
+## Command-line examples
+
+Run these commands from the project root. On Windows, replace `python` with `.\.venv\Scripts\python.exe` if the environment is not active. Use fresh output paths to avoid collisions.
 
 ```bash
-python -m aegisub_ai train training/train -o outputs/ca-nhan.profile.json
+python -m aegisub_ai time "song.mp4" -o outputs/song.ass --language vi --model small --tag kf
+python -m aegisub_ai time "mix.wav" -o outputs/vocals.ass --language vi --vocals
+python -m aegisub_ai train examples -o outputs/example.profile.json
+python -m aegisub_ai reflow examples/demo.words.json --profile outputs/example.profile.json -o outputs/example.ass
+```
+
+For the next commands, place matching `.words.json` and `.ass` pairs directly in `training/train` and `training/test`. The `train` and `eval` subcommands expect saved word timings. Use `train_batch.py` for raw recordings.
+
+```bash
+python -m aegisub_ai train training/train -o outputs/personal.profile.json
 python -m aegisub_ai eval training/test
-python -m aegisub_ai eval training/test --profile outputs/ca-nhan.profile.json
-python -m aegisub_ai time "bai-moi.mp3" --profile outputs/ca-nhan.profile.json -o outputs/bai-moi.ass
+python -m aegisub_ai eval training/test --profile outputs/personal.profile.json
+python -m aegisub_ai time "new-song.mp3" --profile outputs/personal.profile.json -o outputs/new-song.ass
+```
+
+The `eval` command matches each predicted line to at most one reference line. Both endpoints must be within 250 ms. F1 measures line timing only. The CLI uses centiseconds for `--gap`, so `--gap 65` corresponds to 650 ms in the browser.
+
+To run the automated tests, install the development dependencies first.
+
+```bash
 python -m pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 ```
 
-Lệnh eval so sánh số dòng khớp một đối một với bản chuẩn. Cả điểm đầu và điểm cuối phải nằm trong sai số 250 ms. Chỉ số F1 đánh giá mốc câu, không đánh giá lời hay độ chính xác karaoke từng từ. Tham số CLI `--gap` tính theo phần trăm giây, ví dụ 65 tương ứng 650 ms.
+## Troubleshooting and limitations
 
-## Giới hạn và xử lý sự cố
+| Symptom | What to check |
+|---|---|
+| No audio or the wrong voice | Verify that the selected track exists and contains the vocals. The first track is 0. |
+| Browser playback fails | The browser may lack a codec that FFmpeg can decode. Open the exported ASS and original recording in Aegisub. |
+| Missing or incorrect words | Listen for rapid delivery, sustained notes, harmonies, and loud backing tracks. Try UVR or a different recognition model. Whisper may also transcribe dialogue or invent words during instrumental passages. |
+| A line has no karaoke tags | If individual timestamps are unavailable, the exporter retains the line timing and marks the Actor field `CHECK`. One recognized unit can span multiple syllables, especially in Japanese, Korean, or Chinese. |
+| GPU initialization fails | Switch to CPU and check CUDA compatibility before retrying on the GPU. |
+| A model download fails | Check connectivity. For offline use, place a complete CTranslate2 model in `models/small/` and choose `small`. Other sizes follow the same convention. The CLI also accepts a model directory through `--model`. |
+| A long video exhausts memory | The application decodes the full audio stream in memory and needs temporary storage. Try a short excerpt first. |
 
-- Ứng dụng tạo tệp độc lập để mở trong Aegisub. Không tự điều khiển cửa sổ Aegisub. Thẻ karaoke dùng đơn vị 0,01 giây. Khoảng nghỉ được giữ bằng thẻ thời lượng rỗng. Dòng thiếu mốc từ dùng timing cả câu và đánh dấu CHECK.
-- Whisper có thể bỏ sót hoặc đoán sai khi hát luyến, rap nhanh, hát bè, nhạc nền lớn hay đoạn không lời. Đơn vị nhận diện có thể gồm nhiều âm tiết, nhất là với tiếng Nhật, Hàn hoặc Trung. CHECK không bắt được mọi lỗi. Chế độ này không xác định các đoạn nhạc không lời và cũng có thể nhận cả hội thoại.
-- Không phát được bản xem trước thì kiểm tra kết quả ASS trong Aegisub. Trình duyệt có thể không hỗ trợ codec mà FFmpeg vẫn đọc được. Không có audio hoặc chọn sai track sẽ báo lỗi. Tệp dài cần nhiều RAM và dung lượng tạm vì chương trình giải mã toàn bộ âm thanh.
-- Khi lỗi GPU hãy thử CPU. Nếu tải mô hình bị gián đoạn, kiểm tra mạng. Có thể đặt bản CTranslate2 đã tải đầy đủ ở `models/small/` rồi chọn small trên giao diện. Tương tự cho các kích thước khác. Với CLI có thể truyền đường dẫn thư mục vào `--model`.
-- Tệp nguồn được xử lý qua máy chủ nội bộ trên 127.0.0.1. Ứng dụng dùng bản tạm trong khi nhận diện, không gửi nội dung bài hát đến dịch vụ nhận diện bên ngoài. Mô hình Whisper tải từ Hugging Face. UVR tải một lần từ GitHub vào `models/` và kiểm tra SHA-256 trước khi dùng. Không mở máy chủ này ra Internet.
-- Khi thử nghiệm dự án đã chạy nhận diện CPU trên FLAC và MP4 chứa giọng nói, thử chế độ tách giọng và kiểm tra hiển thị ASS bằng libass. Mẫu tiếng Việt trong examples là dữ liệu mô phỏng. Chưa đo độ chính xác trên tập giọng hát thật.
+Aegisub AI exports files for you to open in Aegisub. It does not control the editor or detect instrumental sections. Karaoke durations use 0.01-second units. Empty duration tags preserve pauses. Review all lines, including those without a flag.
 
-## Tài liệu kỹ thuật
+## Local processing and model sources
 
-- [faster-whisper và word timestamps](https://github.com/SYSTRAN/faster-whisper#word-level-timestamps)
-- [Thẻ karaoke của Aegisub](https://aegisub.org/docs/latest/ass_tags/#karaoke-effect)
-- [Tách giọng bằng sherpa-onnx](https://k2-fsa.github.io/sherpa/onnx/source-separation/models.html) và [trọng số UVR](https://github.com/k2-fsa/sherpa-onnx/releases/tag/source-separation-models)
+The server listens on `127.0.0.1` and processes temporary copies locally. It does not send recordings to a remote transcription service. Keep the server off the public internet. Whisper models download from Hugging Face. UVR weights download from GitHub into `models/` and undergo a SHA-256 check before use.
 
-Gói mã nguồn không chứa trọng số của bên thứ ba. Kiểm tra giấy phép tương ứng khi phân phối lại mô hình.
+The project has been tested with spoken FLAC and MP4 files on CPU, with vocal separation, and with ASS rendering through libass. The Vietnamese examples use simulated timestamps. Accuracy on a real singing dataset has not been measured.
+
+- [faster-whisper word timestamps](https://github.com/SYSTRAN/faster-whisper#word-level-timestamps)
+- [Aegisub karaoke tags](https://aegisub.org/docs/latest/ass_tags/#karaoke-effect)
+- [Source separation with sherpa-onnx](https://k2-fsa.github.io/sherpa/onnx/source-separation/models.html)
+- [UVR model releases](https://github.com/k2-fsa/sherpa-onnx/releases/tag/source-separation-models)
+
+The repository excludes third-party model weights. Check the applicable licenses before redistributing them.

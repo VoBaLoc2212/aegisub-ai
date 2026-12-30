@@ -1,94 +1,100 @@
-# Kiến trúc Aegisub AI
+# Aegisub AI architecture
 
-[README](../README.md) · [Dữ liệu và đánh giá](DATA.md)
+[README](../README.md) · [User guide](USAGE.md) · [Data and evaluation](DATA.md)
 
-## Phạm vi triển khai
+## Deployment
 
-Ứng dụng chạy trên một máy. Giao diện trong trình duyệt gọi FastAPI trên cổng ngẫu nhiên của 127.0.0.1. CLI và chương trình huấn luyện gọi thẳng các mô-đun Python. Tệp JSON là điểm trao đổi dữ liệu giữa các lần chạy. Không cần cơ sở dữ liệu hay dịch vụ nhận diện bên ngoài. Kết nối mạng được dùng khi cài phụ thuộc và lấy mô hình chưa có sẵn.
+Aegisub AI runs on one computer. The browser connects to FastAPI on a randomly assigned port at `127.0.0.1`. The command-line interface and batch trainer call the Python modules directly. JSON files carry results between runs, so the application needs neither a database nor a remote transcription service. Installing dependencies and downloading missing models require network access.
 
 ```mermaid
 flowchart TD
     UI["index.html"] --> API["app.py · FastAPI"]
-    CLI["python -m aegisub_ai"] --> P["pipeline.py"]
-    API --> P
-    API --> ASR["recognize.py"]
-    CLI --> ASR
-    ASR --> UVR["vocals.py · tùy chọn"]
-    ASR --> W["Mốc từ"]
-    W --> P
+    CLI["python -m aegisub_ai"] --> ASR["recognize.py"]
+    API --> ASR
+    ASR -->|Optional separation| UVR["vocals.py"]
+    UVR -->|Isolated vocals| W["Whisper"]
+    ASR -->|Original mix| W
+    W --> D["Word timings"]
+    D --> P["pipeline.py"]
+    API -->|Export saved timings| P
+    CLI -->|Reflow saved timings| P
     P --> T["timing.py"]
-    P --> A["ass.py"]
-    T --> L["Câu đã căn"]
-    L --> A
-    A --> S["Phụ đề ASS"]
+    T --> L["Timed lines"]
+    L --> A["ass.py"]
+    A --> S["Karaoke ASS"]
 ```
 
-## Trách nhiệm của từng phần
+## Module responsibilities
 
-| Mô-đun | Nhận và trả về | Trách nhiệm |
+| Module | Inputs and outputs | Responsibilities |
 |---|---|---|
-| [app.py](../app.py) và [index.html](../index.html) | Tệp người dùng, cấu hình, bản xem trước | Phục vụ trang, giới hạn host, kiểm tra token phiên, quản lý tệp tạm và tải kết quả |
-| [__main__.py](../aegisub_ai/__main__.py) | Tham số CLI và đường dẫn | Điều phối time, reflow, train, eval, audit. Từ chối ghi đè đầu ra CLI |
-| [pipeline.py](../aegisub_ai/pipeline.py) | Mốc từ, cấu hình, hồ sơ → danh sách câu và ASS | Dùng chung cho web và CLI. Ưu tiên thư mục mô hình cục bộ nếu tồn tại |
-| [recognize.py](../aegisub_ai/recognize.py) | Media → dữ liệu từ | Chọn track bằng FFmpeg, giữ độ trễ đầu track, trích RMS, gọi faster-whisper theo từng từ |
-| [vocals.py](../aegisub_ai/vocals.py) | Stereo 44,1 kHz → mono 16 kHz | Kiểm tra trọng số UVR, tách giọng theo khối 45 giây với ngữ cảnh 2 giây, cắt phần đệm |
-| [timing.py](../aegisub_ai/timing.py) | Từ → nhóm câu | Kiểm tra thứ tự, tính đặc trưng, chọn vị trí ngắt và giới hạn dịch mốc |
-| [ass.py](../aegisub_ai/ass.py) | ASS ↔ mốc chuẩn hoặc câu | Lọc Style, kiểm tra thời lượng, xuất Unicode, bảo vệ ký tự điều khiển và tạo thẻ karaoke |
-| [learn.py](../aegisub_ai/learn.py) | Từ và ASS → hồ sơ hoặc chỉ số | Gán nhãn, học trọng số, đo F1 trên tập độc lập |
-| [train_batch.py](../train_batch.py) và [batch.py](../aegisub_ai/batch.py) | Thư mục cặp tệp → báo cáo, cache, hồ sơ | Tách giao diện dòng lệnh khỏi duyệt dữ liệu, khử trùng và điều phối huấn luyện |
+| [app.py](../app.py) and [index.html](../index.html) | User files and settings → preview and downloads | Serve the page, restrict accepted hosts, check the process token, manage temporary uploads, and deliver results. |
+| [CLI entry point](../aegisub_ai/__main__.py) | Arguments and paths → files or console output | Dispatch `time`, `reflow`, `train`, `eval`, and `audit`. Reject existing output paths. |
+| [pipeline.py](../aegisub_ai/pipeline.py) | Word timings, settings, and optional profile → lines and ASS | Share export logic between the browser and CLI. Resolve local model directories before falling back to a model name. |
+| [recognize.py](../aegisub_ai/recognize.py) | Media → word timings | Select the audio track with FFmpeg, preserve the initial track delay, calculate root mean square energy, and request word timestamps from faster-whisper. |
+| [vocals.py](../aegisub_ai/vocals.py) | 44.1 kHz stereo → 16 kHz mono | Verify UVR weights, process 45-second blocks with up to two seconds of context on each side, and discard the margins. |
+| [timing.py](../aegisub_ai/timing.py) | Word timings → grouped lines | Validate time order, compute features, select line breaks, and constrain boundary shifts. |
+| [ass.py](../aegisub_ai/ass.py) | ASS → reference intervals, or timed lines → ASS | Filter by style, validate intervals, handle Unicode text, escape control characters, and generate karaoke tags. |
+| [learn.py](../aegisub_ai/learn.py) | Word timings and reference subtitles → profile or metrics | Assign labels, fit weights, and calculate line-level F1. |
+| [train_batch.py](../train_batch.py) and [batch.py](../aegisub_ai/batch.py) | Paired files → report, cache, and profile | Collect options, discover pairs, detect duplicates, reuse cached recognition results, and coordinate training and evaluation. |
 
-## Một lần nhận diện
+## Recognition and export
 
 ```mermaid
 sequenceDiagram
-    participant U as Trình duyệt
+    participant U as Browser
     participant S as FastAPI
-    participant R as Nhận diện
-    participant P as Chia câu và xuất ASS
-    U->>S: POST /read với media và cấu hình
-    S->>R: Ghi bản tạm, chọn track và mô hình
-    R-->>S: Mốc từ theo đơn vị 10 ms
-    S-->>U: JSON sau khi dọn thư mục tạm
-    U->>S: POST /export với mốc từ và hồ sơ
-    S->>P: Kiểm tra, chia câu và tạo thẻ
-    P-->>U: Danh sách dòng và nội dung ASS qua API
-    Note over U,S: Đổi ngưỡng ngắt hoặc kiểu karaoke chỉ gọi lại /export
+    participant R as Recognition
+    participant P as Timing and ASS export
+    U->>S: POST /read with media and settings
+    S->>R: Pass temporary file, track and model
+    R-->>S: Word timestamps in 10 ms units
+    S-->>U: Return JSON after temporary file cleanup
+    U->>S: POST /export with timestamps and optional profile
+    S->>P: Validate timings, group words and generate tags
+    P-->>S: Timed lines and ASS text
+    S-->>U: Return preview and subtitle data
+    Note over U,S: Changing the pause threshold or karaoke mode only repeats /export
 ```
 
-Mỗi tiến trình web giữ một mô hình Whisper gần nhất và một khóa cho bước nhận diện. Các yêu cầu nhận diện cùng tiến trình chờ nhau. CLI và batch là tiến trình độc lập nên có thể cạnh tranh RAM hoặc VRAM nếu chạy song song. Toàn bộ PCM được giải mã trong bộ nhớ. Với video dài, nên thử một đoạn ngắn trước khi chạy cả tệp.
+Each web process caches the most recently used Whisper model. A lock serializes recognition requests within that process. CLI and batch jobs run independently and can compete for system or GPU memory. The decoder holds the full PCM stream in memory. Test a short clip before processing a long video on a machine with limited RAM.
 
-| Giao diện HTTP | Dữ liệu | Kết quả |
+### Local HTTP API
+
+| Endpoint | Request | Response |
 |---|---|---|
-| GET / | Không có | HTML chứa token của tiến trình |
-| GET /demo | Không có | Dữ liệu minh họa |
-| POST /read | multipart, media, language, size, device, vocals, track, prompt | `aegisub-words-1` |
-| POST /export | JSON, data, model tùy chọn, tag, gap, chars | `lines` và `ass` |
-| POST /train | multipart, danh sách files gồm các cặp words.json và ASS | `aegisub-break-1` |
+| `GET /` | No body | HTML containing the process token |
+| `GET /demo` | No body | Simulated word timings |
+| `POST /read` | Multipart form with `media`, `language`, `size`, `device`, `vocals`, `track`, and `prompt` | An `aegisub-words-1` document |
+| `POST /export` | JSON with `data`, optional `model`, `tag`, `gap`, and `chars` | An object containing `lines` and `ass` |
+| `POST /train` | Multipart `files` field with matching `.words.json` and `.ass` files | An `aegisub-break-1` profile |
 
-Mọi POST cần header `X-Aegisub`. Trình duyệt tự gắn header. Host hoặc token sai trả 403, dữ liệu không qua kiểm tra kiểu của FastAPI trả 422. Lỗi xử lý được middleware chuyển thành 400 kèm trường error. API dành cho ứng dụng cục bộ, chưa có xác thực nhiều người dùng.
+The browser supplies the `X-Aegisub` header for every POST request. An invalid host or token returns HTTP 403. FastAPI returns 422 for request validation errors. The middleware converts processing exceptions into HTTP 400 responses with an `error` field. This local API has no multi-user authentication.
 
-## Huấn luyện và tái sử dụng
+## Batch training and cache reuse
 
 ```mermaid
 flowchart TD
-    D["dataset/train hoặc dataset/test"] --> V{"Cặp hợp lệ?"}
-    V -->|Không| S["report.json · skipped"]
-    V -->|Có| C{"Đã có cache?"}
-    C -->|Chưa| R["Whisper"]
-    R --> W["Mốc từ"]
-    C -->|Có| W
-    W --> T{"Tập nào?"}
-    T -->|train| L["Gán nhãn và học"]
+    D["Training and test folders"] --> V{"Valid pair?"}
+    V -->|No| S["Log the reason in skipped"]
+    V -->|Yes| C{"Cached timings?"}
+    C -->|No| R["Run Whisper"]
+    R --> W["Word timings"]
+    C -->|Yes| W
+    W --> T{"Which split?"}
+    T -->|Training| L["Assign labels and fit the profile"]
     L --> P["timing.profile.json"]
-    T -->|test| E["Đánh giá mặc định và sau học"]
+    T -->|Test| E["Compare default and trained results"]
     P --> E
-    E --> B["report.json · evaluation"]
+    E --> B["Write evaluation to report.json"]
 ```
 
-Mỗi lần chạy có thư mục riêng. Cache dùng SHA-256 của media, cấu hình nhận diện và phiên bản định dạng cache. Đổi phụ đề không làm mất cache âm thanh. Thay trọng số tại cùng đường dẫn cần làm mới cache. Nếu hai tệp media giống từng byte, bản đã dùng trước được ưu tiên. Bản thu lại hoặc mã hóa khác vẫn phải tách thủ công. Khi một bài lỗi, chương trình ghi lý do và tiếp tục với các cặp khác. Nếu tập học không đủ nhãn, chương trình ghi lỗi và không xuất hồ sơ mới.
+Each run writes to a separate directory. The cache key incorporates the SHA-256 digest of the media, the recognition settings, and the cache format version. Editing an ASS file leaves cached word timings valid. Replacing model weights at the same path requires clearing the affected cache.
 
-## Khi mở rộng
+The trainer processes training pairs before test pairs. For byte-identical media, the first accepted copy takes precedence. Alternate encodings and different recordings of the same song require manual split management. When a pair fails validation, the trainer records the reason and continues with other pairs. If the training split contains too few labels, the run records an error and produces no new profile.
 
-- Thay bộ nhận diện bằng cách trả đúng hợp đồng mốc từ. Cập nhật khóa cache nếu cách tạo mốc thay đổi.
-- Khi đổi số lượng hoặc thứ tự đặc trưng, tăng phiên bản định dạng hồ sơ và thêm kiểm thử tương thích. Đọc trọng số cũ theo thứ tự mới có thể làm sai điểm chia câu.
-- Nếu phát triển bộ căn âm tiết từ thẻ karaoke, cần lưu nhãn từng âm tiết, căn văn bản với phần hát và đo sai số mốc riêng. F1 của câu hiện tại không đo được độ chính xác này.
+## Extending the system
+
+- **Recognition backend.** Return the [word timing schema](DATA.md#word-timings) from a replacement recognizer. Change the cache version if timestamp generation changes.
+- **Profile features.** If the feature count or order changes, increment the profile format version and add compatibility tests. Reusing weights in a different order can silently change line break scores.
+- **Syllable alignment.** Learning from karaoke tags would require syllable labels, alignment between lyrics and vocals, and a separate measure of timestamp error. The current line-level F1 score cannot measure syllable accuracy.
