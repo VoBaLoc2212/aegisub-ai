@@ -115,24 +115,31 @@ def features(audio, net):
     return torch.cat(result)[: (len(audio) + 319) // 320]
 
 
-def cache_path(row):
-    return CACHE / (row["sha256"] + ".npy")
+def cache_path(row, cache_dir=CACHE):
+    return Path(cache_dir) / (row["sha256"] + ".npy")
 
 
-def cache():
+def cache(root=ROOT, cache_dir=CACHE, device=None, progress=None):
     from ..v2.features import inventory
 
     torch.set_num_threads(3)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    rows = inventory(ROOT)
+    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    if device not in ("cpu", "cuda") or (device == "cuda" and not torch.cuda.is_available()):
+        raise ValueError("Requested training device is unavailable")
+    rows = inventory(Path(root))
     print("Validated", len(rows), device, flush=True)
-    net = frontend(device)
-    CACHE.mkdir(parents=True, exist_ok=True)
+    net = None
+    cache_dir = Path(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
     t = time.monotonic()
     for i, row in enumerate(rows, 1):
-        dest = cache_path(row)
+        dest = cache_path(row, cache_dir)
         if dest.exists():
+            if progress:
+                progress("features", i, len(rows))
             continue
+        if net is None:
+            net = frontend(device)
         with wave.open(str(row["path"]), "rb") as f:
             assert f.getparams()[:3] == (1, 2, 16000)
             audio = (
@@ -144,6 +151,8 @@ def cache():
         with tmp.open("wb") as f:
             np.save(f, x)
         tmp.replace(dest)
+        if progress:
+            progress("features", i, len(rows))
         if i % 5 == 0 or i == 1:
             print(i, len(rows), round(time.monotonic() - t, 1), flush=True)
     print("Finished", len(rows), flush=True)

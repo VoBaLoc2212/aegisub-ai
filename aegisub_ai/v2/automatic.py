@@ -167,7 +167,7 @@ def automatic_project(scores, segments, duration, tag="k"):
 
 def run_auto(
     path, track=0, tag="k", checkpoint=MODEL, size="small", device="cpu", vocals=False,
-    refine=True,
+    refine=True, lyrics_checkpoint=None,
 ):
     try:
         import torch
@@ -198,7 +198,7 @@ def run_auto(
     )
     segments = list(segments)
     result = automatic_project(scores, segments, (len(original) + 159) // 160, tag)
-    weights = Path("models/romaji-asr.pt")
+    weights = Path(lyrics_checkpoint) if lyrics_checkpoint is not None else Path("models/romaji-asr.pt")
     if refine and size == "small" and not vocals and weights.is_file():
         try:
             from ..lyrics.refine import refine_audio

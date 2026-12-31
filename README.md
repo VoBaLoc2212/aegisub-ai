@@ -2,7 +2,7 @@
 
 Create an editable karaoke subtitle track from an audio or video file. Aegisub AI estimates word timings, groups words into lyric lines, and exports an Advanced SubStation Alpha (ASS) file. You can also train a timing profile from songs you have already timed by hand.
 
-[Automatic Japanese karaoke](docs/AUTO_ROMAJI.md) · [Lyrics fine-tuning](docs/LYRICS_FINE_TUNING.md) · [Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md)
+[Automatic Japanese karaoke](docs/AUTO_ROMAJI.md) · [Lyrics fine-tuning](docs/LYRICS_FINE_TUNING.md) · [Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md) · [Backend API](docs/BACKEND.md)
 
 | What you have | Where to start | What you get |
 |---|---|---|
@@ -41,6 +41,10 @@ python app.py
 ```
 
 All Python commands below assume that you are using the project environment. On Windows, you can replace `python` with `.\.venv\Scripts\python.exe`.
+
+## Start the asynchronous backend
+
+Run `backend.bat` (Windows) or `python -m aegisub_ai.backend` from the project environment. The authenticated REST API and Swagger console listen on loopback at `http://127.0.0.1:8765/docs`. Upload recordings and optional lyrics, prepare labeled datasets, train or resume isolated checkpoints, monitor jobs, and download ASS or model artifacts. See the [backend guide](docs/BACKEND.md) for authentication and request examples.
 
 ## Create Romaji karaoke from media alone
 

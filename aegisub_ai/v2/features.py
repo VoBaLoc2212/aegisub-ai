@@ -67,7 +67,7 @@ def inventory(root):
     return rows
 
 
-def prepare(root=PILOT):
+def prepare(root=PILOT, progress=None):
     rows = inventory(root)
     CACHE.mkdir(parents=True, exist_ok=True)
     for n, r in enumerate(rows, 1):
@@ -86,6 +86,8 @@ def prepare(root=PILOT):
                 np.save(f, x.astype("float16"))
             tmp.replace(dest)
         print("Cached", n, "/", len(rows), r["split"], r["id"], flush=True)
+        if progress:
+            progress("features", n, len(rows))
     return rows
 
 

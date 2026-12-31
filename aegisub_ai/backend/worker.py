@@ -1,0 +1,276 @@
+"""Job subprocess entry point. AI libraries are imported only for the chosen job."""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import sys
+import threading
+import time
+from collections import Counter
+from pathlib import Path
+
+from .catalog import dataset_path, model_path
+from .store import Store, atomic_json
+
+
+def status(job_dir, stage, percent, detail=None):
+    atomic_json(job_dir / "progress.json", {"stage": stage, "percent": percent, "detail": detail})
+
+
+def digest(path):
+    with Path(path).open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def artifact(path, media_type):
+    return {"name": path.name, "size_bytes": path.stat().st_size, "media_type": media_type}
+
+
+def watch_parent():
+    """Prevent a crashed API process from leaving an indefinitely running AI job."""
+    parent = int(os.environ.get("AEGISUB_BACKEND_PARENT_PID", "0"))
+    if not parent:
+        return
+    if os.name == "nt":
+        import ctypes
+
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.OpenProcess.restype = ctypes.c_void_p
+        kernel.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+        handle = kernel.OpenProcess(0x00100000, False, parent)
+        if not handle:
+            os._exit(2)
+        if kernel.WaitForSingleObject(handle, 0xffffffff) == 0:
+            os._exit(2)
+    else:
+        while os.getppid() == parent:
+            time.sleep(1)
+        os._exit(2)
+
+
+def normalize_lyrics(text, fmt):
+    """Preserve the user's phrase boundaries and explicit Romaji unit separators."""
+    if fmt not in {"auto", "romaji", "japanese"}:
+        raise ValueError("Invalid lyrics format")
+    if not text.strip():
+        raise ValueError("Lyrics are empty")
+    out = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        prefix = ""
+        if "-->" in line:
+            fields = line.split(maxsplit=3)
+            if len(fields) != 4 or fields[1] != "-->":
+                raise ValueError("Invalid anchored lyric line")
+            prefix, line = " ".join(fields[:3]) + " ", fields[3]
+        japanese = re.search("[\u3040-\u30ff\u3400-\u9fff]", line)
+        if fmt == "japanese" or (fmt == "auto" and japanese):
+            from ..v2.japanese import phrases
+            rows, _ = phrases(line, limit=10000)
+            units = [unit for row in rows for unit in row]
+            if not units:
+                raise ValueError("A Japanese lyric line has no readable units")
+            line = "|".join(units)
+        out.append(prefix + line)
+    return "\n".join(out)
+
+
+def karaoke(job_dir, params, store):
+    from ..ass import render
+    from ..pipeline import export_project, resolve_model
+
+    artifacts = job_dir / "artifacts"
+    media = job_dir / "inputs" / params["media_file"]
+    mode = params["mode"]
+    tag = params["tag"]
+    checkpoints = {}
+    status(job_dir, "recognition_or_alignment", 10, mode)
+    if mode == "multilingual":
+        from ..recognize import recognize
+
+        data = recognize(
+            media, resolve_model(params["size"]), params["language"],
+            params["device"], params["track"], "", params["vocals"]
+        )
+        result = export_project(data, tag=tag)
+        result["duration"] = data["duration"]
+    else:
+        _, timing = model_path(store, params["timing_model"], {"timing_v2"})
+        checkpoints["timing"] = {"id": params["timing_model"], "sha256": digest(timing)}
+        if mode == "align_romaji":
+            from ..v2.align import run
+
+            lyrics = normalize_lyrics(
+                (job_dir / "inputs" / "lyrics.txt").read_text(encoding="utf-8"),
+                params["lyrics_format"],
+            )
+            result = run(media, lyrics, track=params["track"], tag=tag, checkpoint=timing)
+        else:
+            from ..v2.automatic import run_auto
+
+            refine = params["refine"] and params["size"] == "small" and not params["vocals"]
+            lyric_model = None
+            if refine:
+                try:
+                    _, lyric_model = model_path(store, params["lyrics_model"], {"lyrics_ctc"})
+                    checkpoints["lyrics"] = {"id": params["lyrics_model"], "sha256": digest(lyric_model)}
+                except KeyError:
+                    if params["lyrics_model"] != "lyrics-default":
+                        raise
+                    refine = False
+            result = run_auto(
+                media, track=params["track"], tag=tag, checkpoint=timing,
+                size=params["size"], device=params["device"], vocals=params["vocals"],
+                refine=refine, lyrics_checkpoint=lyric_model,
+            )
+            if result.get("refinement", {}).get("status") != "applied":
+                checkpoints.pop("lyrics", None)
+        data = {
+            "format": "aegisub-words-1",
+            "duration": result["duration"],
+            "words": [w for line in result["lines"] for w in line["words"]],
+            "source": mode,
+            "language": "ja",
+        }
+        for key in ("transcript", "skipped", "refinement"):
+            if key in result:
+                data[key] = result[key]
+    status(job_dir, "exporting", 90)
+    outputs = []
+    for t, name in [("k", "karaoke-k.ass"), ("kf", "karaoke-kf.ass"), ("off", "lines.ass")]:
+        path = artifacts / name
+        path.write_text(render(result["lines"], t), encoding="utf-8-sig")
+        outputs.append(artifact(path, "text/plain"))
+    primary = artifacts / "karaoke.ass"
+    primary.write_text(result["ass"], encoding="utf-8-sig")
+    outputs.append(artifact(primary, "text/plain"))
+    path = artifacts / "lyrics.txt"
+    path.write_text("\n".join(line["text"] for line in result["lines"]), encoding="utf-8")
+    outputs.append(artifact(path, "text/plain"))
+    path = artifacts / "words.json"
+    atomic_json(path, data)
+    outputs.append(artifact(path, "application/json"))
+    path = artifacts / "result.json"
+    atomic_json(path, {**{k: v for k, v in result.items() if k != "ass"}, "checkpoints": checkpoints})
+    outputs.append(artifact(path, "application/json"))
+    return {
+        "mode": mode, "lines": len(result["lines"]),
+        "units": len(data["words"]), "duration_cs": result["duration"],
+        "check_lines": sum(bool(line["review"]) for line in result["lines"]),
+        "refinement": result.get("refinement"),
+        "checkpoints": checkpoints,
+        "artifacts": outputs,
+    }
+
+
+def train(job_dir, params, store):
+    root = dataset_path(store, params["dataset"])
+    out = job_dir / "artifacts" / "model.pt"
+    history = job_dir / "artifacts" / "history.json"
+    epoch_count = params["epochs"]
+    kind = params["kind"]
+    source_info = None
+
+    def on_progress(stage, current, total):
+        base, span = (10, 25) if stage == "features" else (35, 50)
+        status(job_dir, stage, min(85, base + round(span * current / max(1, total))),
+               f"{current}/{total}")
+
+    status(job_dir, "validating_dataset", 5)
+    import torch
+    if params["device"] == "cuda" and not torch.cuda.is_available():
+        raise ValueError("CUDA PyTorch is unavailable; restart backend with CUDA runtime or select cpu")
+    if kind == "timing_v2":
+        from ..v2.features import prepare
+        from ..v2.network import fit
+        from ..v2.evaluate import evaluate
+
+        source = None
+        if params.get("source_model"):
+            _, source = model_path(store, params["source_model"], {"timing_v2"})
+            source_info = {"id": params["source_model"], "sha256": digest(source)}
+        rows = prepare(root, progress=on_progress)
+        fit(rows, out, epoch_count, params["seed"], device=params["device"],
+            progress=on_progress, history_path=history, source=source)
+        reports = []
+        if params["evaluate"]:
+            for split in ("validation", "test"):
+                if any(r["split"] == split for r in rows):
+                    status(job_dir, f"evaluating_{split}", 90)
+                    report = evaluate(root, out, split, dest=job_dir / "evaluation")
+                    path = job_dir / "artifacts" / f"{split}-metrics.json"
+                    atomic_json(path, report)
+                    reports.append(artifact(path, "application/json"))
+    else:
+        from ..lyrics.encoder import cache, CACHE
+
+        cache(root, CACHE, params["device"], progress=on_progress)
+        if kind == "lyrics_acoustic":
+            from ..lyrics.train import train as fit_acoustic
+
+            fit_acoustic(
+                epoch_count, params["seed"], root=root, dest=out, cache_dir=CACHE,
+                device=params["device"], progress=on_progress, history_path=history,
+            )
+        else:
+            from ..lyrics.sequence_train import train as fit_sequence
+
+            _, source = model_path(store, params["source_model"], {"lyrics_acoustic", "lyrics_ctc"})
+            source_info = {"id": params["source_model"], "sha256": digest(source)}
+            fit_sequence(
+                epoch_count, root=root, dest=out, cache_dir=CACHE, source=source,
+                device=params["device"], seed=params["seed"], progress=on_progress,
+                history_path=history,
+            )
+        reports = []
+    return {"model_kind": kind, "dataset": params["dataset"],
+            "dataset_sha256": digest(root / "manifest.json"),
+            "model_sha256": digest(out), "source_checkpoint": source_info,
+            "artifacts": [artifact(out, "application/octet-stream"),
+                          artifact(history, "application/json"), *reports]}
+
+
+def dataset(job_dir):
+    from .dataset_upload import prepare
+
+    status(job_dir, "preparing_dataset", 10)
+    prepare(job_dir / "inputs" / "dataset.zip", job_dir)
+    manifest = json.loads((job_dir / "dataset" / "manifest.json").read_text(encoding="utf-8"))
+    counts = dict(Counter(r["split"] for r in manifest))
+    return {"songs": len(manifest), "splits": counts, "artifacts": []}
+
+
+def execute(path):
+    job_dir = Path(path).resolve()
+    store = Store(job_dir.parent.parent)
+    config = json.loads((job_dir / "config.json").read_text(encoding="utf-8"))
+    if config["id"] != job_dir.name:
+        raise ValueError("Invalid job configuration")
+    status(job_dir, "starting", 1)
+    if config["kind"] == "karaoke":
+        result = karaoke(job_dir, config["params"], store)
+    elif config["kind"] == "train":
+        result = train(job_dir, config["params"], store)
+    elif config["kind"] == "prepare_dataset":
+        result = dataset(job_dir)
+    else:
+        raise ValueError("Unsupported job type")
+    status(job_dir, "complete", 100)
+    atomic_json(job_dir / "result_manifest.json", result)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("job_dir", type=Path)
+    args = p.parse_args()
+    threading.Thread(target=watch_parent, daemon=True).start()
+    execute(args.job_dir)
+
+
+if __name__ == "__main__":
+    main()

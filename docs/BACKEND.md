@@ -1,0 +1,254 @@
+# Aegisub AI job backend
+
+[README](../README.md) · [Architecture](ARCHITECTURE.md) · [Romaji timing](ROMAJI.md) · [Lyrics fine-tuning](LYRICS_FINE_TUNING.md)
+
+The backend exposes a stable, authenticated REST API for training, model
+selection and generating Aegisub karaoke from a media recording with or
+without a supplied transcript. Long operations run in an isolated subprocess
+instead of occupying an HTTP request. The existing desktop UI and CLI still
+work; they use the same AI implementation.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    CLIENT["Frontend / API client"] --> API["FastAPI /api/v1"]
+    API --> DB["SQLite job queue"]
+    API --> STORAGE["Private inputs and artifacts"]
+    DB --> WORKER["Single compute worker"]
+    WORKER --> PREP["Validate and prepare datasets"]
+    WORKER --> TRAIN["Train timing / acoustic / CTC"]
+    WORKER --> GEN["Media + lyrics or ASR → karaoke"]
+    PREP --> REG["Dataset registry"]
+    TRAIN --> MODELS["Candidate model registry"]
+    REG --> TRAIN
+    MODELS --> GEN
+    GEN --> STORAGE
+    TRAIN --> STORAGE
+    STORAGE --> API
+```
+
+- **API:** validates uploads and model IDs, enqueues jobs, exposes status,
+  logs, model and dataset catalogs, and downloads completed artifacts.
+- **SQLite:** durable job states and parameters; queued jobs survive restart.
+- **Worker:** one subprocess per job, so model memory is released afterward.
+  A cross-process compute lock also serializes the existing browser UI and
+  backend jobs on the same project. The direct CLI is independent; avoid
+  running its GPU jobs at the same time.
+- **Registry:** trained checkpoints are associated with successful job IDs.
+  A candidate never overwrites the currently deployed timing or lyrics model.
+- **Storage:** uploaded audio/video, lyrics, private features, model weights
+  and generated ASS are local and excluded from Git.
+
+## Start locally
+
+On Windows run **`backend.bat`** from the repository root. It uses the existing
+project virtual environment and, when available, the local CUDA PyTorch runtime.
+On a fresh machine install the v2 dependencies first:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-v2.txt
+.\backend.bat
+```
+
+On other platforms, activate the project environment and run:
+
+```bash
+python -m aegisub_ai.backend --port 8765
+```
+
+- Swagger API console: `http://127.0.0.1:8765/docs`
+- OpenAPI schema: `http://127.0.0.1:8765/openapi.json`
+- Health endpoint: `http://127.0.0.1:8765/health`
+
+The service binds only to loopback. All `/api/v1` requests require
+`X-Aegisub-Key`. The first launch generates a random key in
+`outputs/backend/api-key.txt` unless `AEGISUB_BACKEND_KEY` is set.
+Use **Authorize** in Swagger and enter this key. Do not commit or share it.
+The default storage root is `outputs/backend`, and `--root` selects another private directory under `outputs/` or outside the repository. Use a single server process.
+
+## API overview
+
+| Method and route | Purpose |
+|---|---|
+| GET /health | Check whether the service is running |
+| GET /api/v1/datasets | List prepared local datasets |
+| GET /api/v1/datasets/{id} | Dataset split counts and audio duration |
+| POST /api/v1/datasets/jobs | Upload and prepare a labeled dataset ZIP |
+| GET /api/v1/models | List compatible local and job-trained models |
+| POST /api/v1/training/jobs | Train an isolated candidate checkpoint |
+| POST /api/v1/karaoke/jobs | Generate ASS from uploaded audio/video and optional lyrics |
+| GET /api/v1/jobs | Paginated job list, filter by kind or status |
+| GET /api/v1/jobs/{id} | Status, progress, parameters and result summary |
+| GET /api/v1/jobs/{id}/log | Tail of the worker log |
+| POST /api/v1/jobs/{id}/cancel | Request cancellation |
+| GET /api/v1/jobs/{id}/artifacts | List completed downloadable files |
+| GET /api/v1/jobs/{id}/artifacts/{name} | Download a completed file |
+
+Submission returns HTTP **202 Accepted** and a job ID. Poll the job rather
+than waiting on the upload request. The lifecycle is:
+
+```text
+queued -> running -> succeeded
+                  -> failed
+                  -> cancelled
+queued ----------> cancelled
+```
+
+Progress reports the current phase and approximate percentage, with
+feature/epoch counts during training. A job interrupted by a server restart is
+marked failed (or cancelled if cancellation had been requested), not silently
+resumed; queued jobs are recovered. Submit a new job to retry. A failed or
+cancelled job cannot expose a partial artifact through the API.
+
+## Generate Aegisub karaoke
+
+Submit multipart form data to `POST /api/v1/karaoke/jobs`.
+
+| Field | Description |
+|---|---|
+| media | Audio/video file (required); e.g. WAV, MP3, FLAC, MP4, MKV |
+| lyrics | Optional UTF-8 text, one phrase per line |
+| lyrics_file | Optional UTF-8 TXT file instead of inline lyrics |
+| mode | auto (default), align_romaji, auto_romaji, multilingual |
+| lyrics_format | auto, romaji, japanese |
+| track | Zero-based audio track, default 0 |
+| timing_model | Model ID, default timing-default |
+| lyrics_model | CTC model ID, default lyrics-default |
+| device | cpu or cuda (recognition) |
+| size | Whisper base, small, medium or large-v3; tiny only in multilingual mode |
+| vocals | Use optional vocal separation for recognition |
+| refine | Enable CTC refinement where supported |
+| language | Recognition language for multilingual mode |
+| tag | k, kf or off |
+
+When lyrics are supplied, `auto` uses the supervised Romaji alignment path;
+it is not an ASR request. Explicit Romaji units separated by `|` are preserved,
+as are phrase boundaries and optional time anchors. Japanese lines can be
+converted locally to Romaji using the existing dictionary. Without lyrics,
+`auto` uses Japanese recognition followed by timing. Choose the multilingual
+mode for other languages without supplied lyrics. CTC refinement is only
+active with Whisper Small on the original mix.
+
+Example using PowerShell and the generated key:
+
+```powershell
+$key = (Get-Content outputs/backend/api-key.txt -Raw).Trim()
+curl.exe -H "X-Aegisub-Key: $key" -F "media=@song.mp4" -F "lyrics_file=@romaji.txt" -F "tag=kf" http://127.0.0.1:8765/api/v1/karaoke/jobs
+```
+
+For audio-only automatic Japanese recognition:
+
+```powershell
+curl.exe -H "X-Aegisub-Key: $key" -F "media=@song.wav" -F "mode=auto_romaji" -F "device=cuda" -F "size=small" http://127.0.0.1:8765/api/v1/karaoke/jobs
+```
+
+A successful job exports:
+
+| Artifact | Content |
+|---|---|
+| karaoke.ass | Primary ASS with requested karaoke tag |
+| karaoke-k.ass | Instant syllable highlights |
+| karaoke-kf.ass | Sweeping syllable highlights |
+| lines.ass | Line timings without karaoke tags |
+| lyrics.txt | Generated/aligned Romaji or recognized text |
+| words.json | Timed units and recognition metadata |
+| result.json | Structured lines, timings and checkpoint identities |
+
+The job summary reports line count, duration, unit count, CHECK count,
+refinement results, and checkpoint IDs and SHA-256 hashes. Review the ASS
+while playing the source audio before publication.
+
+## Train a model
+
+The existing curated dataset is available as `expanded` (108 training,
+3 validation and 3 test recordings on the original development machine).
+The API also lists `pilot` if that dataset is present. There is no need to
+upload the existing recordings again.
+
+```powershell
+$headers = @{ "X-Aegisub-Key" = $key }
+$body = @{
+  dataset = "expanded"
+  kind = "lyrics_ctc"
+  source_model = "lyrics-default"
+  epochs = 8
+  device = "cuda"
+} | ConvertTo-Json
+$job = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8765/api/v1/training/jobs" -Headers $headers -ContentType "application/json" -Body $body
+$job.id
+```
+
+Supported training kinds:
+
+| Kind | Objective | Use |
+|---|---|---|
+| timing_v2 | Supervised vocal onsets, offsets and Romaji units | New or resumed timing checkpoint; optional validation/test evaluation |
+| lyrics_acoustic | Fine-tune the last Whisper Small encoder block and unit head | First stage for new data |
+| lyrics_ctc | Continue an acoustic or CTC checkpoint using sequence supervision | Resume a source checkpoint from the same dataset |
+
+`epochs` accepts 1–100; `seed` supports repeatable training; choose
+`device=cpu` if CUDA is unavailable. `evaluate=true` runs timing validation
+and test reports when those splits exist. Lyrics training produces validation
+loss/edit metrics in its epoch history; the separate lyrics evaluation
+workflow compares full automatic output when baseline recognition files are
+available. Validation/test data are not used for gradient updates, and
+the CTC resume checks source checkpoint hashes and group leakage.
+
+Successful training jobs return `model.pt` and `history.json`, plus available
+timing evaluation JSON files. The job ID becomes a selectable model ID.
+For CTC on a new uploaded dataset, first train an acoustic checkpoint and use
+its job ID as `source_model`. Resume a CTC candidate by supplying its job ID
+as the source, without changing the installed model. Timing training can likewise resume a compatible timing model using `source_model` (for example `timing-default` on the expanded dataset). Both resume modes require the source dataset.
+
+## Import new training data
+
+Supervised training requires correct time-aligned references; plain lyrics
+are enough for generation but do not by themselves supply ground-truth timing.
+Use a ZIP with clean, manually timed Romaji ASS files and matching media.
+The archive must have a root `pairs.csv`:
+
+```csv
+group,split,media,ass,style,track
+song-a,train,media/a.wav,labels/a.ass,Lyrics,0
+song-b,validation,media/b.mp4,labels/b.ass,Lyrics,0
+song-c,test,media/c.flac,labels/c.ass,Lyrics,0
+```
+
+ASS karaoke units must be clean `\\k` or `\\kf` tags with matching total
+durations. Do not put different versions of one song in different splits.
+The importer rejects duplicate audio, unsafe archive paths, bad media
+references and invalid splits. Train and validation songs are required;
+test is strongly recommended.
+
+```powershell
+curl.exe -H "X-Aegisub-Key: $key" -F "archive=@dataset.zip" http://127.0.0.1:8765/api/v1/datasets/jobs
+```
+
+After the preparation job succeeds, its job ID is a dataset ID.
+
+## Poll and download
+
+```powershell
+$id = $job.id
+Invoke-RestMethod -Headers $headers -Uri "http://127.0.0.1:8765/api/v1/jobs/$id"
+Invoke-RestMethod -Headers $headers -Uri "http://127.0.0.1:8765/api/v1/jobs/$id/artifacts"
+Invoke-WebRequest -Headers $headers -Uri "http://127.0.0.1:8765/api/v1/jobs/$id/artifacts/model.pt" -OutFile candidate.pt
+```
+
+For a karaoke job, substitute the job ID and `karaoke.ass`.
+
+## Operational limits and privacy
+
+Media uploads are limited to 2 GiB, dataset ZIPs to 8 GiB (including unpacked
+size), dataset manifests to 500 pairs, and supplied lyrics to 30,000
+characters. The V2 decoder retains its existing recording length bounds.
+A single worker avoids contention on a local GPU. All job files are retained
+under the private storage root until the owner performs maintenance; disk
+space must be monitored for large datasets. The API is intentionally local
+and does not include remote multi-user authentication, TLS, quotas, or cloud
+object storage. Do not expose it on the Internet without an appropriate
+service deployment and security layer.
+
+The backend does not fetch songs or lyrics from the web. It works on the
+recordings and reference material furnished by the owner.

@@ -1,6 +1,6 @@
 # Aegisub AI architecture
 
-[README](../README.md) · [User guide](USAGE.md) · [Data and evaluation](DATA.md)
+[README](../README.md) · [User guide](USAGE.md) · [Data and evaluation](DATA.md) · [Job backend](BACKEND.md)
 
 ## Deployment
 
@@ -23,6 +23,10 @@ flowchart TD
     L --> A["ass.py"]
     A --> S["Karaoke ASS"]
 ```
+
+## Asynchronous job backend
+
+The optional authenticated local FastAPI service uses SQLite for its persistent queue and isolated worker subprocesses for dataset preparation, training and karaoke generation. Training outputs are versioned by job ID; generation selects exact checkpoint IDs and reports hashes. The shared compute lock serializes backend jobs and desktop inference. See [backend architecture and API](BACKEND.md).
 
 ## Automatic Japanese karaoke
 

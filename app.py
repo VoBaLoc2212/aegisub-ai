@@ -7,7 +7,7 @@ import socket
 import webbrowser
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Lock, Timer
+from threading import Timer
 from typing import Literal
 
 import uvicorn
@@ -15,13 +15,14 @@ from fastapi import FastAPI, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
+from aegisub_ai.backend.manager import ComputeLock
 from aegisub_ai.learn import train
 from aegisub_ai.pipeline import export_project, resolve_model
 from aegisub_ai.recognize import recognize
 
 ROOT = Path(__file__).resolve().parent
 TOKEN = secrets.token_hex(24)
-LOCK = Lock()
+LOCK = ComputeLock(ROOT / "outputs" / "ai-compute.lock")
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
 

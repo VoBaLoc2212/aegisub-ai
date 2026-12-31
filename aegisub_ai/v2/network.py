@@ -147,7 +147,10 @@ def predict(model, x):
     ).numpy()
 
 
-def fit(rows, output, epochs, seed):
+def fit(rows, output, epochs, seed, device="cpu", progress=None, history_path=None, source=None):
+    if device not in ("cpu", "cuda") or (device == "cuda" and not torch.cuda.is_available()):
+        raise ValueError("Requested training device is unavailable")
+    torch.set_num_threads(4)
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     sets = {"train": [], "validation": []}
@@ -165,11 +168,21 @@ def fit(rows, output, epochs, seed):
     train, valid = sets.values()
     if not train or not valid or epochs < 1:
         raise ValueError("Need training, validation and positive epochs")
-    net = Network()
-    std, mean = torch.std_mean(torch.cat([x[::5] for x, y in train]), 0)
-    net.mean.copy_(mean)
-    net.scale.copy_(std.clamp_min(0.01))
-    optimizer = torch.optim.AdamW(net.parameters(), lr=0.002)
+    parent = None
+    if source:
+        net, parent = load_model(source)
+        used, groups = set(parent["used"]), set(parent["groups"])
+        if any(r["split"] == "test" and (r["sha256"] in used or str(r["group"]) in groups) for r in rows):
+            raise ValueError("Source timing checkpoint has seen the test partition")
+        if any(r["split"] in sets and r["sha256"] not in used for r in rows):
+            raise ValueError("Resume timing with the source dataset; train a new checkpoint for new data")
+        net = net.to(device)
+    else:
+        net = Network().to(device)
+        std, mean = torch.std_mean(torch.cat([x[::5] for x, y in train]), 0)
+        net.mean.copy_(mean.to(device))
+        net.scale.copy_(std.clamp_min(0.01).to(device))
+    optimizer = torch.optim.AdamW(net.parameters(), lr=0.0002 if parent else 0.002)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer, epochs, eta_min=0.00015
     )
@@ -191,7 +204,7 @@ def fit(rows, output, epochs, seed):
         for i in range(0, len(tiles), 12):
             xx, yy = map(torch.stack, zip(*tiles[i : i + 12]))
             optimizer.zero_grad(set_to_none=True)
-            cost = loss(net(xx), yy)
+            cost = loss(net(xx.to(device)), yy.to(device))
             cost.backward()
             nn.utils.clip_grad_norm_(net.parameters(), 2)
             optimizer.step()
@@ -200,7 +213,7 @@ def fit(rows, output, epochs, seed):
         net.eval()
         with torch.no_grad():
             score = float(
-                np.mean([loss(net(x[None]), y[None]).item() for x, y in valid])
+                np.mean([loss(net(x[None].to(device)), y[None].to(device)).item() for x, y in valid])
             )
         history.append(
             {"epoch": epoch, "train": float(np.mean(losses)), "validation": score}
@@ -216,8 +229,9 @@ def fit(rows, output, epochs, seed):
             torch.save(
                 {
                     "version": VERSION,
-                    "state": net.state_dict(),
+                    "state": {k: v.detach().cpu() for k, v in net.state_dict().items()},
                     "epoch": epoch,
+                    "parent_epoch": parent["epoch"] if parent else None,
                     "seed": seed,
                     "validation": score,
                     "used": [r["sha256"] for r in rows if r["split"] in sets],
@@ -226,9 +240,11 @@ def fit(rows, output, epochs, seed):
                 tmp,
             )
             tmp.replace(output)
+        if progress:
+            progress("training", epoch, epochs)
     if not math.isfinite(best):
         raise ValueError("Training diverged")
-    output.with_suffix(".history.json").write_text(
+    (history_path or output.with_suffix(".history.json")).write_text(
         json.dumps(history, indent=2), encoding="utf-8"
     )
     print(

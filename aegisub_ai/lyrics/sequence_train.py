@@ -5,7 +5,7 @@ import numpy as np
 import torch
 from torch import nn
 from torch.nn import functional as F
-from .encoder import ROOT,RUN,REVISION,cache_path
+from .encoder import ROOT,RUN,CACHE,REVISION,cache_path
 from .model import Recognizer,load,sequence
 from .train import supervision,objective
 from ..v2.features import inventory
@@ -44,21 +44,34 @@ def greedy(z,blank):
     ids=z.argmax(-1).tolist()
     return [v for i,v in enumerate(ids) if v!=blank and (i==0 or v!=ids[i-1])]
 
-def train(epochs=8):
-    torch.manual_seed(73); random.seed(73); torch.set_num_threads(4)
-    device="cuda" if torch.cuda.is_available() else "cpu"
-    base,meta=load(RUN/"candidate.pt")
-    vocab=meta["vocab"]; lookup={u:i for i,u in enumerate(vocab)}
+def train(epochs=8, *, root=ROOT, source=None, dest=None, cache_dir=CACHE, device=None, seed=73, progress=None, history_path=None):
+    torch.manual_seed(seed); random.seed(seed); torch.set_num_threads(4)
+    device=device or ("cuda" if torch.cuda.is_available() else "cpu")
+    if device not in ("cpu", "cuda") or (device == "cuda" and not torch.cuda.is_available()):
+        raise ValueError("Requested training device is unavailable")
+    source=source or RUN/"candidate.pt"
+    source_meta=torch.load(source,map_location="cpu",weights_only=True)
+    if source_meta["version"]==VERSION:
+        net,meta=load_sequence(source)
+        vocab=meta["vocab"]
+    else:
+        base,meta=load(source)
+        vocab=meta["vocab"]
+        net=SequenceRecognizer(len(vocab))
+        missing,unexpected=net.load_state_dict(base.state_dict(),strict=False)
+        assert set(missing)=={"blank.weight","blank.bias"} and not unexpected
+    lookup={u:i for i,u in enumerate(vocab)}
     blank=len(vocab)
-    net=SequenceRecognizer(blank)
-    missing,unexpected=net.load_state_dict(base.state_dict(),strict=False)
-    assert set(missing)=={"blank.weight","blank.bias"} and not unexpected
     net.to(device)
     samples={"train":[],"validation":[]}
-    rows=[r for r in inventory(ROOT) if r["split"] in samples]
+    all_rows=inventory(root)
+    if any(r["split"]=="test" and (r["sha256"] in meta["used"] or str(r["group"]) in meta["groups"]) for r in all_rows):
+        raise ValueError("Source checkpoint has seen the test partition")
+    rows=[r for r in all_rows if r["split"] in samples]
     for r in rows:
-        assert r["sha256"] in meta["used"]
-        x=torch.from_numpy(np.load(cache_path(r)))
+        if r["sha256"] not in meta["used"]:
+            raise ValueError("Resume requires the source checkpoint dataset; train an acoustic checkpoint for new data first")
+        x=torch.from_numpy(np.load(cache_path(r, cache_dir)))
         ls=labels(r); y=supervision(ls,len(x),lookup)
         # Split only at an observed unit boundary and include up to 120ms context.
         for line in ls:
@@ -72,6 +85,8 @@ def train(epochs=8):
                 t=[lookup.get(latin(u["label"]),0) for u in group]
                 if b-a<2*len(t) or not t:continue
                 samples[r["split"]].append((x[a:b],y[a:b],t))
+    if not samples["train"] or not samples["validation"]:
+        raise ValueError("Training and validation samples are required")
     print(device,len(samples["train"]),len(samples["validation"]),"segments",blank,"labels",flush=True)
     opt=torch.optim.AdamW([
         {"params":list(net.block.parameters())+list(net.norm.parameters()),"lr":8e-6},
@@ -79,7 +94,8 @@ def train(epochs=8):
         {"params":net.blank.parameters(),"lr":5e-4}],weight_decay=0.01)
     ctc=nn.CTCLoss(blank=blank,reduction="mean",zero_infinity=False)
     best=math.inf; hist=[]; start=time.monotonic()
-    out=RUN/"candidate-ctc.pt"
+    out=dest or RUN/"candidate-ctc.pt"
+    out.parent.mkdir(parents=True,exist_ok=True)
     if out.exists():raise FileExistsError(out)
     def batches(items,shuffle):
         # Batch by length to minimize padding, shuffle the batch order.
@@ -120,9 +136,11 @@ def train(epochs=8):
         if error<best:
             best=error
             dst=out.with_suffix(".part")
-            torch.save({**meta,"version":VERSION,"parent_epoch":meta["epoch"],"epoch":epoch,"validation_unit_error":error,"state":{k:v.detach().cpu() for k,v in net.state_dict().items()}},dst)
+            torch.save({**meta,"version":VERSION,"parent_epoch":meta["epoch"],"seed":seed,"epoch":epoch,"validation_unit_error":error,"state":{k:v.detach().cpu() for k,v in net.state_dict().items()}},dst)
             dst.replace(out)
-        (RUN/"ctc-history.json").write_text(json.dumps(hist,indent=2),encoding="utf-8")
+        (history_path or RUN/"ctc-history.json").write_text(json.dumps(hist,indent=2),encoding="utf-8")
+        if progress:
+            progress("training", epoch, epochs)
     print("Saved",out,flush=True)
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--epochs",type=int,default=8)

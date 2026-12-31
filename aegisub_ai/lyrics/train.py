@@ -14,7 +14,7 @@ from torch.nn import functional as F
 from ..v2.features import inventory
 from ..v2.network import NC, NV, labels, targets
 from ..v2.units import latin
-from .encoder import REVISION, ROOT, RUN, cache_path
+from .encoder import REVISION, ROOT, RUN, CACHE, cache_path
 from .model import VERSION, WINDOW, Recognizer, sequence
 
 
@@ -63,22 +63,25 @@ def objective(z, y):
     return recog + timing
 
 
-def train(epochs=9, seed=73):
-    dest = RUN / "candidate.pt"
+def train(epochs=9, seed=73, *, root=ROOT, dest=None, cache_dir=CACHE, device=None, progress=None, history_path=None):
+    dest = dest or RUN / "candidate.pt"
+    dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists():
         raise FileExistsError("Archive the previous candidate before training")
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     torch.set_num_threads(3)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    rows = [r for r in inventory(ROOT) if r["split"] in ("train", "validation")]
+    device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    if device not in ("cpu", "cuda") or (device == "cuda" and not torch.cuda.is_available()):
+        raise ValueError("Requested training device is unavailable")
+    rows = [r for r in inventory(root) if r["split"] in ("train", "validation")]
     cases = [(r, labels(r)) for r in rows]
     vocab = vocabulary(ls for r, ls in cases if r["split"] == "train")
     lookup = {s: i for i, s in enumerate(vocab)}
     train_set = []
     valid = []
     for r, ls in cases:
-        x = torch.from_numpy(np.load(cache_path(r)))
+        x = torch.from_numpy(np.load(cache_path(r, cache_dir)))
         assert x.shape[1] == 768 and abs(len(x) - r["audio_seconds"] * 50) < 2
         y = supervision(ls, len(x), lookup)
         if r["split"] == "train":
@@ -86,6 +89,8 @@ def train(epochs=9, seed=73):
             train_set.append((x, y))
         else:
             valid.append((x, y.to(device)))
+    if not train_set or not valid:
+        raise ValueError("Training and validation songs are required")
     print(
         len(train_set),
         "train",
@@ -170,7 +175,7 @@ def train(epochs=9, seed=73):
                     "seed": seed,
                     "state": {k: v.detach().cpu() for k, v in net.state_dict().items()},
                     "manifest": hashlib.sha256(
-                        (ROOT / "manifest.json").read_bytes()
+                        (root / "manifest.json").read_bytes()
                     ).hexdigest(),
                     "used": [r["sha256"] for r in rows],
                     "groups": [str(r["group"]) for r in rows],
@@ -178,9 +183,11 @@ def train(epochs=9, seed=73):
                 tmp,
             )
             tmp.replace(dest)
-        (RUN / "history.json").write_text(
+        (history_path or RUN / "history.json").write_text(
             json.dumps(history, indent=2), encoding="utf-8"
         )
+        if progress:
+            progress("training", epoch, epochs)
     print("Saved", dest, flush=True)
 
 
