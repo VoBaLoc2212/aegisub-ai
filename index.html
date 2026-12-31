@@ -20,7 +20,7 @@ h2,h3,p{margin:0}h2{font-size:20px;letter-spacing:-.4px}h3{font-size:16px}
 small,.sub,summary{color:var(--muted);font-size:13px}.sub{margin:6px 0 12px}.drop{border:1.5px dashed #8bb9b3;background:#f4fbf9;color:var(--accent);padding:21px 10px;display:block;overflow-wrap:anywhere;margin:16px 0 12px}
 .drop small{display:block;margin-top:4px;font-weight:400}.drop.hover{background:var(--soft)}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 label{display:block;font-size:13px;font-weight:600;margin-top:12px}
-select,input{width:100%;min-width:0;border:1px solid #cddbd9;border-radius:8px;padding:9px;background:white;margin-top:6px;font-weight:400;font-size:14px}
+textarea,select,input{width:100%;min-width:0;border:1px solid #cddbd9;border-radius:8px;padding:9px;background:white;margin-top:6px;font-weight:400;font-size:14px}
 input[type=file]{padding:7px;font-size:12px}input::file-selector-button{border:0;border-radius:5px;padding:6px;background:var(--soft);color:var(--accent);cursor:pointer}
 details{margin:16px 0}summary{cursor:pointer;font-weight:600}.wide{width:100%}.link{border:0;background:none;font-size:13px;color:var(--accent);padding:8px}
 #stage{background:linear-gradient(130deg,#112e39,#184842);border-radius:12px;min-height:150px;display:grid;place-items:center;text-align:center;color:#f4fffc;padding:24px 16px;margin:18px 0 10px}
@@ -41,14 +41,22 @@ details{margin:16px 0}summary{cursor:pointer;font-weight:600}.wide{width:100%}.l
 <h2>Nguồn âm thanh</h2>
 <label id="drop" class="btn drop" for="media"><span id="fileText">＋ Chọn hoặc thả audio, video</span><small>MP3, WAV, FLAC, MP4, MKV và nhiều định dạng khác</small></label>
 <input id="media" type="file" accept="audio/*,video/*,.mkv,.flac,.m4a,.webm,.opus" hidden>
+<label>Chế độ<select id="mode"><option value="asr">Tự nhận diện lời hát</option><option value="romaji">V2 · Căn lời Romaji có sẵn</option></select></label>
+<label>Track âm thanh (từ 0)<input type="number" id="track" min="0" value="0"></label>
+<div id="romaji" hidden>
+<label>Lời Romaji<textarea id="lyrics" rows="7" maxlength="30000" spellcheck="false" placeholder="ka|ra|o|ke&#10;mi|ra|i"></textarea></label>
+<p class="sub">Dán đủ lời theo thứ tự, mỗi câu một dòng. Dùng dấu | để chỉ rõ từng âm, hoặc để AI tự tách. Giữ cả những câu lặp lại.</p>
+<details><summary>Đã có mốc thời gian từng câu?</summary><p class="sub">Ghi mốc ở đầu tất cả các dòng theo mẫu<br><code>0:00:01.00 --&gt; 0:00:03.00 ka|na</code></p></details>
+<p class="sub">Thử nghiệm trên bản phối gốc với Whisper Base và CPU. Hãy kiểm tra đoạn điệp khúc, khoảng nghỉ và nốt ngân.</p>
+</div>
+<div id="asr">
 <div class="pair">
 <label>Ngôn ngữ<select id="language"><option value="vi">Tiếng Việt</option><option value="auto">Tự nhận diện</option><option value="en">Tiếng Anh</option><option value="ja">Tiếng Nhật</option><option value="zh">Tiếng Trung</option><option value="ko">Tiếng Hàn</option><option value="th">Tiếng Thái</option></select></label>
 <label>Whisper<select id="size"><option>tiny</option><option>base</option><option selected>small</option><option>medium</option><option>large-v3</option></select></label>
 </div>
 <label>Nguồn nhận diện<select id="vocals"><option value="false">Âm thanh gốc</option><option value="true">Tách giọng hát trước (UVR)</option></select></label>
-<label>Hiệu ứng karaoke<select id="tag"><option value="kf">Quét màu từng từ (\kf)</option><option value="k">Đổi màu từng từ (\k)</option><option value="off">Chỉ căn từng câu</option></select></label>
 <details><summary>Thiết bị và gợi ý nhận diện</summary>
-<div class="pair"><label>Thiết bị<select id="device"><option value="cpu">CPU</option><option value="cuda">NVIDIA CUDA</option></select></label><label>Track (từ 0)<input type="number" id="track" min="0" value="0"></label></div>
+<div class="pair"><label>Thiết bị<select id="device"><option value="cpu">CPU</option><option value="cuda">NVIDIA CUDA</option></select></label></div>
 <label>Gợi ý từ khóa<input type="text" id="prompt" maxlength="300" placeholder="Tên riêng, từ khó nhận diện…"></label></details>
 <details id="adjust"><summary>Tùy chỉnh ngắt câu</summary>
 <div class="pair"><label>Nghỉ tối đa (ms)<input id="gap" type="number" min="50" max="5000" step="10" value="650"></label><label>Ký tự tối đa<input id="chars" type="number" min="8" max="150" value="44"></label></div>
@@ -56,6 +64,8 @@ details{margin:16px 0}summary{cursor:pointer;font-weight:600}.wide{width:100%}.l
 <p class="sub" id="profileText">Đang dùng quy tắc mặc định.</p>
 <button class="link" id="reset">Khôi phục quy tắc mặc định</button>
 </details>
+</div>
+<label>Hiệu ứng karaoke<select id="tag"><option value="kf">Quét màu từng từ (\kf)</option><option value="k">Đổi màu từng từ (\k)</option><option value="off">Chỉ căn từng câu</option></select></label>
 <button class="primary wide" id="run">Nhận diện và tạo timing</button>
 <p class="sub">Lần đầu cần Internet để tải mô hình. Giữ cửa sổ dòng lệnh mở trong khi sử dụng.</p>
 <button class="link wide" id="demo">Thử với dữ liệu mẫu</button>
@@ -72,6 +82,8 @@ details{margin:16px 0}summary{cursor:pointer;font-weight:600}.wide{width:100%}.l
 </div>
 </section>
 <section class="card" id="train" hidden>
+<h2>V2 · Huấn luyện căn âm Romaji</h2>
+<p class="sub">Khi đã chuẩn bị bộ dữ liệu có nhãn karaoke, chạy <code>train_v2.bat</code>. Xem hướng dẫn trong <code>docs/ROMAJI.md</code>.</p>
 <h2>Học cách ngắt và căn câu</h2>
 <p class="sub">Mô hình học vị trí chia câu và độ dịch đầu, cuối câu. Giọng hát và từ vựng vẫn do Whisper nhận diện.</p>
 <p class="sub"><strong>Đã có audio gốc và ASS thủ công?</strong> Đặt các cặp cùng tên vào <code>dataset/train</code> và chạy <code>train.bat</code> trong thư mục dự án. Các bước dưới đây dành cho tệp .words.json đã tạo.</p>
@@ -85,7 +97,7 @@ details{margin:16px 0}summary{cursor:pointer;font-weight:600}.wide{width:100%}.l
 </main>
 <script>
 const $=id=>document.getElementById(id), audio=$('player')
-let file, data, result, profile=null, trained, base='', url, active=-1, stopAt=null, busy=false
+let file, data, aligned, result, profile=null, trained, base='', url, active=-1, stopAt=null, busy=false
 function statusMsg(s='',err=false){$('status').textContent=s;$('status').className=err?'error':''}
 function tabs(train){
  $('timing').hidden=train;$('train').hidden=!train
@@ -103,7 +115,7 @@ async function post(path,body,json=false){
 async function work(msg,fn){
  if(busy)return
  busy=true;statusMsg(msg)
- const controls=[...document.querySelectorAll('input,select,#run,#demo,#fit,#apply,#reset,#tab1,#tab2')]
+ const controls=[...document.querySelectorAll('input,select,textarea,#run,#demo,#fit,#apply,#reset,#tab1,#tab2')]
  const old=controls.map(c=>c.disabled);controls.forEach(c=>c.disabled=true)
  try{await fn();statusMsg()}catch(e){statusMsg(e.message,true)}
  finally{busy=false;controls.forEach((c,i)=>c.disabled=old[i]);$('apply').disabled=!trained}
@@ -116,7 +128,7 @@ function clearOutput(){
 }
 function selectFile(f){
  if(busy||!f)return
- clearOutput();statusMsg();data=null;file=f;base=f.name.replace(/\.[^.]+$/,'')
+ clearOutput();statusMsg();data=null;aligned=null;file=f;base=f.name.replace(/\.[^.]+$/,'')
  $('fileText').textContent=f.name
  if(url)URL.revokeObjectURL(url)
  audio.src=url=URL.createObjectURL(f);audio.hidden=false
@@ -161,7 +173,7 @@ audio.onpause=()=>{if(!audio.paused)return;stopAt=null}
 async function refresh(){
  if(!data)return
  clearOutput()
- result=await post('/export',{data,model:profile,gap:Math.round(+$('gap').value/10),chars:+$('chars').value,tag:$('tag').value},true)
+ result=aligned?{lines:aligned.lines,ass:aligned.versions[$('tag').value]}:await post('/export',{data,model:profile,gap:Math.round(+$('gap').value/10),chars:+$('chars').value,tag:$('tag').value},true)
  const lines=result.lines
  $('summary').textContent=lines.length+' câu  ·  '+lines.filter(l=>l.review).length+' cần kiểm tra'
  $('inspect').textContent=audio.hidden?'Dữ liệu minh họa, không có âm thanh':'Chọn câu để nghe lại'
@@ -176,14 +188,30 @@ async function refresh(){
  })
  show(0,lines[0].start);$('saveWords').disabled=$('saveAss').disabled=false
 }
-$('run').onclick=()=>work('Đang nhận diện… Lần đầu tải mô hình có thể mất vài phút.',async()=>{
+function changeMode(){
+ const romaji=$('mode').value==='romaji'
+ $('romaji').hidden=!romaji;$('asr').hidden=romaji
+ $('tag').value=romaji?'k':'kf'
+ $('run').textContent=romaji?'Căn âm và tạo timing':'Nhận diện và tạo timing'
+ statusMsg();clearOutput();data=null;aligned=null
+}
+$('mode').onchange=changeMode
+$('run').onclick=()=>work($('mode').value==='romaji'?'Đang căn từng âm theo bản nhạc…':'Đang nhận diện… Lần đầu tải mô hình có thể mất vài phút.',async()=>{
  if(!file)throw Error('Hãy chọn một tệp audio hoặc video.')
  const form=new FormData();form.append('media',file)
+ clearOutput();data=null;aligned=null
+ if($('mode').value==='romaji'){
+  if(!$('lyrics').value.trim())throw Error('Hãy nhập lời Romaji.')
+  form.append('lyrics',$('lyrics').value);form.append('track',$('track').value)
+  aligned=await post('/v2/align',form)
+  data={format:'aegisub-words-1',duration:aligned.duration,words:aligned.lines.flatMap(l=>l.words),source:'romaji-v2'}
+  return refresh()
+ }
  for(const k of ['language','size','device','track','prompt','vocals'])form.append(k,$(k).value)
- clearOutput();data=null;data=await post('/read',form);await refresh()
+ data=await post('/read',form);await refresh()
 })
 $('demo').onclick=()=>work('Đang mở mẫu…',async()=>{
- file=null;$('media').value='';audio.hidden=true;audio.removeAttribute('src');audio.load();base='demo'
+ $('mode').value='asr';changeMode();file=null;$('media').value='';audio.hidden=true;audio.removeAttribute('src');audio.load();base='demo'
  $('fileText').textContent='＋ Chọn hoặc thả audio, video'
  data=await (await fetch('/demo')).json();await refresh()
 })

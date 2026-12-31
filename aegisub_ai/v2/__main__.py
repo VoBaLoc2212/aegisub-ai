@@ -1,0 +1,69 @@
+"""Command-line interface for the optional supervised aligner."""
+
+import argparse
+from pathlib import Path
+
+from .features import MODEL, PILOT, prepare
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    build_parser = sub.add_parser("prepare")
+    build_parser.add_argument("pairs", type=Path)
+    build_parser.add_argument("--output", type=Path, required=True)
+    for name in ("cache", "train", "evaluate", "align"):
+        p = sub.add_parser(name)
+        if name != "align":
+            p.add_argument("--root", type=Path, default=PILOT)
+        if name != "cache":
+            p.add_argument("--model", type=Path, default=MODEL)
+        if name == "train":
+            p.add_argument("--epochs", type=int, default=16)
+            p.add_argument("--seed", type=int, default=73)
+        if name == "evaluate":
+            p.add_argument(
+                "--split", choices=["validation", "test"], default="validation"
+            )
+            p.add_argument("--dest", type=Path, default=Path("outputs/v2"))
+        if name == "align":
+            p.add_argument("media", type=Path)
+            p.add_argument("lyrics", type=Path)
+            p.add_argument("--track", type=int, default=0)
+            p.add_argument("--tag", choices=["k", "kf", "off"], default="k")
+            p.add_argument("-o", "--output", type=Path, required=True)
+    args = parser.parse_args()
+    if args.cmd == "prepare":
+        from .dataset import build
+
+        build(args.pairs, args.output)
+    elif args.cmd == "cache":
+        prepare(args.root)
+    elif args.cmd == "train":
+        from .network import train
+
+        train(args.root, args.model, args.epochs, args.seed)
+    elif args.cmd == "evaluate":
+        from .evaluate import evaluate
+
+        evaluate(args.root, args.model, args.split, args.dest)
+    else:
+        from .align import run
+
+        if args.output.suffix.lower() != ".ass" or args.output.exists():
+            parser.error("Choose a new .ass output path")
+        result = run(
+            args.media,
+            args.lyrics.read_text(encoding="utf-8-sig"),
+            args.track,
+            args.tag,
+            args.model,
+        )
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        with args.output.open("x", encoding="utf-8-sig") as f:
+            f.write(result["ass"])
+        print("Saved", len(result["lines"]), "lines to", args.output)
+
+
+if __name__ == "__main__":
+    main()

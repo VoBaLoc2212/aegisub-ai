@@ -2,10 +2,11 @@
 
 Create an editable karaoke subtitle track from an audio or video file. Aegisub AI estimates word timings, groups words into lyric lines, and exports an Advanced SubStation Alpha (ASS) file. You can also train a timing profile from songs you have already timed by hand.
 
-[User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md)
+[Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md)
 
 | What you have | Where to start | What you get |
 |---|---|---|
+| A recording, Romaji lyrics and a trained v2 model | Choose **V2** in the browser | One ASS event per supplied line, with karaoke units and pauses |
 | A song or video | Run `start.bat`, select the file, and start recognition | An editable `.ass` file and a `.words.json` file with word timings |
 | Original recordings and manually timed subtitles | Match the filenames and run `train.bat` | A timing profile and a training report |
 | Saved word timings and corrected subtitles | Open the training tab and select both files | A new profile without running recognition again |
@@ -39,6 +40,12 @@ python app.py
 ```
 
 All Python commands below assume that you are using the project environment. On Windows, you can replace `python` with `.\.venv\Scripts\python.exe`.
+
+## Align Romaji lyrics with v2
+
+Select **V2** in the mode selector, choose the original mix, and paste the entire song in performance order. Use one line per phrase. Use pipes to mark exact units, for example `ka|ra|o|ke`. The model predicts timestamps for the supplied text. If you know each line's time range, you can constrain the alignment to that range. Download the ASS file and check it against the recording.
+
+This optional mode needs PyTorch and a locally trained `models/romaji-v2.pt`. The repository excludes the personal checkpoint and training songs. See [training, evaluation and input formats](docs/ROMAJI.md) for a fresh installation. The automatic recognition mode below works independently.
 
 ## Time your first song
 
@@ -78,7 +85,7 @@ python train_batch.py --language vi --style Lyrics --model small
 3. **Compare the results.** Open `report.json` in the latest `outputs/run-…` folder. Review `skipped` before comparing the default and trained F1 scores. Both ends of a predicted line must fall within 250 ms of the reference. Without valid test songs, the report has no evaluation score.
 4. **Apply the profile.** In the browser, expand the line break settings and load `timing.profile.json` from the same run folder. Use it on a new song.
 
-## How it works
+## How automatic recognition works
 
 ```mermaid
 flowchart TD
@@ -93,7 +100,7 @@ flowchart TD
     H --> D
 ```
 
-The profile uses logistic regression to predict line breaks and median offsets to adjust line starts and ends. Whisper supplies word timestamps. Training leaves the Whisper weights unchanged and does not learn syllable timing from existing karaoke tags.
+The profile uses logistic regression to predict line breaks and median offsets to adjust line starts and ends. Whisper supplies word timestamps. This profile trains on line boundaries. The separate v2 model uses karaoke tags as supervision.
 
 Fast rap, sustained notes, harmonies, and instrumental passages can lead to missing or incorrect words. Treat the exported subtitles as a draft.
 

@@ -24,6 +24,34 @@ flowchart TD
     A --> S["Karaoke ASS"]
 ```
 
+## Supervised Romaji alignment
+
+The [v2 guide](ROMAJI.md) covers data preparation, evaluation and the pilot results. Both modes share FFmpeg decoding, the local upload lock and the ASS renderer. The v2 route preserves supplied line breaks and bypasses the word regrouping pipeline.
+
+```mermaid
+flowchart TD
+    A["Media"] --> B["16 kHz mono PCM"]
+    B --> C["Frozen Whisper Base and log Mel features"]
+    C --> D["Temporal convolution network"]
+    E["Manual karaoke spans"] --> F["Frame targets"]
+    F --> G["Supervised training"]
+    C --> G
+    G --> H["Best validation checkpoint"]
+    H --> D
+    D --> I["Monotone alignment"]
+    J["Romaji units and optional line ranges"] --> I
+    I --> K["ASS events and review flags"]
+```
+
+| Module in `aegisub_ai/v2` | Responsibility |
+|---|---|
+| `dataset.py` | Validate a curated CSV, decode recordings and write a new dataset |
+| `features.py` | Check audio identity and group isolation, cache the 592 input channels |
+| `units.py` | Preserve display text and derive initial and vowel categories |
+| `network.py` | Generate frame labels, train and load the temporal classifier |
+| `align.py` | Score ordered unit spans with optional pauses, honor supplied windows and mark drafts for review |
+| `evaluate.py` | Compare full-song, fixed-line and uniform timings by unit index |
+
 ## Module responsibilities
 
 | Module | Inputs and outputs | Responsibilities |

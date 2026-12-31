@@ -77,6 +77,27 @@ def read(
         )
 
 
+@app.post("/v2/align")
+def align_romaji(
+    media: UploadFile,
+    lyrics: str = Form(min_length=1, max_length=30000),
+    track: int = Form(0, ge=0),
+):
+    from aegisub_ai.ass import render
+    from aegisub_ai.v2.align import run
+
+    with LOCK, TemporaryDirectory() as folder:
+        path = Path(folder) / "input.media"
+        with path.open("wb") as f:
+            shutil.copyfileobj(media.file, f)
+        result = run(path, lyrics, track)
+        result["versions"] = {
+            tag: render(result["lines"], tag) for tag in ("kf", "off")
+        }
+        result["versions"]["k"] = result.pop("ass")
+        return result
+
+
 class Settings(BaseModel):
     data: dict
     model: dict | None = None
