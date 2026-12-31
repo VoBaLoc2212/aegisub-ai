@@ -31,6 +31,7 @@ the installed model and expose completed candidates in a model registry.
 | Lyrics fine-tuning and CTC resume | Complete | Local acoustic/CTC checkpoint with a measured modest improvement |
 | Persistent training and generation backend | Complete | FastAPI, SQLite, isolated worker, dataset and model registry |
 | Independent subtitle/karaoke output | Complete | Plain ASS by default; optional k/kf and on-demand render |
+| Stabilization after source review | Complete | Six P1/P2 findings patched; see [stabilization report](STABILIZATION.md) |
 | Documentation | Complete | English architecture, workflow, API, training and status guides |
 
 Here “complete” means the feature has been implemented and tested locally,
@@ -170,6 +171,7 @@ identical line timings and no repeated V2 inference for output switching.
 | Eight-job backend smoke | `outputs/backend-smoke/20261231-154513/report.json` |
 | Optional subtitle/karaoke backend smoke | `outputs/subtitle-export-smoke/20261231-160709/report.json` |
 | Desktop UI integration smoke | `outputs/subtitle-ui-smoke/1798708140748/report.json` |
+| Stabilization cached evaluation | `outputs/stabilization-20261231/cached-evaluation.json` |
 
 The smoke reports and their private artifacts remain local. They are not
 part of the public source tree.
@@ -184,8 +186,9 @@ part of the public source tree.
 - Render saved timing: `GET /api/v1/jobs/{id}/render`.
 - Train/resume: `POST /api/v1/training/jobs`.
 - User documentation and all project reports in `docs/` are written in English.
-- The source changes are committed locally; remote synchronization is
-  a separate operation.
+- The optional-karaoke milestone was published at commit `946cefd` and
+  passed Windows and Ubuntu CI. For stabilization results and current
+  limitations, see [STABILIZATION.md](STABILIZATION.md).
 
 ## 8. Remaining risks and development priorities
 
@@ -196,8 +199,8 @@ review markers:
    song styles, live recordings, backing tracks and mixed-language lyrics.
    Measure both timing error and recognition error, with/without supplied
    lyrics.
-2. Categorize CHECK reasons to distinguish incorrect transcription,
-   difficult pronunciations, short units and true timing uncertainty.
+2. Use the new independent CHECK reasons to prioritize recognition and
+   timing corrections; calibrate the heuristics on validation data.
 3. Improve automatic recognition using verified labels and compare each
    candidate with the existing model before selecting it.
 4. If desired, build a dedicated job-management frontend around the

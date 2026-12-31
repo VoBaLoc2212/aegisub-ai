@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 
-from .features import MODEL, PILOT, prepare
+from .features import EXPANDED, MODEL, PILOT, prepare
 
 
 def main():
@@ -15,12 +15,14 @@ def main():
     for name in ("cache", "train", "evaluate", "align", "auto"):
         p = sub.add_parser(name)
         if name not in ("align", "auto"):
-            p.add_argument("--root", type=Path, default=PILOT)
+            p.add_argument("--root", type=Path, default=EXPANDED if name == "train" else PILOT)
         if name != "cache":
-            p.add_argument("--model", type=Path, default=MODEL)
+            p.add_argument("--model", type=Path, default=None if name == "train" else MODEL)
         if name == "train":
             p.add_argument("--epochs", type=int, default=16)
             p.add_argument("--seed", type=int, default=73)
+            p.add_argument("--source", type=Path, help="Continue from learned weights on the same dataset")
+            p.add_argument("--allow-legacy-source", action="store_true", help="Allow matching old manifest without historical label hashes")
         if name == "evaluate":
             p.add_argument(
                 "--split", choices=["validation", "test"], default="validation"
@@ -52,7 +54,8 @@ def main():
     elif args.cmd == "train":
         from .network import train
 
-        train(args.root, args.model, args.epochs, args.seed)
+        train(args.root, args.model, args.epochs, args.seed, source=args.source,
+              allow_legacy_source=args.allow_legacy_source)
     elif args.cmd == "evaluate":
         from .evaluate import evaluate
 

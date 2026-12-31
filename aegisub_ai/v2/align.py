@@ -60,6 +60,8 @@ def align(scores, rows, minimum=4):
 
 
 def project(scores, rows, duration, tag="k", offset=0):
+    from .review import unit_reasons
+
     spans = iter(align(scores, rows))
     lines = []
     for i, row in enumerate(rows):
@@ -83,12 +85,7 @@ def project(scores, rows, duration, tag="k", offset=0):
                     "segment": i,
                 }
             )
-        review = any(
-            w["prob"] < 0.25
-            or w["end"] - w["start"] > 150
-            or w["end"] - w["start"] <= 8
-            for w in words
-        )
+        review_reasons = sorted(unit_reasons(words))
         a, b = words[0]["start"], words[-1]["end"]
         lines.append(
             {
@@ -96,7 +93,8 @@ def project(scores, rows, duration, tag="k", offset=0):
                 "end": b,
                 "words": words,
                 "text": "".join(row),
-                "review": review,
+                "review": bool(review_reasons),
+                "review_reasons": review_reasons,
                 "label": f"{timestamp(a)}  –  {timestamp(b)}",
             }
         )

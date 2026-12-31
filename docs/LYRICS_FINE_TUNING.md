@@ -34,7 +34,7 @@ Training uses the validated, group-isolated manifest and labels under
 `outputs/expanded-v2`. The acoustic cache is derived solely from local media.
 The first stage freezes the first eleven Whisper Small encoder layers, trains
 the last audio block and an acoustic phone/unit head, and saves the best
-validation checkpoint. The second stage resumes that checkpoint with a CTC
+validation checkpoint. The second stage continues from the learned weights in that checkpoint with a CTC
 blank head, lower learning rates, sequence supervision, and a small
 frame-supervision regularizer. The best candidate is selected using validation
 unit edit rate; test songs are never used for gradient updates or threshold
@@ -44,14 +44,21 @@ calibration.
 python -m pip install -r requirements-v2.txt
 python -m aegisub_ai.lyrics.encoder
 python -m aegisub_ai.lyrics.train --epochs 9
-python -m aegisub_ai.lyrics.sequence_train --epochs 8
+# Substitute the new candidate path printed by the preceding command.
+python -m aegisub_ai.lyrics.sequence_train --source outputs/candidates/lyrics-acoustic-<id>/model.pt --epochs 8
 ```
 
-Keep the first checkpoint at `outputs/lyrics108/candidate.pt`. Archive a
-previous sequence candidate before retraining; the trainer refuses to overwrite
-one. The resumed candidate is saved as `outputs/lyrics108/candidate-ctc.pt`.
-Copy a verified candidate to `models/romaji-asr.pt` only after evaluation.
-The timing checkpoint `models/romaji-v2.pt` is not modified.
+The historical first and second candidates remain at
+`outputs/lyrics108/candidate.pt` and `outputs/lyrics108/candidate-ctc.pt`.
+New CLI runs create unique candidates in `outputs/candidates/`, and the
+backend writes job-specific candidates. Existing outputs and deployed model
+paths are rejected. Copy a verified candidate to `models/romaji-asr.pt` only
+after evaluation. The timing checkpoint `models/romaji-v2.pt` is not modified.
+New checkpoints have exact split, label and manifest provenance. To continue
+from a legacy candidate, supply its path and `--allow-legacy-source` only after
+verifying the original manifest and reference labels; historical label hashes
+are not available. A source without a matching manifest is rejected. CTC
+continuation starts a fresh optimizer, not the exact interrupted training step.
 
 The optional recognition stage uses the same pinned Whisper Small encoder
 revision as training. Its original checkpoint can be downloaded on first

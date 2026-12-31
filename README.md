@@ -44,7 +44,7 @@ All Python commands below assume that you are using the project environment. On 
 
 ## Start the asynchronous backend
 
-Run `backend.bat` (Windows) or `python -m aegisub_ai.backend` from the project environment. The authenticated REST API and Swagger console listen on loopback at `http://127.0.0.1:8765/docs`. Upload recordings and optional lyrics, prepare labeled datasets, train or resume isolated checkpoints, monitor jobs, and download ASS or model artifacts. See the [backend guide](docs/BACKEND.md) for authentication and request examples.
+Run `backend.bat` (Windows) or `python -m aegisub_ai.backend` from the project environment. The authenticated REST API and Swagger console listen on loopback at `http://127.0.0.1:8765/docs`. Upload recordings and optional lyrics, prepare labeled datasets, train isolated candidates or continue compatible learned weights, monitor jobs, and download ASS or model artifacts. See the [backend guide](docs/BACKEND.md) for authentication and request examples, and the [stabilization report](docs/STABILIZATION.md) for checkpoint safety, worker readiness and review flags.
 
 ## Select subtitle or karaoke output
 

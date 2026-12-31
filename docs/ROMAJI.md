@@ -24,7 +24,7 @@ When you know the line timings, supply the start and end in ASS time on every li
 
 Without pipes, a simple Latin vowel rule estimates the units. Check syllabic n, double consonants, contracted sounds, long vowels and foreign words manually. The evaluation below uses explicit units. It does not test the automatic splitter. Use `\k` for an instant change or `\kf` for a sweep. The preview shows onset highlights. Check the actual sweep in Aegisub.
 
-A line gets the Actor label `CHECK` if any predicted onset strength is below 0.25, a unit lasts at most 80 ms, or a unit exceeds 1.5 seconds. This heuristic can miss timing drift. Review the first and last line, every chorus entrance and instrumental break even without a flag. The downloaded words JSON contains onset strengths in the probability field. These are uncalibrated scores. Reflowing that JSON with the original profile can change line breaks and lose fixed windows.
+A line gets the Actor label `CHECK` if any predicted onset strength is below 0.25, a unit lasts at most 80 ms, or a unit exceeds 1.5 seconds. The line JSON exposes independent `review_reasons` codes (`LOW_ONSET_STRENGTH`, `UNIT_DURATION`). This heuristic can miss timing drift. Review the first and last line, every chorus entrance and instrumental break even without a flag. The downloaded words JSON contains onset strengths in the probability field. These are uncalibrated scores. Reflowing that JSON with the original profile can change line breaks and lose fixed windows.
 
 ## Install and run from the command line
 
@@ -52,8 +52,8 @@ Use one group per song family. Keep raw, subtitled, alternate and remastered cop
 
 ```bash
 python -m aegisub_ai.v2 prepare dataset/pairs.csv --output outputs/my-set
-python -m aegisub_ai.v2 train --root outputs/my-set --model models/experiment.pt
-python -m aegisub_ai.v2 evaluate --root outputs/my-set --model models/experiment.pt --dest outputs/experiment
+python -m aegisub_ai.v2 train --root outputs/my-set --model outputs/experiment/model.pt
+python -m aegisub_ai.v2 evaluate --root outputs/my-set --model outputs/experiment/model.pt --dest outputs/experiment
 ```
 
 Preparation requires a new destination and distinct train and validation groups. The single selected style must contain non-overlapping timed lines. Each line must use only `{\kN}`, `{\KN}`, `{\kfN}` or `{\koN}` and plain text. The durations must sum to the line length in centiseconds. Empty tags are pauses. Empty zero anchors contribute no frames. Correct zero-duration text, inline effects, translations, drawings and overlapping singers in a separate clean copy first. Clips must last at least 10.24 seconds. A failed import leaves the original files untouched.
@@ -63,13 +63,13 @@ The generated manifest links each WAV to a sibling `.labels.jsonl` file. Each re
 ## Reproduce the local pilot
 
 ```bash
-python -m aegisub_ai.v2 cache
-python -m aegisub_ai.v2 train --epochs 16 --seed 73
-python -m aegisub_ai.v2 evaluate --split validation
-python -m aegisub_ai.v2 evaluate --split test
+python -m aegisub_ai.v2 cache --root outputs/media-pairing-v2/pilot-local
+python -m aegisub_ai.v2 train --root outputs/media-pairing-v2/pilot-local --model outputs/pilot-candidate/model.pt --epochs 16 --seed 73
+python -m aegisub_ai.v2 evaluate --root outputs/media-pairing-v2/pilot-local --model outputs/pilot-candidate/model.pt --split validation
+python -m aegisub_ai.v2 evaluate --root outputs/media-pairing-v2/pilot-local --model outputs/pilot-candidate/model.pt --split test
 ```
 
-The default root is `outputs/media-pairing-v2/pilot-local`. The Windows shortcut `train_v2.bat` installs CPU PyTorch if missing and runs training, including cache preparation. Training replaces the selected checkpoint when validation loss improves within a run. Use a new model path for experiments. The history file sits beside the checkpoint. Evaluation writes `metrics.json`, `*.song.ass` and `*.fixed.ass` under `outputs/v2/<split>/`. Use a fresh `--dest` to preserve previous reports.
+The default **training** root is `outputs/expanded-v2`; cache and evaluation retain their historical pilot defaults, so always select the intended root and checkpoint explicitly. The Windows shortcut `train_v2.bat` installs CPU PyTorch if missing and runs training, including cache preparation. Without `--model`, training creates a unique `outputs/candidates/timing-v2-<id>/model.pt`. All trainers reject existing candidate paths and any output in the deployed `models/` directory. The best validation weights replace only that run's own candidate. The history file sits beside the checkpoint. Use `--source PATH` to continue learned weights from a compatible completed checkpoint; each new candidate records per-split audio, group, label and manifest digests. For legacy weights with matching original manifest but no historical label digests, explicitly add `--allow-legacy-source` only after verifying the source dataset. Continuation initializes a fresh optimizer and scheduler; it is not exact interrupted-job recovery. Evaluation writes `metrics.json`, `*.song.ass` and `*.fixed.ass` under `outputs/v2/<split>/`. Use a fresh `--dest` to preserve previous reports.
 
 ## Model and decoding
 

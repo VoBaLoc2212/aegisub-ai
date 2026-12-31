@@ -10,7 +10,7 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-from .features import MODEL, PILOT, WIDTH, prepare
+from .features import EXPANDED, MODEL, WIDTH, prepare
 from .units import INITIALS, VOWELS, classes
 
 NV = len(VOWELS)
@@ -54,13 +54,13 @@ class Network(nn.Module):
         return self.layers(x.transpose(1, 2)).transpose(1, 2)
 
 
-def labels(row):
+def labels(row, expected_sha256=None):
+    raw = row["path"].with_suffix(".labels.jsonl").read_bytes()
+    if expected_sha256 is not None and hashlib.sha256(raw).hexdigest() != expected_sha256:
+        raise ValueError("Label file changed after dataset validation")
     lines = [
         json.loads(s)
-        for s in row["path"]
-        .with_suffix(".labels.jsonl")
-        .read_text(encoding="utf-8-sig")
-        .splitlines()
+        for s in raw.decode("utf-8-sig").splitlines()
         if s.strip()
     ]
     last = 0
@@ -147,7 +147,15 @@ def predict(model, x):
     ).numpy()
 
 
-def fit(rows, output, epochs, seed, device="cpu", progress=None, history_path=None, source=None):
+def fit(rows, output, epochs, seed, device="cpu", progress=None, history_path=None, source=None, allow_legacy_source=False):
+    from ..checkpoints import check_source, label_digest, legacy_lineage, provenance, save_candidate, validate_candidate
+
+    output = validate_candidate(output)
+    snapshot = provenance(rows)
+    parent = None
+    if source:
+        net, parent = load_model(Path(source))
+        check_source(parent, rows, snapshot, allow_legacy=allow_legacy_source)
     if device not in ("cpu", "cuda") or (device == "cuda" and not torch.cuda.is_available()):
         raise ValueError("Requested training device is unavailable")
     torch.set_num_threads(4)
@@ -164,18 +172,11 @@ def fit(rows, output, epochs, seed, device="cpu", progress=None, history_path=No
             or abs(len(x) - row["audio_seconds"] * 50) > 2
         ):
             raise ValueError("Invalid feature cache")
-        sets[row["split"]].append((x, targets(labels(row), len(x))))
+        sets[row["split"]].append((x, targets(labels(row, label_digest(snapshot, row)), len(x))))
     train, valid = sets.values()
     if not train or not valid or epochs < 1:
         raise ValueError("Need training, validation and positive epochs")
-    parent = None
-    if source:
-        net, parent = load_model(source)
-        used, groups = set(parent["used"]), set(parent["groups"])
-        if any(r["split"] == "test" and (r["sha256"] in used or str(r["group"]) in groups) for r in rows):
-            raise ValueError("Source timing checkpoint has seen the test partition")
-        if any(r["split"] in sets and r["sha256"] not in used for r in rows):
-            raise ValueError("Resume timing with the source dataset; train a new checkpoint for new data")
+    if parent is not None:
         net = net.to(device)
     else:
         net = Network().to(device)
@@ -224,9 +225,9 @@ def fit(rows, output, epochs, seed, device="cpu", progress=None, history_path=No
             flush=True,
         )
         if score < best:
+            first = not math.isfinite(best)
             best = score
-            tmp = output.with_suffix(".part")
-            torch.save(
+            save_candidate(
                 {
                     "version": VERSION,
                     "state": {k: v.detach().cpu() for k, v in net.state_dict().items()},
@@ -236,10 +237,12 @@ def fit(rows, output, epochs, seed, device="cpu", progress=None, history_path=No
                     "validation": score,
                     "used": [r["sha256"] for r in rows if r["split"] in sets],
                     "groups": [str(r["group"]) for r in rows if r["split"] in sets],
+                    "manifest": snapshot["manifest_sha256"],
+                    "provenance": snapshot,
+                    "legacy_label_provenance_unverified": legacy_lineage(parent),
                 },
-                tmp,
+                output, first=first,
             )
-            tmp.replace(output)
         if progress:
             progress("training", epoch, epochs)
     if not math.isfinite(best):
@@ -256,9 +259,12 @@ def fit(rows, output, epochs, seed, device="cpu", progress=None, history_path=No
     )
 
 
-def train(root=PILOT, output=MODEL, epochs=16, seed=73):
+def train(root=EXPANDED, output=None, epochs=16, seed=73, *, source=None, allow_legacy_source=False):
+    from ..checkpoints import candidate_path, validate_candidate
+
+    output = validate_candidate(output or candidate_path())
     torch.set_num_threads(4)
-    fit(prepare(root), Path(output), epochs, seed)
+    fit(prepare(root), output, epochs, seed, source=source, allow_legacy_source=allow_legacy_source)
 
 
 if __name__ == "__main__":

@@ -37,7 +37,7 @@ Choose a new output filename for each command. Use `--model` for a different tim
 
 Whisper transcribes in Japanese with a fixed language and no text prompt. The application uses its coarse segment ranges to bound the timing search. Sudachi resolves dictionary readings and grammatical particles. The converter keeps contracted sounds together, doubles consonants and expands long vowels into separate units. Latin words remain visible and are flagged for review.
 
-The timing network supplies vocal activity and boundary evidence in 20 ms frames. The decoder groups nearby phrases, excludes long gaps from the search and refines the timing of individual units. Weak vocal evidence, low recognition confidence, suspicious durations and uncertain readings can produce a `CHECK` marker. Unusable or implausibly dense segments may be skipped. If the application finds no usable vocals, it reports an error. Split recordings longer than 21 minutes into smaller sections.
+The timing network supplies vocal activity and boundary evidence in 20 ms frames. The decoder groups nearby phrases, excludes long gaps from the search and refines the timing of individual units. Weak vocal evidence, low recognition confidence, suspicious durations and uncertain readings can produce a `CHECK` marker. Each V2 line now carries independent `review_reasons`: `LOW_ONSET_STRENGTH`, `UNIT_DURATION`, `LOW_ASR_CONFIDENCE`, `UNCERTAIN_READING`, and `TIMING_DRIFT`. After CTC realignment, timing flags are recalculated and unresolved source warnings are retained. Unusable or implausibly dense segments may be skipped. If the application finds no usable vocals, it reports an error. Split recordings longer than 21 minutes into smaller sections.
 
 ## Limitations
 

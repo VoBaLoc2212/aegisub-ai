@@ -13,6 +13,7 @@ from ..recognize import decode
 from .align import project
 from .features import MODEL, features
 from .japanese import dictionary, phrases
+from .review import LOW_ASR, UNCERTAIN_READING, drift_reasons, mark, reasons
 
 
 @dataclass
@@ -22,6 +23,7 @@ class Phrase:
     text: str
     rows: list[list[str]]
     review: bool
+    review_reasons: tuple[str, ...] = ()
 
 
 @lru_cache(maxsize=1)
@@ -73,15 +75,16 @@ def candidates(segments, scores):
         confidence = [
             w.probability for w in (seg.words or []) if w.probability is not None
         ]
-        review = (
-            flag
-            or voiced < 0.35
+        low_asr = (
+            voiced < 0.35
             or seg.avg_logprob < -0.75
             or seg.no_speech_prob > 0.55
             or not confidence
             or np.mean(confidence) < 0.55
         )
-        found.append(Phrase(a, b, text, rows, bool(review)))
+        codes = tuple(code for active, code in
+                      [(flag, UNCERTAIN_READING), (low_asr, LOW_ASR)] if active)
+        found.append(Phrase(a, b, text, rows, bool(codes), codes))
     return found, skipped
 
 
@@ -134,11 +137,8 @@ def automatic_project(scores, segments, duration, tag="k"):
             for line in block["lines"][offset : offset + len(p.rows)]:
                 i = len(lines)
                 ids.append(i)
-                line["review"] |= (
-                    p.review
-                    or line["start"] < 2 * p.start - 100
-                    or line["end"] > 2 * p.end + 100
-                )
+                mark(line, reasons(line) | set(p.review_reasons)
+                     | drift_reasons(line, 2 * p.start, min(duration, 2 * p.end)))
                 line["source_index"] = len(source)
                 for unit in line["words"]:
                     unit["segment"] = i

@@ -61,6 +61,7 @@ python -m aegisub_ai.backend --port 8765
 - Swagger API console: `http://127.0.0.1:8765/docs`
 - OpenAPI schema: `http://127.0.0.1:8765/openapi.json`
 - Health endpoint: `http://127.0.0.1:8765/health`
+- Readiness endpoint: `http://127.0.0.1:8765/ready`
 
 The service binds only to loopback. All `/api/v1` requests require
 `X-Aegisub-Key`. The first launch generates a random key in
@@ -72,7 +73,8 @@ The default storage root is `outputs/backend`, and `--root` selects another priv
 
 | Method and route | Purpose |
 |---|---|
-| GET /health | Check whether the service is running |
+| GET /health | Worker-aware health; HTTP 503 if the worker is unhealthy |
+| GET /ready | HTTP 200 only while the queue worker is ready; otherwise 503 |
 | GET /api/v1/datasets | List prepared local datasets |
 | GET /api/v1/datasets/{id} | Dataset split counts and audio duration |
 | POST /api/v1/datasets/jobs | Upload and prepare a labeled dataset ZIP |
@@ -102,7 +104,12 @@ Progress reports the current phase and approximate percentage, with
 feature/epoch counts during training. A job interrupted by a server restart is
 marked failed (or cancelled if cancellation had been requested), not silently
 resumed; queued jobs are recovered. Submit a new job to retry. A failed or
-cancelled job cannot expose a partial artifact through the API.
+cancelled job cannot expose a partial artifact through the API. Transient
+SQLite operational failures trigger bounded exponential retry (0.25–5 seconds
+between attempts). Health/readiness expose the degraded worker state and return
+503 until recovery. An unexpected worker exit returns 503; restart the
+backend. A job interrupted by a queue failure is marked failed or cancelled
+when storage recovers, rather than being silently rerun.
 
 ## Generate Aegisub subtitles (karaoke optional)
 
@@ -177,7 +184,11 @@ curl.exe -H "X-Aegisub-Key: $key" "http://127.0.0.1:8765/api/v1/jobs/$id/render?
 
 This endpoint returns ASS bytes directly from saved timing data. It does
 not create a job, run FFmpeg, load a model or alter the original artifacts.
-The line start/end times and CHECK flags remain unchanged.
+The line start/end times and CHECK flags remain unchanged. For V2 line results,
+`review_reasons` holds independent codes for low onset strength, suspicious
+unit duration, low ASR confidence, uncertain reading and timing drift.
+Japanese-to-Romaji uncertainty is retained for supplied lyrics, and CTC
+recomputes the timing checks without erasing independent source warnings.
 
 ## Train a model
 
@@ -213,13 +224,27 @@ and test reports when those splits exist. Lyrics training produces validation
 loss/edit metrics in its epoch history; the separate lyrics evaluation
 workflow compares full automatic output when baseline recognition files are
 available. Validation/test data are not used for gradient updates, and
-the CTC resume checks source checkpoint hashes and group leakage.
+both Timing V2 and CTC continuations verify frozen per-split audio and group
+identities, exact label SHA-256 digests and the manifest SHA-256. Swapped
+partitions, changed labels or altered manifests are rejected.
 
 Successful training jobs return `model.pt` and `history.json`, plus available
 timing evaluation JSON files. The job ID becomes a selectable model ID.
 For CTC on a new uploaded dataset, first train an acoustic checkpoint and use
-its job ID as `source_model`. Resume a CTC candidate by supplying its job ID
-as the source, without changing the installed model. Timing training can likewise resume a compatible timing model using `source_model` (for example `timing-default` on the expanded dataset). Both resume modes require the source dataset.
+its job ID as `source_model`. Continue a CTC candidate by supplying its job ID
+as the source, without changing the installed model. Timing training can
+likewise continue compatible timing weights using `source_model`. Both
+continuations require the same exact source dataset and start a fresh AdamW
+optimizer (and timing scheduler). They are not exact crash recovery.
+
+For existing legacy models (including the installed 108-song checkpoints),
+set `allow_legacy_source: true` only after verifying the original dataset.
+Their original manifest digest and ordered train/validation audio/group lists
+must match; historical label digests are absent, so the worker reports a
+warning and freezes current label digests in the new candidate. Without
+explicit opt-in, or if the original manifest cannot be verified, continuation
+is rejected. New-format candidates need no legacy opt-in. A genuinely new
+dataset requires a fresh timing or acoustic checkpoint.
 
 ## Import new training data
 

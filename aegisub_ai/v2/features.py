@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 PILOT = Path("outputs/media-pairing-v2/pilot-local")
+EXPANDED = Path("outputs/expanded-v2")
 CACHE = Path("outputs/v2/base-mel-v1")
 MODEL = Path("models/romaji-v2.pt")
 WIDTH = 592
@@ -45,7 +46,9 @@ def features(audio):
 
 
 def inventory(root):
-    rows = json.loads((root / "manifest.json").read_text(encoding="utf-8-sig"))
+    manifest_bytes = (root / "manifest.json").read_bytes()
+    rows = json.loads(manifest_bytes.decode("utf-8-sig"))
+    manifest_sha256 = hashlib.sha256(manifest_bytes).hexdigest()
     groups = {}
     seen = set()
     for r in rows:
@@ -62,6 +65,7 @@ def inventory(root):
         if digest != r["sha256"] or digest in seen:
             raise ValueError(f"Duplicate or changed WAV {path.name}")
         seen.add(digest)
+        r["manifest_sha256"] = manifest_sha256
         r["path"] = path
         r["cache"] = CACHE / (digest + ".npy")
     return rows

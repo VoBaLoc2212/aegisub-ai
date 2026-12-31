@@ -103,7 +103,9 @@ this dataset rather than uploading the same files again.
    - `lyrics_acoustic`: train the first recognition stage on labeled data.
    - `lyrics_ctc`: resume the acoustic/CTC checkpoint on its source dataset.
 3. Choose CPU or CUDA, epochs and seed; supply a compatible
-   `source_model` when resuming.
+   `source_model` when continuing learned weights. New checkpoints require
+   exact manifest, split and label provenance. Legacy weights require an
+   explicit `allow_legacy_source` opt-in and verifiable original manifest.
 4. Submit `POST /api/v1/training/jobs` and monitor stage, epoch and log.
 5. Download the candidate and review its history/metrics.
 6. Select the candidate using its job ID in later generation requests.
@@ -116,6 +118,7 @@ For example, continue the installed lyrics checkpoint:
   "dataset": "expanded",
   "kind": "lyrics_ctc",
   "source_model": "lyrics-default",
+  "allow_legacy_source": true,
   "epochs": 8,
   "device": "cuda"
 }
@@ -142,7 +145,10 @@ karaoke timing labels for the current supervised trainer.
 
 Queued work survives restart. A running job interrupted by the backend
 stopping is explicitly marked failed/cancelled, rather than silently
-promoted to success. Resume a known good completed checkpoint in a new job.
+promoted to success. Continue from a known good completed checkpoint in a
+new job; optimizer state and exact interrupted progress are not restored.
+`GET /health` and `GET /ready` expose worker failures as HTTP 503.
+The worker retries transient queue storage errors with backoff.
 
 ## 6. Output and quality review
 
@@ -157,7 +163,9 @@ promoted to success. Resume a known good completed checkpoint in a new job.
 | `model.pt`, `history.json` | Isolated training candidate and epoch history |
 
 The same line endpoints and CHECK flags appear in both ordinary and
-karaoke outputs. Timing accuracy is dependent on the input recording,
+karaoke outputs. V2 `result.json` contains independent line
+`review_reasons`; CTC cannot remove unresolved drift or uncertainty, and
+uncertain Japanese dictionary readings are preserved for supplied lyrics. Timing accuracy is dependent on the input recording,
 lyrics, models and acoustic conditions. The system does not guarantee
 perfect karaoke for every song; listen to the recording and correct
 uncertain lines before publishing.

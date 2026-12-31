@@ -73,6 +73,7 @@ class TrainRequest(BaseModel):
     device: Literal["cpu", "cuda"] = "cuda"
     source_model: str | None = Field(None, max_length=64)
     evaluate: bool = True
+    allow_legacy_source: bool = False
 
 
 def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_hosts=None, manager=None):
@@ -132,7 +133,17 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
 
     @app.get("/health")
     def health():
-        return {"status": "ok", "version": "1.0.0"}
+        worker = manager.readiness()
+        ready = worker["ready"]
+        return JSONResponse({"status": "ok" if ready or not start_worker else "degraded",
+                             "version": "1.0.0", "worker": worker},
+                            status_code=200 if ready or not start_worker else 503)
+
+    @app.get("/ready")
+    def ready():
+        worker = manager.readiness()
+        return JSONResponse({"status": "ready" if worker["ready"] else "not_ready", "worker": worker},
+                            status_code=200 if worker["ready"] else 503)
 
     router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_key)])
 

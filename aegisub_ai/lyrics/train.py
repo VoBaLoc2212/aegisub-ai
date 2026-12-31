@@ -1,7 +1,6 @@
 """Fine-tune Whisper Small on aligned Romaji. Keep the Japanese decoder unchanged."""
 
 import argparse
-import hashlib
 import json
 import math
 import time
@@ -11,6 +10,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
+from ..checkpoints import candidate_path, label_digest, provenance, save_candidate, validate_candidate
 from ..v2.features import inventory
 from ..v2.network import NC, NV, labels, targets
 from ..v2.units import latin
@@ -64,18 +64,20 @@ def objective(z, y):
 
 
 def train(epochs=9, seed=73, *, root=ROOT, dest=None, cache_dir=CACHE, device=None, progress=None, history_path=None):
-    dest = dest or RUN / "candidate.pt"
+    dest = validate_candidate(dest or candidate_path("lyrics-acoustic"))
+    if epochs < 1:
+        raise ValueError("Epochs must be positive")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.exists():
-        raise FileExistsError("Archive the previous candidate before training")
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     torch.set_num_threads(3)
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
     if device not in ("cpu", "cuda") or (device == "cuda" and not torch.cuda.is_available()):
         raise ValueError("Requested training device is unavailable")
-    rows = [r for r in inventory(root) if r["split"] in ("train", "validation")]
-    cases = [(r, labels(r)) for r in rows]
+    all_rows = inventory(root)
+    snapshot = provenance(all_rows)
+    rows = [r for r in all_rows if r["split"] in ("train", "validation")]
+    cases = [(r, labels(r, label_digest(snapshot, r))) for r in rows]
     vocab = vocabulary(ls for r, ls in cases if r["split"] == "train")
     lookup = {s: i for i, s in enumerate(vocab)}
     train_set = []
@@ -163,9 +165,9 @@ def train(epochs=9, seed=73, *, root=ROOT, dest=None, cache_dir=CACHE, device=No
         )
         print(epoch, round(cost, 4), round(val, 4), history[-1]["seconds"], flush=True)
         if val < best:
+            first = not math.isfinite(best)
             best = val
-            tmp = dest.with_suffix(".part")
-            torch.save(
+            save_candidate(
                 {
                     "version": VERSION,
                     "base": REVISION,
@@ -174,16 +176,14 @@ def train(epochs=9, seed=73, *, root=ROOT, dest=None, cache_dir=CACHE, device=No
                     "validation": val,
                     "seed": seed,
                     "state": {k: v.detach().cpu() for k, v in net.state_dict().items()},
-                    "manifest": hashlib.sha256(
-                        (root / "manifest.json").read_bytes()
-                    ).hexdigest(),
+                    "manifest": snapshot["manifest_sha256"],
+                    "provenance": snapshot,
                     "used": [r["sha256"] for r in rows],
                     "groups": [str(r["group"]) for r in rows],
                 },
-                tmp,
+                dest, first=first,
             )
-            tmp.replace(dest)
-        (history_path or RUN / "history.json").write_text(
+        (history_path or dest.with_suffix(".history.json")).write_text(
             json.dumps(history, indent=2), encoding="utf-8"
         )
         if progress:
@@ -194,4 +194,8 @@ def train(epochs=9, seed=73, *, root=ROOT, dest=None, cache_dir=CACHE, device=No
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--epochs", type=int, default=9)
-    train(parser.parse_args().epochs)
+    from pathlib import Path
+    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--dest", type=Path)
+    args = parser.parse_args()
+    train(args.epochs, root=args.root, dest=args.dest)

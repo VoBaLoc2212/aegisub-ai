@@ -1,6 +1,8 @@
 """One isolated local compute worker at a time, with persistent queue recovery."""
 
+import logging
 import os
+import sqlite3
 import signal
 import subprocess
 import sys
@@ -12,6 +14,7 @@ from .store import Store, atomic_json
 
 PROJECT = Path(__file__).resolve().parents[2]
 COMPUTE_LOCK = PROJECT / "outputs" / "ai-compute.lock"
+LOG = logging.getLogger(__name__)
 
 
 class WorkerLock:
@@ -87,6 +90,7 @@ class Manager:
         self.wake = threading.Event()
         self.lock = WorkerLock(store.root / "worker.lock")
         self.thread = None
+        self.last_error = None
 
     @staticmethod
     def default_command(path):
@@ -97,6 +101,7 @@ class Manager:
         try:
             self.store.recover()
             self.stop_event.clear()
+            self.last_error = None
             self.thread = threading.Thread(target=self.loop, name="aegisub-ai-worker", daemon=True)
             self.thread.start()
         except BaseException:
@@ -115,14 +120,43 @@ class Manager:
                 raise RuntimeError("Worker did not terminate")
         self.lock.release()
 
+    def readiness(self):
+        alive = bool(self.thread and self.thread.is_alive())
+        return {"alive": alive, "ready": alive and not self.stop_event.is_set() and self.last_error is None,
+                "error": self.last_error}
+
     def loop(self):
+        pending = None
+        delay = 0.25
         while not self.stop_event.is_set():
-            job = self.store.claim()
-            if job is None:
-                self.wake.wait(0.5)
-                self.wake.clear()
-                continue
-            self.execute(job)
+            try:
+                if pending is not None:
+                    self.store.finish(pending, "failed", "Worker interrupted by queue storage error; submit a new job")
+                    pending = None
+                job = self.store.claim()
+                self.last_error = None
+                delay = 0.25
+                if job is None:
+                    self.wake.wait(0.5)
+                    self.wake.clear()
+                    continue
+                pending = job["id"]
+                self.execute(job)
+                pending = None
+            except sqlite3.OperationalError as exc:
+                self.last_error = "Queue storage temporarily unavailable"
+                LOG.warning("Queue storage error: %s", type(exc).__name__)
+                self.stop_event.wait(delay)
+                delay = min(delay * 2, 5.0)
+            except Exception:
+                self.last_error = "Unexpected worker failure"
+                LOG.exception("Worker stopped unexpectedly")
+                if pending is not None:
+                    try:
+                        self.store.finish(pending, "failed", "Unexpected worker failure; see backend log")
+                    except sqlite3.Error:
+                        LOG.exception("Failed to mark interrupted job")
+                return
 
     @staticmethod
     def terminate(process):

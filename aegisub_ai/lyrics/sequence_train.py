@@ -8,6 +8,7 @@ from torch.nn import functional as F
 from .encoder import ROOT,RUN,CACHE,REVISION,cache_path
 from .model import Recognizer,load,sequence
 from .train import supervision,objective
+from ..checkpoints import candidate_path, check_source, label_digest, legacy_lineage, provenance, save_candidate, validate_candidate
 from ..v2.features import inventory
 from ..v2.network import NV,NC,labels
 from ..v2.units import latin
@@ -44,7 +45,10 @@ def greedy(z,blank):
     ids=z.argmax(-1).tolist()
     return [v for i,v in enumerate(ids) if v!=blank and (i==0 or v!=ids[i-1])]
 
-def train(epochs=8, *, root=ROOT, source=None, dest=None, cache_dir=CACHE, device=None, seed=73, progress=None, history_path=None):
+def train(epochs=8, *, root=ROOT, source=None, dest=None, cache_dir=CACHE, device=None, seed=73, progress=None, history_path=None, allow_legacy_source=False):
+    out=validate_candidate(dest or candidate_path("lyrics-ctc"))
+    if epochs < 1:
+        raise ValueError("Epochs must be positive")
     torch.manual_seed(seed); random.seed(seed); torch.set_num_threads(4)
     device=device or ("cuda" if torch.cuda.is_available() else "cpu")
     if device not in ("cpu", "cuda") or (device == "cuda" and not torch.cuda.is_available()):
@@ -65,14 +69,12 @@ def train(epochs=8, *, root=ROOT, source=None, dest=None, cache_dir=CACHE, devic
     net.to(device)
     samples={"train":[],"validation":[]}
     all_rows=inventory(root)
-    if any(r["split"]=="test" and (r["sha256"] in meta["used"] or str(r["group"]) in meta["groups"]) for r in all_rows):
-        raise ValueError("Source checkpoint has seen the test partition")
+    snapshot=provenance(all_rows)
+    check_source(meta, all_rows, snapshot, allow_legacy=allow_legacy_source)
     rows=[r for r in all_rows if r["split"] in samples]
     for r in rows:
-        if r["sha256"] not in meta["used"]:
-            raise ValueError("Resume requires the source checkpoint dataset; train an acoustic checkpoint for new data first")
         x=torch.from_numpy(np.load(cache_path(r, cache_dir)))
-        ls=labels(r); y=supervision(ls,len(x),lookup)
+        ls=labels(r, label_digest(snapshot, r)); y=supervision(ls,len(x),lookup)
         # Split only at an observed unit boundary and include up to 120ms context.
         for line in ls:
             units=[u for u in line["units"] if u["kind"]=="text"]
@@ -94,9 +96,7 @@ def train(epochs=8, *, root=ROOT, source=None, dest=None, cache_dir=CACHE, devic
         {"params":net.blank.parameters(),"lr":5e-4}],weight_decay=0.01)
     ctc=nn.CTCLoss(blank=blank,reduction="mean",zero_infinity=False)
     best=math.inf; hist=[]; start=time.monotonic()
-    out=dest or RUN/"candidate-ctc.pt"
     out.parent.mkdir(parents=True,exist_ok=True)
-    if out.exists():raise FileExistsError(out)
     def batches(items,shuffle):
         # Batch by length to minimize padding, shuffle the batch order.
         sorted_items=sorted(items,key=lambda q:len(q[0]))
@@ -134,14 +134,26 @@ def train(epochs=8, *, root=ROOT, source=None, dest=None, cache_dir=CACHE, devic
         item={"epoch":epoch,"train":float(torch.stack(costs).mean()),"validation_unit_error":error,"validation_units":totals[2],"seconds":round(time.monotonic()-start,1)}
         hist.append(item);print(item,flush=True)
         if error<best:
+            first=not math.isfinite(best)
             best=error
-            dst=out.with_suffix(".part")
-            torch.save({**meta,"version":VERSION,"parent_epoch":meta["epoch"],"seed":seed,"epoch":epoch,"validation_unit_error":error,"state":{k:v.detach().cpu() for k,v in net.state_dict().items()}},dst)
-            dst.replace(out)
-        (history_path or RUN/"ctc-history.json").write_text(json.dumps(hist,indent=2),encoding="utf-8")
+            save_candidate({
+                **meta, "version": VERSION, "parent_epoch": meta["epoch"],
+                "seed": seed, "epoch": epoch, "validation_unit_error": error,
+                "manifest": snapshot["manifest_sha256"], "provenance": snapshot,
+                "legacy_label_provenance_unverified": legacy_lineage(meta),
+                "used": [r["sha256"] for r in rows],
+                "groups": [str(r["group"]) for r in rows],
+                "state": {k: v.detach().cpu() for k, v in net.state_dict().items()},
+            }, out, first=first)
+        (history_path or out.with_suffix(".history.json")).write_text(json.dumps(hist,indent=2),encoding="utf-8")
         if progress:
             progress("training", epoch, epochs)
     print("Saved",out,flush=True)
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--epochs",type=int,default=8)
-    train(p.parse_args().epochs)
+    p.add_argument("--allow-legacy-source", action="store_true")
+    p.add_argument("--source", type=Path)
+    p.add_argument("--dest", type=Path)
+    p.add_argument("--root", type=Path, default=ROOT)
+    args=p.parse_args()
+    train(args.epochs, root=args.root, source=args.source, dest=args.dest, allow_legacy_source=args.allow_legacy_source)

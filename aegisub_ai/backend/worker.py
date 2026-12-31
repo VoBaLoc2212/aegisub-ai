@@ -51,13 +51,14 @@ def watch_parent():
         os._exit(2)
 
 
-def normalize_lyrics(text, fmt):
+def normalize_lyrics(text, fmt, *, return_review=False):
     """Preserve the user's phrase boundaries and explicit Romaji unit separators."""
     if fmt not in {"auto", "romaji", "japanese"}:
         raise ValueError("Invalid lyrics format")
     if not text.strip():
         raise ValueError("Lyrics are empty")
     out = []
+    uncertain = []
     for raw in text.splitlines():
         line = raw.strip()
         if not line:
@@ -68,16 +69,19 @@ def normalize_lyrics(text, fmt):
             if len(fields) != 4 or fields[1] != "-->":
                 raise ValueError("Invalid anchored lyric line")
             prefix, line = " ".join(fields[:3]) + " ", fields[3]
+        flag = False
         japanese = re.search("[\u3040-\u30ff\u3400-\u9fff]", line)
         if fmt == "japanese" or (fmt == "auto" and japanese):
             from ..v2.japanese import phrases
-            rows, _ = phrases(line, limit=10000)
+            rows, flag = phrases(line, limit=10000)
             units = [unit for row in rows for unit in row]
             if not units:
                 raise ValueError("A Japanese lyric line has no readable units")
             line = "|".join(units)
         out.append(prefix + line)
-    return "\n".join(out)
+        uncertain.append(bool(flag))
+    normalized = "\n".join(out)
+    return (normalized, uncertain) if return_review else normalized
 
 
 def generate_subtitles(job_dir, params, store):
@@ -106,11 +110,15 @@ def generate_subtitles(job_dir, params, store):
         if mode == "align_romaji":
             from ..v2.align import run
 
-            lyrics = normalize_lyrics(
+            lyrics, uncertain = normalize_lyrics(
                 (job_dir / "inputs" / "lyrics.txt").read_text(encoding="utf-8"),
-                params["lyrics_format"],
+                params["lyrics_format"], return_review=True,
             )
             result = run(media, lyrics, track=params["track"], tag="off", checkpoint=timing)
+            from ..v2.review import UNCERTAIN_READING, mark, reasons
+            for line, flag in zip(result["lines"], uncertain, strict=True):
+                if flag:
+                    mark(line, reasons(line) | {UNCERTAIN_READING})
         else:
             from ..v2.automatic import run_auto
 
@@ -185,6 +193,13 @@ def train(job_dir, params, store):
     import torch
     if params["device"] == "cuda" and not torch.cuda.is_available():
         raise ValueError("CUDA PyTorch is unavailable; restart backend with CUDA runtime or select cpu")
+    def verify_source(source):
+        from ..checkpoints import check_source, provenance
+        from ..v2.features import inventory
+        rows = inventory(root)
+        meta = torch.load(source, map_location="cpu", weights_only=True)
+        check_source(meta, rows, provenance(rows), allow_legacy=params.get("allow_legacy_source", False))
+
     if kind == "timing_v2":
         from ..v2.features import prepare
         from ..v2.network import fit
@@ -194,9 +209,11 @@ def train(job_dir, params, store):
         if params.get("source_model"):
             _, source = model_path(store, params["source_model"], {"timing_v2"})
             source_info = {"id": params["source_model"], "sha256": digest(source)}
+            verify_source(source)
         rows = prepare(root, progress=on_progress)
         fit(rows, out, epoch_count, params["seed"], device=params["device"],
-            progress=on_progress, history_path=history, source=source)
+            progress=on_progress, history_path=history, source=source,
+            allow_legacy_source=params.get("allow_legacy_source", False))
         reports = []
         if params["evaluate"]:
             for split in ("validation", "test"):
@@ -209,6 +226,10 @@ def train(job_dir, params, store):
     else:
         from ..lyrics.encoder import cache, CACHE
 
+        if kind == "lyrics_ctc":
+            _, source = model_path(store, params["source_model"], {"lyrics_acoustic", "lyrics_ctc"})
+            source_info = {"id": params["source_model"], "sha256": digest(source)}
+            verify_source(source)
         cache(root, CACHE, params["device"], progress=on_progress)
         if kind == "lyrics_acoustic":
             from ..lyrics.train import train as fit_acoustic
@@ -220,12 +241,10 @@ def train(job_dir, params, store):
         else:
             from ..lyrics.sequence_train import train as fit_sequence
 
-            _, source = model_path(store, params["source_model"], {"lyrics_acoustic", "lyrics_ctc"})
-            source_info = {"id": params["source_model"], "sha256": digest(source)}
             fit_sequence(
                 epoch_count, root=root, dest=out, cache_dir=CACHE, source=source,
                 device=params["device"], seed=params["seed"], progress=on_progress,
-                history_path=history,
+                history_path=history, allow_legacy_source=params.get("allow_legacy_source", False),
             )
         reports = []
     return {"model_kind": kind, "dataset": params["dataset"],

@@ -14,7 +14,7 @@ if errorlevel 1 (
 )
 "%PY%" -m aegisub_ai.v2 train %*
 if errorlevel 1 goto fail
-echo Training complete. See models and outputs\v2.
+echo Training complete. See the candidate path printed above; no deployed model was changed.
 pause
 exit /b 0
 :fail

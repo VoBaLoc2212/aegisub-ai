@@ -52,7 +52,7 @@ class Store:
 
     @contextmanager
     def connect(self):
-        con = sqlite3.connect(self.db, timeout=30)
+        con = sqlite3.connect(self.db, timeout=2)
         con.row_factory = sqlite3.Row
         try:
             yield con
@@ -130,8 +130,9 @@ class Store:
                 "UPDATE jobs SET status='running', started_at=? WHERE id=?",
                 (now(), row["id"]),
             )
-            job_id = row["id"]
-        return self.get(job_id)
+            # Return the claimed row in the same transaction. A transient
+            # failure in a second connection must not strand a running job.
+            return self.unpack(con.execute("SELECT * FROM jobs WHERE id=?", (row["id"],)).fetchone())
 
     def cancel(self, job_id):
         with self.connect() as con:

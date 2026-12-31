@@ -189,10 +189,15 @@ timing checkpoint.
 Dataset preparation verifies train/validation/test separation by
 song group and SHA-256 audio identity. Training uses only train examples
 for gradient updates; validation selects checkpoints; test remains
-separate. A resume operation checks the source checkpoint's dataset
-and test leakage. Trained job checkpoints are stored under their own
-job IDs, with source/checkpoint/dataset hashes in the metadata. The
-working production files are never overwritten by a training job.
+separate. Weight continuation verifies the exact original manifest and
+per-split audio, group and label identities, including the test partition.
+Legacy checkpoints without label hashes require explicit opt-in and an
+exact matching original manifest plus ordered audio/group lists. New
+checkpoints freeze the current label hashes. Training jobs and CLI runs
+write separate candidates, reject existing output paths and reject outputs
+under the deployed `models/` directory. Source/checkpoint/dataset hashes
+remain in job metadata. A continuation is a new optimizer trajectory, not
+exact recovery of an interrupted optimization run.
 
 The older line-timing profile trainer remains available independently
 for generic ASR data; it learns line breaks and offsets rather than unit
@@ -205,7 +210,9 @@ SQLite queue and one isolated compute subprocess at a time. Submission
 returns a job ID immediately after upload validation; the client polls
 for status and downloads artifacts after success. Queued jobs survive a
 restart, interrupted running jobs become failed or cancelled, and
-partial output is not downloadable.
+partial output is not downloadable. The queue worker retries SQLite
+operational failures with bounded backoff, and worker-aware health/readiness
+return HTTP 503 while storage is unavailable or the worker has stopped.
 
 ```mermaid
 stateDiagram-v2

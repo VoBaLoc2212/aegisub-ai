@@ -10,6 +10,8 @@ from torch.nn import functional as F
 from ..ass import render
 from ..v2.align import project
 from ..v2.units import latin
+from ..v2.review import (LOW_ONSET, UNIT_DURATION, TIMING_DRIFT, UNSPECIFIED,
+                         drift_reasons, mark, reasons)
 from .encoder import WEIGHTS, features, frontend
 from .sequence_train import edit, greedy, load_sequence
 
@@ -88,7 +90,7 @@ def refine_result(result, scores, segments, hidden, net, vocab, tag="k"):
 
     found, _ = candidates(segments, scores)
     flags = {
-        (p.text, 2 * p.start, min(result["duration"], 2 * p.end)): p.review
+        (p.text, 2 * p.start, min(result["duration"], 2 * p.end)): set(p.review_reasons)
         for p in found
     }
     lookup = {u: i for i, u in enumerate(vocab)}
@@ -109,8 +111,14 @@ def refine_result(result, scores, segments, hidden, net, vocab, tag="k"):
         )["lines"][0]
         source = result["transcript"][line["source_index"]]
         key = (source["japanese"], source["start"], source["end"])
-        # Keep original ASR uncertainty and require the normal timing checks.
-        new["review"] |= flags.get(key, True)
+        # Recompute timing heuristics, but never clear independent source
+        # confidence/reading flags (or unknown reasons in legacy results).
+        retained = reasons(line) - {LOW_ONSET, UNIT_DURATION, TIMING_DRIFT}
+        source_flags = flags.get(key)
+        if source_flags is None:
+            source_flags = {UNSPECIFIED}
+        mark(new, reasons(new) | retained | source_flags
+             | drift_reasons(new, source["start"], source["end"]))
         new["source_index"] = line["source_index"]
         for word in new["words"]:
             word["segment"] = i
