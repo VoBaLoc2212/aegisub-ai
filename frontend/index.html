@@ -81,6 +81,17 @@
           <audio id="audio" controls preload="metadata" hidden></audio>
           <div id="caption" class="preview-caption" aria-live="off" hidden></div>
         </div>
+          <div id="karaokePreviewControls" class="karaoke-preview-controls" hidden>
+            <label for="karaokePreviewMode">Preview karaoke</label>
+            <select id="karaokePreviewMode" aria-label="Chế độ preview karaoke">
+              <option value="kf" selected>Karaoke · kf (quét màu)</option>
+              <option value="k">Karaoke · k (đổi màu)</option>
+              <option value="plain">Phụ đề thường</option>
+              <option value="off">Tắt preview chữ</option>
+            </select>
+            <span id="karaokePreviewStatus" class="small muted"></span>
+            <span id="karaokeTrackWarning" class="small track-warning" hidden></span>
+          </div>
         <input id="previewSource" type="file" accept="audio/*,video/*,.mkv,.flac,.mka,.avi,.ts,.mpeg,.wma" hidden>
         <button id="reattachPreview" class="quiet" type="button" hidden>Chọn lại media để xem trước</button>
         <p id="previewNote" class="small muted">Backend hỗ trợ các định dạng rộng hơn trình duyệt. Nếu bản xem trước không phát được, vẫn có thể tạo timing.</p>
@@ -93,7 +104,7 @@
           <div class="status-foot"><small class="muted" id="jobIdText"></small><button id="cancelJob" type="button" class="danger quiet" hidden>Hủy tác vụ</button></div>
           <details id="jobLog"><summary>Chi tiết xử lý</summary><pre id="logText">Chưa có log.</pre><button id="refreshLog" class="quiet" type="button">Làm mới log</button></details>
         </div>
-        <div id="previewEmptyResult" class="info">Khi đã có timing, bấm từng câu để tua đến lời tương ứng. Model không xóa CHECK tự động.</div>
+        <div id="previewEmptyResult" class="info">Khi đã có timing, bấm từng câu để tua và xem karaoke theo từng âm. Model không xóa CHECK tự động.</div>
       </section>
     </div>
     <section class="panel results-panel" id="resultsPanel" aria-labelledby="resultTitle">

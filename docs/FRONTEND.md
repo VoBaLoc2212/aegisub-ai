@@ -51,6 +51,16 @@ these private/local cache files or trained checkpoints.
 5. Review line and unit timing, CHECK reasons, recovery indicators and
    calibrated confidence where available. Select a row or click the
    timeline to seek the media player. Filter by text or CHECK.
+   In the preview panel, choose **Karaoke · kf** (continuous yellow
+   sweep, default), **Karaoke · k** (whole unit changes at onset),
+   **Phụ đề thường** (line only), or turn the lyrics overlay off.
+   Audio and video share the media clock. Seeking and pausing update
+   the overlay; non-vocal gaps do not advance the highlight. Units
+   marked plain fall back to line-only rendering just as in ASS.
+   The preview selection is independent of the export format. It
+   approximates the default ASS colors rather than rendering libass styles.
+   Jobs using a non-default audio track show a warning: the browser may
+   play a different track from the FFmpeg-selected input.
 6. Select **ASS thường**, **Karaoke · k** or **Karaoke · kf**, then click
    **Xuất file .ass**. The export is rendered from the completed saved
    timeline: changing presentation does not create another AI job.
@@ -81,7 +91,10 @@ flowchart LR
 ```
 
 No CDN, external fonts or JavaScript libraries are used. CSS is responsive;
-the timeline canvas and native player support local inspection.
+the timeline canvas and native player support local inspection. The karaoke
+preview uses the saved centisecond line/unit timing and the native media
+clock, with animation-frame updates during playback. No new model job is
+needed and no timing values are changed.
 User text is inserted as text rather than markup. The frontend does not
 generate or retrieve lyrics from external sources: automatic recovery and
 recognition operate on the user's local recording.
@@ -119,6 +132,20 @@ build, pull or container execution is claimed in this revision.
 - The full automated suite passed 136/136 on the existing and isolated
   Windows Python environments. JavaScript syntax and Python compilation
   passed; Docker Compose static validation passed.
+
+### Live karaoke preview verification
+
+- Actual MP4 and WAV playback: kf 50% at the midpoint of a unit, k
+  100% at the same instant; backward seek restored partial fill and
+  resumed playback advanced it. Pause, plain mode, off mode and
+  non-default-track warning passed. Plain ASS remained selected.
+- Both end-to-end jobs, ASS download parity, history re-open, media
+  reattachment and mobile layout passed again; no JavaScript exceptions.
+- `node --test tests/studio_karaoke.test.js`: 5 deterministic timing,
+  gap, zero-duration, fallback and sanitization tests passed.
+  The Python suite passed 136/136 again.
+- Private evidence: `outputs/studio-build/browser-1798724354081/report.json`
+  and karaoke video/audio screenshots in that ignored run directory.
 
 Private evidence: `outputs/studio-build/browser-1798722950113/report.json`
 (screenshots and generated artifacts in the same ignored run directory),

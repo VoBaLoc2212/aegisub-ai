@@ -6,3 +6,15 @@
 @media (max-width:620px){.workspace{padding:17px 11px}.topbar{align-items:flex-start;gap:9px;margin-bottom:15px}.topbar h1{font-size:22px}.subtitle{font-size:12px}.connection{font-size:10px;padding:6px 8px}.steps{margin-bottom:12px}.step{padding:9px 6px;gap:5px}.step>span{height:25px;width:25px;font-size:11px;flex-shrink:0}.step b{font-size:10px}.step small{display:none}.main-grid{grid-template-columns:1fr}.panel{padding:14px}.result-grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.metrics b{font-size:22px}.table-wrap{overflow-x:auto}table{min-width:520px}.export-card{width:100%}.player-stage{min-height:175px}.brand small{font-size:9px}.legend{gap:8px}.field-foot{flex-wrap:wrap}.header-actions{flex-direction:column;align-items:flex-end}}
 
 .player-stage audio{position:absolute;left:5%;bottom:3px;margin:0 0 14px;align-self:auto}.badge+.badge{margin-left:3px}
+
+/* Preview uses the same timing as ASS export; the browser style is illustrative. */
+.karaoke-preview-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:11px 0 3px}
+.karaoke-preview-controls label{font-size:12px;font-weight:700;color:#dbe7ff}
+.karaoke-preview-controls select{width:auto;flex:1;min-width:0;font-size:12px;padding:7px 9px}
+.karaoke-preview-controls .small{flex-basis:100%;line-height:1.45}
+.preview-caption{z-index:2;bottom:65px;line-height:1.4;font-family:Arial,sans-serif;font-size:clamp(14px,2vw,23px);max-height:42%;overflow:hidden;overflow-wrap:anywhere}
+.karaoke-unit{position:relative;display:inline-block;white-space:pre;max-width:100%;color:#fff;--sung:0%}
+.karaoke-ink{position:absolute;inset:0;color:#ffe849;clip-path:inset(0 calc(100% - var(--sung)) 0 0);pointer-events:none;white-space:pre}
+.preview-caption.plain-caption{color:#ffe849}
+.karaoke-preview-controls .track-warning{flex-basis:100%;color:#ffd291}
+@media(max-width:620px){.preview-caption{font-size:15px;left:6px;right:6px;padding:5px 7px}.karaoke-preview-controls select{flex-basis:100%}}
