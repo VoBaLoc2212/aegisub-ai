@@ -68,13 +68,14 @@ docker compose config --quiet
 docker compose config --services
 ```
 
-Only after explicitly approving Docker's host storage and initial dependency
-downloads, build and start the local container:
+Only after staging the assets and explicitly approving Docker's host storage and initial dependency
+downloads, build and start both local containers:
 
 ```powershell
-docker compose build
+docker compose build frontend backend
 docker compose up -d --no-build
 docker compose ps
+Invoke-RestMethod http://127.0.0.1:8765/ready
 ```
 
 Open [Aegisub-AI Studio](http://127.0.0.1:8765/studio) or
@@ -154,9 +155,24 @@ docker compose down
 ```
 
 These commands apply only when the owner has authorized a running Docker
-deployment. Rebuild only the frontend after CSS/JS changes with
-`docker compose build frontend`; backend or HTML-shell changes require a
-backend rebuild. Restart the updated service only after its build succeeds.
+deployment. Rebuild only the frontend after CSS/JS changes:
+
+```powershell
+docker compose build frontend
+docker compose up -d --no-build --no-deps frontend
+```
+
+Backend or HTML-shell changes require a backend rebuild:
+
+```powershell
+docker compose build backend
+docker compose up -d --no-build backend
+docker compose ps
+```
+
+Recreate an updated service only after its build succeeds. Stop running AI
+jobs before replacing the backend. After updates, verify `/ready` through
+the frontend. The UI and API use one loopback origin.
 Do not use commands that remove or purge the workspace's
 persistent files or Docker data without a separate explicit request.
 

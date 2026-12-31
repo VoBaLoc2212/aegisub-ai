@@ -4,6 +4,80 @@ Create an editable subtitle track from an audio or video file, with optional kar
 
 [Fresh-clone setup](docs/SETUP.md) · [Studio frontend](docs/FRONTEND.md) · [Selective CHECK retry](docs/CHECK_RETRY.md) · [Docker Compose](docs/DOCKER.md) · [Strict local workspace](docs/WORKSPACE.md) · [Priority quality report](docs/PRIORITY.md) · [VAD, recovery and confidence](docs/QUALITY.md) · [Onset detection](docs/ONSET.md) · [Duration model](docs/DURATION.md) · [Automatic Japanese karaoke](docs/AUTO_ROMAJI.md) · [Lyrics fine-tuning](docs/LYRICS_FINE_TUNING.md) · [Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md) · [Backend API](docs/BACKEND.md) · [End-to-end workflow](docs/WORKFLOW.md) · [Current project status](docs/PROJECT_STATUS.md)
 
+## Quick start — choose one way to run
+
+### Prerequisites
+
+- Git and Python **3.12 x64** (Windows is the validated native platform).
+- Access to the separate [private model repository](https://github.com/VoBaLoc2212/aegisub-ai-models). Accept the owner's invitation and authenticate with GitHub CLI or Git Credential Manager. Alternatively, download the versioned model ZIP using an authorized browser account; see [private model access](docs/SETUP.md#private-model-access).
+- Internet access and local disk space for first-time setup (the three public Whisper snapshots total about 1.6 GB). Inference runs offline after setup.
+- Docker Desktop/Engine in Linux-container mode only if choosing the Docker deployment.
+
+### 1. Native Windows Studio (recommended)
+
+First installation:
+
+```powershell
+git clone https://github.com/VoBaLoc2212/aegisub-ai.git
+cd aegisub-ai
+.\setup.bat
+.\setup.bat --check
+.\studio.bat
+```
+
+Open [Studio](http://127.0.0.1:8765/studio) or [API docs](http://127.0.0.1:8765/docs).
+Keep the local terminal open; press Ctrl+C to stop. No training is required.
+To run again, simply launch `studio.bat`. To update an existing checkout:
+
+```powershell
+git pull --ff-only
+.\setup.bat
+.\studio.bat
+```
+
+Stop the previous backend before restarting it. If port 8765 is occupied,
+use `.\studio.bat --port 8766` and open http://127.0.0.1:8766/studio.
+
+### 2. Docker Compose — separate frontend and backend
+
+From the cloned repository, first run `setup.bat` to stage and verify model
+assets. Stop native Studio; do not run both deployments concurrently.
+Docker's engine stores image layers outside the project folder by default;
+only build/run after approving this storage and initial image downloads.
+
+```powershell
+.\setup.bat
+.\setup.bat --check
+docker compose config --quiet
+docker compose build frontend backend
+docker compose up -d --no-build
+docker compose ps
+```
+
+Open the same [Studio URL](http://127.0.0.1:8765/studio). The frontend
+(Nginx) publishes loopback port 8765; backend AI/API runs on the private
+network, with models and outputs mounted only there. Docker is CPU-only.
+For readiness, logs and shutdown:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8765/ready
+docker compose logs --tail=100 frontend backend
+docker compose down
+```
+
+The bind-mounted data persists after `down`. See the [Docker guide](docs/DOCKER.md)
+for rebuilding either service, ports, storage constraints and verification
+scope. Compose configuration is tested; image runtime has not been verified.
+
+### 3. Generate and review subtitles
+
+1. Import audio/video, then paste/import Romaji or Japanese lyrics, or select automatic recognition.
+2. Generate timing; play the live karaoke preview using `k` or `kf`.
+3. Review CHECK lines. Retry a selected CHECK or all CHECK lines, compare old/new timing, and apply selected candidates as a separate revision.
+4. Export ordinary ASS or karaoke ASS. The export format is independent of preview and does not rerun AI.
+
+[Detailed setup and troubleshooting](docs/SETUP.md) · [Studio workflow](docs/FRONTEND.md) · [CHECK regeneration](docs/CHECK_RETRY.md)
+
 | What you have | Where to start | What you get |
 |---|---|---|
 | A Japanese recording and a trained v2 checkpoint | Select the automatic Japanese-to-Romaji mode | Romaji subtitles or karaoke, a Japanese transcript for review and editable timings |
@@ -24,7 +98,7 @@ paste or import lyrics, monitor AI jobs, review line/unit timing, and download
 ordinary ASS or optional karaoke. See the [Studio guide](docs/FRONTEND.md).
 The [Docker Compose alternative](docs/DOCKER.md) separates the frontend and CPU-only AI backend.
 
-## Install and run
+## Legacy desktop interface (optional)
 
 ### Windows
 

@@ -25,6 +25,30 @@ No training is necessary. The installer uses CPU PyTorch by default; a
 separately staged compatible workspace CUDA runtime remains optional.
 FFmpeg is supplied by the installed imageio-ffmpeg dependency.
 
+### Start, stop and update an existing installation
+
+```powershell
+.\setup.bat --check
+.\studio.bat
+```
+
+If Studio opens on a different port, use the URL printed by the launcher.
+Normally it is http://127.0.0.1:8765/studio. API documentation is at
+http://127.0.0.1:8765/docs and health/readiness at
+http://127.0.0.1:8765/ready. Keep the backend terminal open and stop it
+with Ctrl+C. Avoid starting a second worker on the same port/data root.
+
+For a new source revision, stop the backend, then use:
+
+```powershell
+git pull --ff-only
+.\setup.bat
+.\studio.bat
+```
+
+The installer reuses verified assets and dependencies. It does not replace
+locally modified checkpoints or delete completed jobs.
+
 ### Private model access
 
 The installer uses an existing GitHub CLI or Git Credential Manager
@@ -32,6 +56,13 @@ login, or a process-scoped GitHub token with read permission for the
 private repository. It never prints or stores the token in the checkout.
 If no authorized login is available or access is denied, the installer
 stops rather than bypassing access control.
+
+If GitHub CLI is installed, authenticate interactively in your own
+terminal with `gh auth login` before running setup. Do not paste a
+token into the repository or send it to other people. The repository
+owner can invite intended collaborators from the private model repo's
+Settings (manage access). A public source clone or access to the public
+repo does not automatically grant model access.
 
 For users without a CLI login, download the pinned ZIP from the private
 [models-v1.0.0 release](https://github.com/VoBaLoc2212/aegisub-ai-models/releases/tag/models-v1.0.0)
@@ -88,6 +119,18 @@ shows the independent frontend/backend images, isolated network, and
 loopback port. Model/cache contents remain bind-mounted rather than
 included in either image. The Docker image build/start has not been
 executed under the owner's strict workspace rule.
+
+## Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| `setup.bat` reports missing or incorrect Python | Install Python 3.12 x64 and make the launcher available. |
+| GitHub model release unavailable / HTTP 404 or 401 | Confirm the private model-repo invitation, GitHub login and release access. Use the authorized local ZIP fallback if needed. |
+| SHA-256 mismatch / existing model differs | Do not bypass validation. Preserve existing models and use the exact pinned release in a separate checkout. |
+| Whisper assets missing | Run online setup once, then run `setup.bat --check`; offline Studio cannot fetch assets. |
+| Port 8765 already in use | Stop the existing server or run `.\studio.bat --port 8766`. |
+| Worker not ready | Open `/ready`, inspect the local backend terminal and the job log. |
+| Docker config passes but no local images | After explicitly approving engine storage, build both images before `up --no-build`. See [Docker](DOCKER.md). |
 
 ## Verification
 
