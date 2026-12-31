@@ -342,3 +342,14 @@ private artifacts in the job storage directory.
   keep the `CHECK` review signal rather than masking uncertain results.
 - A remote or multi-user deployment would require authentication, quotas,
   stronger storage controls and worker scheduling beyond the local API.
+
+## 9. Experimental Singing V4 training architecture
+
+The current candidate research line is described in [Training Pipeline V4](TRAINING_V4.md).
+It uses cached frozen Whisper Small features from mixed and foreground audio,
+a reusable pretrained acoustic block and a compact shared adapter with
+character CTC, VAD, onset, offset and duration heads. Training stages and
+validation-locked decoding/risk calibration are coordinated by the
+candidate-only local run registry. The production REST API, setup-assets
+manifest and Studio default continue to use the stable release. Do not
+confuse preview metrics with production deployment.

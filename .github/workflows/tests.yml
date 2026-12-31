@@ -26,3 +26,18 @@ jobs:
       - run: python -c "from safetensors import safe_open; from aegisub_ai.lyrics.encoder import pretrained"
       - run: python -m unittest discover -s tests -v
       - run: python -m aegisub_ai reflow examples/demo.words.json --profile examples/demo.profile.json -o outputs/demo.ass
+
+  adr:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate architecture decision and private artifact policy
+        run: python scripts/check_adr.py --base "${{ github.event.pull_request.base.sha }}" --head "${{ github.event.pull_request.head.sha }}"

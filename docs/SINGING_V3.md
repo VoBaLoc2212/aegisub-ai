@@ -87,3 +87,5 @@ workspace.bat -- -m aegisub_ai.lyrics.singing_report
 ```
 
 Under `outputs/singing-v3`, the trained checkpoint is `ctc.pt`, the private dictionary is `readings.json` and the selected configuration is `locked.json`. The `paired` directory contains comparisons using the fixed original recognition timeline. The `live-test` directory contains fresh decodes of both views, per-song measurements in `comparison.csv`, aggregate counts in `summary.json` and export verification in `export-checks.json`. Compare identical song IDs across its three subdirectories.
+
+See the [Singing V3 timing and CHECK calibration extension](SINGING_TIMING_V2.md) for the 30.14% CHECK / 18.01% CER result.
