@@ -6,8 +6,7 @@ Small on the original mix. The timing and CTC checkpoint hashes must match
 the pair used during evaluation. Missing, incompatible or invalid duration
 weights leave the original timeline available. Use `--no-duration` with
 `python -m aegisub_ai.v2 auto` to disable it for one CLI run. To disable it
-for all clients, move the JSON file out of the models directory. Supplied
-lyrics, anchored windows, multilingual recognition and saved jobs are unchanged.
+for all clients, move the JSON file out of the models directory. Supplied lyrics and anchored windows now use a separately validated [manual timing fusion](MANUAL_TIMING.md). Multilingual recognition and saved jobs are unchanged.
 
 ## Training analysis
 

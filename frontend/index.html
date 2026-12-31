@@ -58,11 +58,13 @@
             <div class="field-grid">
               <label>Audio track <small>(bắt đầu từ 0)</small><input id="track" type="number" min="0" max="100" value="0"></label>
               <label>Timing model<select id="timingModel"><option value="timing-default">Timing V2 · mặc định</option></select></label>
+                <label>Thiết bị<select id="device"><option value="cpu">CPU</option><option value="cuda">NVIDIA CUDA</option></select></label>
+                <label id="manualFusionSettings" class="checkbox-field"><input id="manualFusion" type="checkbox" checked> Timing nâng cao (Onset + Duration)</label>
             </div>
             <div id="autoSettings" hidden>
               <div class="field-grid">
                 <label>Whisper<select id="size"><option value="small">Small · khuyến nghị</option><option value="base">Base · nhanh</option><option value="medium" disabled>Medium · chưa có local</option><option value="large-v3" disabled>Large-v3 · chưa có local</option></select></label>
-                <label>Thiết bị<select id="device"><option value="cpu">CPU</option><option value="cuda">NVIDIA CUDA</option></select></label>
+
                 <label>Lyrics model<select id="lyricsModel"><option value="lyrics-default">CTC · mặc định</option></select></label>
                 <label>Phục hồi lời<select id="recover"><option value="auto">Tự động</option><option value="true">Bật</option><option value="false">Tắt</option></select></label>
               </div>

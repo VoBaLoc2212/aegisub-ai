@@ -29,7 +29,7 @@ def duration_max(enter, index, penalties):
     return best[MIN_FRAMES:], ptr[MIN_FRAMES:]
 
 
-def align(scores, rows, minimum=4, prior=None, onset_scale=1.0):
+def align(scores, rows, minimum=4, prior=None, onset_scale=1.0, unit_evidence=None):
     """Maximize acoustic and transition scores using prefix maxima over possible starts."""
     n = len(scores)
     count = sum(map(len, rows))
@@ -54,6 +54,12 @@ def align(scores, rows, minimum=4, prior=None, onset_scale=1.0):
                 scores[:, len(VOWELS) + init] + 2.5
             ) * 0.105
             frame = 0.12 * act + np.clip(phone, -1.6, 0.65) - 0.12
+            if unit_evidence is not None:
+                extra = unit_evidence(text)
+                if extra is not None:
+                    if extra.shape != (n,) or not np.isfinite(extra).all():
+                        raise ValueError("Invalid supplied-unit acoustic evidence")
+                    frame = frame + extra
             sums = np.r_[0.0, np.cumsum(frame, dtype=float)]
             # Enter a gap from a previous end or continue at that exact boundary.
             fee, rent = (2.3, 0.065) if j else (0.0, 0.0)
@@ -81,10 +87,10 @@ def align(scores, rows, minimum=4, prior=None, onset_scale=1.0):
     return spans[::-1]
 
 
-def project(scores, rows, duration, tag="k", offset=0, prior=None, onset_scale=1.0):
+def project(scores, rows, duration, tag="k", offset=0, prior=None, onset_scale=1.0, unit_evidence=None):
     from .review import unit_reasons
 
-    spans = iter(align(scores, rows, prior=prior, onset_scale=onset_scale))
+    spans = iter(align(scores, rows, prior=prior, onset_scale=onset_scale, unit_evidence=unit_evidence))
     lines = []
     for i, row in enumerate(rows):
         words = []
@@ -143,13 +149,13 @@ def parse_lyrics(lyrics):
     return rows, windows
 
 
-def within_lines(scores, rows, duration, windows, tag="k"):
+def within_lines(scores, rows, duration, windows, tag="k", *, prior=None, onset_scale=1.0):
     lines = []
     for i, (row, (a, b)) in enumerate(zip(rows, windows, strict=True)):
         if b > duration:
             raise ValueError("Mốc câu vượt quá thời lượng audio.")
         clip = scores[a // 2 : (b + 1) // 2]
-        line = project(clip, [row], b, tag, 2 * (a // 2))["lines"][0]
+        line = project(clip, [row], b, tag, 2 * (a // 2), prior=prior, onset_scale=onset_scale)["lines"][0]
         line["start"], line["end"] = a, b
         line["label"] = f"{timestamp(a)}  –  {timestamp(b)}"
         for w in line["words"]:
@@ -159,7 +165,7 @@ def within_lines(scores, rows, duration, windows, tag="k"):
     return {"lines": lines, "ass": render(lines, tag), "duration": duration}
 
 
-def run(path, lyrics, track=0, tag="k", checkpoint=MODEL):
+def run(path, lyrics, track=0, tag="k", checkpoint=MODEL, *, device="cpu", use_manual_fusion=True):
     try:
         import torch
 
@@ -176,8 +182,16 @@ def run(path, lyrics, track=0, tag="k", checkpoint=MODEL):
         not windows and len(audio) * sum(map(len, rows)) > 40000000 * 320
     ):
         raise ValueError("Bài quá dài. Hãy chia thành các đoạn ngắn hơn.")
-    scores = predict(model, features(audio))
+    base = features(audio)
+    scores = predict(model, base)
     duration = (len(audio) + 159) // 160
-    if windows:
-        return within_lines(scores, rows, duration, windows, tag)
-    return project(scores, rows, duration, tag)
+    info = {"status": "off"}
+    result = None
+    if use_manual_fusion:
+        from .manual_fusion import apply_installed
+        result, info = apply_installed(scores, base, audio, rows, duration, tag,
+                                       checkpoint, windows, device)
+    if result is None:
+        result = (within_lines(scores, rows, duration, windows, tag) if windows
+                  else project(scores, rows, duration, tag))
+    return {**result, "manual_fusion": info}

@@ -71,6 +71,15 @@ python -m aegisub_ai.v2 evaluate --root outputs/media-pairing-v2/pilot-local --m
 
 Training and evaluation default to `outputs/expanded-v2`. The cache command retains its pilot default. Evaluation verifies the source dataset before scoring validation or test. Historical weights must match the original manifest and ordered training and validation identities. Their original label hashes remain unverified. The Windows shortcut `train_v2.bat` installs CPU PyTorch if missing and runs training, including cache preparation. Without `--model`, training creates a unique `outputs/candidates/timing-v2-<id>/model.pt`. All trainers reject existing candidate paths and any output in the deployed `models/` directory. The best validation weights replace only that run's own candidate. The history file sits beside the checkpoint. Use `--source PATH` to continue learned weights from a compatible completed checkpoint; each new candidate records per-split audio, group, label and manifest digests. For legacy weights with matching original manifest but no historical label digests, explicitly add `--allow-legacy-source` only after verifying the source dataset. Continuation initializes a fresh optimizer and scheduler; it is not exact interrupted-job recovery. Evaluation writes `metrics.json`, `*.song.ass` and `*.fixed.ass` under `outputs/v2/<split>/`. Use a fresh `--dest` to preserve previous reports.
 
+## Enhanced supplied-lyrics timing
+
+Default supplied-lyrics generation uses the hash-bound [manual timing
+fusion](MANUAL_TIMING.md) when the released models/cache are installed.
+It combines the trained onset detector with the learned duration prior,
+keeps supplied text unchanged, and preserves any provided line anchors.
+Use `--device cuda` for a staged CUDA runtime or
+`--no-manual-fusion` for the previous V2 decoder.
+
 ## Model and decoding
 
 The frozen multilingual Whisper Base encoder processes 26-second tiles with two seconds of context on each side. Each 20 ms frame combines 512 hidden features and 80 log Mel values. A WAV digest keys the local float16 feature cache. Only training songs contribute normalization statistics and gradient updates.

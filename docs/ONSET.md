@@ -9,7 +9,7 @@ ran. The JSON metadata includes its hash, fusion weight and decoder settings.
 The CLI switch `--no-onset` keeps the previous duration-only pass. Moving
 `models/romaji-onset.pt` out of the models folder disables it across clients.
 Missing or incompatible weights leave the previous timing path available.
-Manual and anchored alignment, multilingual recognition and saved jobs are unchanged.
+Supplied-lyrics alignment now has a separate [validated manual fusion](MANUAL_TIMING.md) path. Multilingual recognition and saved jobs are unchanged.
 
 ## Data and isolation
 

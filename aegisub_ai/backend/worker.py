@@ -113,7 +113,11 @@ def generate_subtitles(job_dir, params, store):
                 (job_dir / "inputs" / "lyrics.txt").read_text(encoding="utf-8"),
                 params["lyrics_format"], return_review=True,
             )
-            result = run(media, lyrics, track=params["track"], tag="off", checkpoint=timing)
+            result = run(media, lyrics, track=params["track"], tag="off", checkpoint=timing,
+                         device=params.get("device", "cpu"), use_manual_fusion=params.get("manual_fusion", True))
+            if result.get("manual_fusion", {}).get("status") == "applied":
+                info = result["manual_fusion"]
+                checkpoints["manual_fusion"] = {"id": info["version"], **info}
             from ..v2.review import UNCERTAIN_READING, mark, reasons
             for line, flag in zip(result["lines"], uncertain, strict=True):
                 if flag:
@@ -158,7 +162,7 @@ def generate_subtitles(job_dir, params, store):
             data["line_confidence"]=[{"start":l["start"],"end":l["end"],"confidence":l["confidence"],
                                       "review_reasons":l.get("review_reasons",[]),"recovered":bool(l.get("recovered"))}
                                      for l in result["lines"]]
-        for key in ("transcript", "skipped", "refinement", "duration_model", "onset_model", "vad", "recovery", "phrase_end", "confidence_model"):
+        for key in ("transcript", "skipped", "refinement", "duration_model", "onset_model", "vad", "recovery", "phrase_end", "confidence_model", "manual_fusion"):
             if key in result:
                 data[key] = result[key]
     return write_subtitles(job_dir, params, result, data, checkpoints)
@@ -193,6 +197,7 @@ def write_subtitles(job_dir, params, result, data, checkpoints):
         "vad": result.get("vad"), "recovery": result.get("recovery"),
         "confidence_model": result.get("confidence_model"),
         "phrase_end": result.get("phrase_end"),
+        "manual_fusion": result.get("manual_fusion"),
         "checkpoints": checkpoints,
         "export": export_info,
         "artifacts": outputs,
@@ -229,7 +234,7 @@ def apply_retry(job_dir, params, store):
     data = {"format": "aegisub-words-1", "duration": result["duration"], "source": params["mode"],
             "language": "ja", "words": [w for line in result["lines"] for w in line["words"]],
             "retry_revision": result["retry_revision"]}
-    for key in ("transcript", "skipped", "refinement", "duration_model", "onset_model", "vad", "recovery", "phrase_end", "confidence_model"):
+    for key in ("transcript", "skipped", "refinement", "duration_model", "onset_model", "vad", "recovery", "phrase_end", "confidence_model", "manual_fusion"):
         if key in result:
             data[key] = result[key]
     confidence = [{"start": l["start"], "end": l["end"], "confidence": l["confidence"],

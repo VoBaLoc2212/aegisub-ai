@@ -42,7 +42,11 @@ these private/local cache files or trained checkpoints.
    UTF-8 TXT file. One phrase per line; explicit pipe-separated Romaji
    units and supported time anchors are preserved by the backend.
    Or choose **Tự nhận diện** for automatic Japanese-to-Romaji recognition.
-3. Optionally choose the audio track, timing model, CTC model, Whisper
+3. For supplied lyrics, the default [enhanced timing](MANUAL_TIMING.md)
+   combines the onset detector and duration prior. In AI configuration,
+   select CPU/CUDA or uncheck enhanced timing for the baseline; the
+   result shows whether Timing+ applied or fell back.
+   Optionally choose the audio track, timing model, CTC model, Whisper
    Base/Small, CPU/CUDA, or quality switches in **Cấu hình AI**.
    The local staged snapshots support Base and Small. Docker is CPU-only.
 4. Start timing. The UI displays upload progress, persistent queued/running

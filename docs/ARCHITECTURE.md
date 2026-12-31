@@ -98,6 +98,14 @@ flowchart TD
 
 ### Supplied lyrics (Romaji / Japanese)
 
+The default [enhanced supplied-lyrics alignment](MANUAL_TIMING.md) fuses
+the original V2 timing scores with a pinned Small-encoder onset detector
+and a learned short-duration prior. It preserves lyrics, optional fixed
+windows and review thresholds, and records hash-bound model provenance.
+An incompatible or unavailable ensemble falls back to the original
+decoder. Automatic ASR remains a separate pipeline.
+
+
 The `align_romaji` path uses the user's lyrics rather than asking Whisper to
 guess them. It preserves phrase order, uses explicit `|` unit boundaries
 when supplied, and supports optional line time anchors. The backend can

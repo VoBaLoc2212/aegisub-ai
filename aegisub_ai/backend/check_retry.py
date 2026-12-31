@@ -236,6 +236,9 @@ def apply_candidates(result, comparison, indices):
     # pipeline. The regenerated lines deliberately carry no probability.
     if result.get("confidence_model", {}).get("status") == "applied":
         out["confidence_model"] = {**result["confidence_model"], "status": "mixed", "note": "Only untouched lines retain full-song calibration"}
+    if result.get("manual_fusion", {}).get("status") == "applied":
+        out["manual_fusion"] = {**result["manual_fusion"], "status": "mixed",
+                                "note": "Untouched lines retain the enhanced full-song timing; local retry uses its own bounded decoder"}
     out.pop("ass", None)
     out["retry_revision"] = {"source_job_id": comparison["source_job_id"], "strategy": comparison["strategy"],
         "applied_indices": sorted(indices), "timing_checkpoint": comparison["timing_checkpoint"]}

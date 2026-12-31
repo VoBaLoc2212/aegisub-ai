@@ -210,6 +210,15 @@ recomputes the timing checks without erasing independent source warnings.
 
 The additional local dataset `onset-v1` has 90 training, 12 validation and 12 test songs. Its 18 reassigned songs were in the old training pool. Use fresh training for this dataset. The auxiliary detector is trained via the [onset CLI](ONSET.md). Generation records the detector in the result metadata when it runs.
 
+### Enhanced supplied-lyrics timing
+
+For `mode=align_romaji`, `manual_fusion=true` (default) applies the
+validated [onset/duration ensemble](MANUAL_TIMING.md) with exact released
+checkpoint bindings. Send `manual_fusion=false` for the original decoder
+or select `device=cpu/cuda`. The completed result reports
+`manual_fusion.status`, including fallback/incompatibility. This
+does not change automatic recognition or saved results.
+
 ## Selectively regenerate CHECK lines
 
 See [CHECK retry](CHECK_RETRY.md) for request examples, candidate

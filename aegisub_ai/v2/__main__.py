@@ -32,6 +32,8 @@ def main():
             p.add_argument("media", type=Path)
             if name == "align":
                 p.add_argument("lyrics", type=Path)
+                p.add_argument("--device", choices=["cuda", "cpu"], default="cpu")
+                p.add_argument("--no-manual-fusion", action="store_true")
             else:
                 p.add_argument(
                     "--size",
@@ -97,7 +99,9 @@ def main():
                 args.track,
                 args.tag,
                 args.model,
+                device=args.device, use_manual_fusion=not args.no_manual_fusion,
             )
+            print("Manual timing:", result.get("manual_fusion"))
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x", encoding="utf-8-sig") as f:
             f.write(result["ass"])
