@@ -51,6 +51,8 @@ details{margin:16px 0}summary{cursor:pointer;font-weight:600}.wide{width:100%}.l
 </div>
 <label>Nguồn nhận diện<select id="jaVocals"><option value="false">Bản phối gốc</option><option value="true">Tách giọng hát (UVR)</option></select></label>
 <label>Model Romaji đã fine-tune<select id="jaRefine"><option value="true">Bật (Whisper Small, bản phối gốc)</option><option value="false">Tắt (Whisper gốc)</option></select></label>
+<label>Phục hồi lời thiếu (VAD)<select id="jaRecover"><option value="auto" selected>Tự động theo model đã kiểm chứng</option><option value="true">Bật thử nghiệm</option><option value="false">Tắt</option></select></label>
+<label>Điểm tin cậy<select id="jaCalibrate"><option value="true" selected>Hiển thị khi model tương thích</option><option value="false">Tắt</option></select></label>
 <p class="sub">Nếu lời bị nhạc lấn át, thử tách giọng. Hãy nghe lại các câu có tên riêng hoặc lời tiếng Anh.</p>
 </div>
 <div id="romaji" hidden>
@@ -214,6 +216,8 @@ async function refresh(){
   const b=document.createElement('button'), s=document.createElement('button')
   b.append(span(String(i+1),'sub'),span(l.label,'time'),span(l.text))
   if(l.review){b.append(span('CHECK','badge'));s.className='check'}
+  if(l.recovered)b.append(span('PHỤC HỒI','badge'))
+  if(Number.isFinite(l.confidence)){const c=span(Math.round(l.confidence*100)+'%','sub');c.title='Xác suất ít nhất 90% đơn vị khớp lời và onset ±100ms (ước lượng, không bỏ CHECK)';b.append(c)}
   b.onclick=s.onclick=()=>seek(i);s.title=l.text
   s.style.left=(100*l.start/data.duration)+'%';s.style.width=(100*(l.end-l.start)/data.duration)+'%'
   $('list').append(b);$('segments').append(s)
@@ -227,6 +231,11 @@ async function refresh(){
   else if(aligned.duration_model)$('autoStats').textContent+=' · Duration Model không khả dụng, giữ timing trước đó.'
   if(aligned.onset_model?.status==='applied')$('autoStats').textContent+=' · Đã tinh chỉnh điểm bắt đầu âm.'
   else if(aligned.onset_model)$('autoStats').textContent+=' · Giữ kết quả Duration Model do lỗi onset.'
+  if(aligned.vad?.status==='applied')$('autoStats').textContent+=' · VAD: '+aligned.vad.uncovered_regions+' vùng vocal chưa có lời.'
+  if(aligned.recovery?.status==='applied')$('autoStats').textContent+=' · Phục hồi '+aligned.recovery.recovered_lines+' câu; cần nghe lại.'
+  else if(aligned.recovery?.status==='off')$('autoStats').textContent+=' · Phục hồi tự động tắt.'
+  else if(aligned.recovery)$('autoStats').textContent+=' · Phục hồi không khả dụng; giữ lời trước đó.'
+  if(aligned.confidence_model?.status==='applied')$('autoStats').textContent+=' · Có điểm tin cậy đã hiệu chỉnh; CHECK giữ nguyên.'
   for(const part of aligned.transcript){
    const row=document.createElement('p');row.className='sub'
    row.textContent=(part.rows.length?part.rows.map(i=>i+1).join(', '):'Bỏ qua')+' · '+part.japanese
@@ -260,9 +269,11 @@ $('run').onclick=()=>work($('mode').value==='auto-ja'?'Đang nhận diện tiế
  if($('mode').value==='auto-ja'){
   form.append('track',$('track').value)
   form.append('device',$('jaDevice').value);form.append('size',$('jaSize').value);form.append('vocals',$('jaVocals').value);form.append('refine',$('jaRefine').value)
+  if($('jaRecover').value!=='auto')form.append('recover',$('jaRecover').value)
+  form.append('calibrate',$('jaCalibrate').value)
   form.append('timing_only','true')
   aligned=await post('/v2/auto',form)
-  data={format:'aegisub-words-1',duration:aligned.duration,words:aligned.lines.flatMap(l=>l.words),source:'auto-romaji-v2',language:'ja',transcript:aligned.transcript,skipped:aligned.skipped,duration_model:aligned.duration_model,onset_model:aligned.onset_model}
+  data={format:'aegisub-words-1',duration:aligned.duration,words:aligned.lines.flatMap(l=>l.words),source:'auto-romaji-v2',language:'ja',transcript:aligned.transcript,skipped:aligned.skipped,duration_model:aligned.duration_model,onset_model:aligned.onset_model,vad:aligned.vad,recovery:aligned.recovery,confidence_model:aligned.confidence_model,line_confidence:aligned.lines.filter(l=>Number.isFinite(l.confidence)).map(l=>({start:l.start,end:l.end,confidence:l.confidence,review_reasons:l.review_reasons,recovered:!!l.recovered}))}
   return refresh()
  }
  if($('mode').value==='romaji'){

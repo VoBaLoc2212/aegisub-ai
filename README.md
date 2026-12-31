@@ -2,7 +2,7 @@
 
 Create an editable subtitle track from an audio or video file, with optional karaoke highlighting. Aegisub AI estimates word timings, groups words into lyric lines, and exports an Advanced SubStation Alpha (ASS) file. You can also train a timing profile from songs you have already timed by hand.
 
-[Onset detection](docs/ONSET.md) · [Duration model](docs/DURATION.md) · [Automatic Japanese karaoke](docs/AUTO_ROMAJI.md) · [Lyrics fine-tuning](docs/LYRICS_FINE_TUNING.md) · [Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md) · [Backend API](docs/BACKEND.md) · [End-to-end workflow](docs/WORKFLOW.md) · [Current project status](docs/PROJECT_STATUS.md)
+[VAD, recovery and confidence](docs/QUALITY.md) · [Onset detection](docs/ONSET.md) · [Duration model](docs/DURATION.md) · [Automatic Japanese karaoke](docs/AUTO_ROMAJI.md) · [Lyrics fine-tuning](docs/LYRICS_FINE_TUNING.md) · [Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md) · [Backend API](docs/BACKEND.md) · [End-to-end workflow](docs/WORKFLOW.md) · [Current project status](docs/PROJECT_STATUS.md)
 
 | What you have | Where to start | What you get |
 |---|---|---|

@@ -73,7 +73,12 @@ flowchart TD
     ALIGN --> REFINE{"Optional CTC refinement for Auto Romaji?"}
     REFINE -->|On and supported| CTC["Conservative proposals and realignment"]
     REFINE -->|Off| DATA["Timed lines, units and CHECK"]
-    CTC --> DATA
+    CTC --> FINISH["Duration + onset boundary fusion"]
+    FEATURES --> VAD["Singing VAD"]
+    FINISH --> RECOVER["Bounded local missing-lyrics recovery"]
+    VAD --> RECOVER
+    RECOVER --> CONF["Advisory line confidence"]
+    CONF --> DATA
     ASR --> GROUP["Line grouping / optional timing profile"]
     GROUP --> DATA
     DATA --> EXPORT{"Output selection"}
@@ -110,6 +115,11 @@ review rules retain independent warnings and recompute timing flags.
 The result records the duration model hash and weight.
 
 The optional [onset detector](ONSET.md) reuses the Small hidden states and Base log-Mel features to refine boundary scores within that final duration pass. It preserves the text already chosen by CTC.
+After final timing, [VAD, recovery and confidence](QUALITY.md) estimate
+uncovered sung regions, retry only those local audio clips and append
+review-marked phrases without altering retained lines. A hash-bound
+calibration model attaches advisory line-event probabilities. No CHECK
+is automatically removed and output rendering remains separate.
 
 ### Multilingual recognition
 

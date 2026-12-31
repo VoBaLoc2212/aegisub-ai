@@ -79,6 +79,10 @@ Choose the automatic Japanese-to-Romaji mode for Japanese singing.
 Whisper transcribes the recording, Sudachi converts readings, the V2
 timing model aligns the units and the optional local CTC checkpoint
 can refine uncertain phrases with Whisper Small on the original mix.
+Compatible duration/onset models refine timing; [VAD and recovery](QUALITY.md)
+retry uncovered vocal regions without altering existing lines. The calibrated
+confidence score assists review but never removes CHECK. Recovered lines
+must be listened to.
 
 Choose generic multilingual recognition for other supported languages
 when no lyrics are supplied. It uses generic word timestamps and a

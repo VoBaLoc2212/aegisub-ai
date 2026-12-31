@@ -129,6 +129,8 @@ Submit multipart form data to `POST /api/v1/subtitles/jobs`. Ordinary subtitles 
 | size | Whisper base, small, medium or large-v3; tiny only in multilingual mode |
 | vocals | Use optional vocal separation for recognition |
 | refine | Enable CTC refinement where supported |
+| recover | Optional boolean; omitted uses the compatible validated recovery profile |
+| calibrate | Optional boolean; true requests compatible advisory line confidence |
 | language | Recognition language for multilingual mode |
 | karaoke | Optional boolean; false by default on the new subtitle route |
 | tag | k or kf when karaoke is enabled; off forces ordinary ASS |
@@ -139,7 +141,11 @@ as are phrase boundaries and optional time anchors. Japanese lines can be
 converted locally to Romaji using the existing dictionary. Without lyrics,
 `auto` uses Japanese recognition followed by timing. Choose the multilingual
 mode for other languages without supplied lyrics. CTC refinement is only
-active with Whisper Small on the original mix.
+active with Whisper Small on the original mix. The compatible [quality
+models](QUALITY.md) detect uncovered vocal regions and retry local audio,
+then attach advisory line confidence; recovered lyrics always remain CHECK.
+Result/words JSON include quality metadata and confidence; the job summary
+and checkpoint provenance include VAD, recovery and confidence identities.
 
 Example using PowerShell and the generated key:
 

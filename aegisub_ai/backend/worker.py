@@ -136,11 +136,15 @@ def generate_subtitles(job_dir, params, store):
                 media, track=params["track"], tag="off", checkpoint=timing,
                 size=params["size"], device=params["device"], vocals=params["vocals"],
                 refine=refine, lyrics_checkpoint=lyric_model,
+                recover=params.get("recover"), calibrate=params.get("calibrate",True),
             )
             if result.get("onset_model", {}).get("status") == "applied":
                 checkpoints["onset"] = {"id": "onset-default", **result["onset_model"]}
             if result.get("duration_model", {}).get("status") == "applied":
                 checkpoints["duration"] = {"id": "duration-default", **result["duration_model"]}
+            for key in ("vad","recovery","confidence_model"):
+                if result.get(key,{}).get("status")=="applied" and result[key].get("sha256"):
+                    checkpoints[key]={"id":key+"-default","sha256":result[key]["sha256"]}
             if result.get("refinement", {}).get("status") != "applied":
                 checkpoints.pop("lyrics", None)
         data = {
@@ -150,7 +154,11 @@ def generate_subtitles(job_dir, params, store):
             "source": mode,
             "language": "ja",
         }
-        for key in ("transcript", "skipped", "refinement", "duration_model", "onset_model"):
+        if result.get("confidence_model",{}).get("status")=="applied":
+            data["line_confidence"]=[{"start":l["start"],"end":l["end"],"confidence":l["confidence"],
+                                      "review_reasons":l.get("review_reasons",[]),"recovered":bool(l.get("recovered"))}
+                                     for l in result["lines"]]
+        for key in ("transcript", "skipped", "refinement", "duration_model", "onset_model", "vad", "recovery", "confidence_model"):
             if key in result:
                 data[key] = result[key]
     status(job_dir, "exporting", 90)
@@ -174,6 +182,8 @@ def generate_subtitles(job_dir, params, store):
         "units": len(data["words"]), "duration_cs": result["duration"],
         "check_lines": sum(bool(line["review"]) for line in result["lines"]),
         "refinement": result.get("refinement"),
+        "vad": result.get("vad"), "recovery": result.get("recovery"),
+        "confidence_model": result.get("confidence_model"),
         "checkpoints": checkpoints,
         "export": export_info,
         "artifacts": outputs,

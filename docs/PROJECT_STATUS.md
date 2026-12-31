@@ -34,6 +34,7 @@ the installed model and expose completed candidates in a model registry.
 | Stabilization after source review | Complete | Six P1/P2 findings patched; see [stabilization report](STABILIZATION.md) |
 | [Duration model](DURATION.md) | Complete | Post-CTC alignment reduced CHECK from 92 to 64 on the same 145 test lines |
 | [Onset detection](ONSET.md) | Complete | 90/12/12 benchmark and compatible post-CTC detector |
+| [VAD, missing lyrics recovery, confidence](QUALITY.md) | Complete | 90-song VAD; test CER 25.35% → 24.87%, 21 more joint ±100 ms units; advisory calibration |
 | Documentation | Complete | English architecture, workflow, API, training and status guides |
 
 Here “complete” means the feature has been implemented and tested locally,
@@ -174,6 +175,7 @@ identical line timings and no repeated V2 inference for output switching.
 | Optional subtitle/karaoke backend smoke | `outputs/subtitle-export-smoke/20261231-160709/report.json` |
 | Desktop UI integration smoke | `outputs/subtitle-ui-smoke/1798708140748/report.json` |
 | Stabilization cached evaluation | `outputs/stabilization-20261231/cached-evaluation.json` |
+| Quality model evaluation and live smoke | `outputs/recovery-v1/` |
 
 The smoke reports and their private artifacts remain local. They are not
 part of the public source tree.
@@ -189,8 +191,9 @@ part of the public source tree.
 - Train/resume: `POST /api/v1/training/jobs`.
 - User documentation and all project reports in `docs/` are written in English.
 - The optional-karaoke milestone was published at commit `946cefd` and
-  passed Windows and Ubuntu CI. For stabilization results and current
-  limitations, see [STABILIZATION.md](STABILIZATION.md).
+  passed Windows and Ubuntu CI. Later local milestones include
+  [stabilization](STABILIZATION.md), [onset](ONSET.md) and
+  [quality stages](QUALITY.md); remote synchronization is separate.
 
 ## 8. Remaining risks and development priorities
 
@@ -201,8 +204,9 @@ review markers:
    song styles, live recordings, backing tracks and mixed-language lyrics.
    Measure both timing error and recognition error, with/without supplied
    lyrics.
-2. Use the new independent CHECK reasons to prioritize recognition and
-   timing corrections; calibrate the heuristics on validation data.
+2. Use independent CHECK reasons and calibrated confidence to prioritize
+   corrections. Verify new recovered lines; do not equate skipped ASR
+   segments with missing lyrics or remove flags solely on confidence.
 3. Improve automatic recognition using verified labels and compare each
    candidate with the existing model before selecting it.
 4. If desired, build a dedicated job-management frontend around the

@@ -97,6 +97,8 @@ def automatic_romaji(
     device: Literal["cpu", "cuda"] = Form("cpu"),
     vocals: bool = Form(False),
     refine: bool = Form(True),
+    recover: bool | None = Form(None),
+    calibrate: bool = Form(True),
     timing_only: bool = Form(False),
 ):
     from aegisub_ai.v2.automatic import run_auto
@@ -106,6 +108,10 @@ def automatic_romaji(
         with path.open("wb") as f:
             shutil.copyfileobj(media.file, f)
         options = {"track": track, "size": size, "device": device, "vocals": vocals, "refine": refine}
+        if recover is not None:
+            options["recover"] = recover
+        if not calibrate:
+            options["calibrate"] = False
         if timing_only:
             options["tag"] = "off"
         return karaoke_versions(run_auto(path, **options), timing_only)

@@ -169,6 +169,7 @@ def automatic_project(scores, segments, duration, tag="k"):
 def run_auto(
     path, track=0, tag="k", checkpoint=MODEL, size="small", device="cpu", vocals=False,
     refine=True, lyrics_checkpoint=None, use_duration=True, use_onset=True,
+    recover=None, calibrate=True,
 ):
     try:
         import torch
@@ -201,6 +202,7 @@ def run_auto(
     segments = list(segments)
     result = automatic_project(scores, segments, (len(original) + 159) // 160, tag)
     weights = Path(lyrics_checkpoint) if lyrics_checkpoint is not None else Path("models/romaji-asr.pt")
+    hidden = None
     if refine and size == "small" and not vocals and weights.is_file():
         try:
             from ..lyrics.refine import refine_audio
@@ -209,12 +211,15 @@ def run_auto(
                                            return_hidden=True)
             if use_duration:
                 from .duration import apply_installed
-                return apply_installed(refined, scores, tag, checkpoint, weights,
-                                       base=base, hidden=hidden, use_onset=use_onset)
-            return refined
+                result = apply_installed(refined, scores, tag, checkpoint, weights,
+                                         base=base, hidden=hidden, use_onset=use_onset)
+            else:
+                result = refined
         except (ImportError, OSError, RuntimeError, ValueError) as exc:
             # An optional local checkpoint must not block the original workflow.
             result["refinement"] = {"status": "fallback", "reason": type(exc).__name__}
     else:
         result["refinement"] = {"status": "off"}
-    return result
+    from .quality import apply_quality
+    return apply_quality(result,base,scores,hidden,original,whisper,checkpoint,weights,tag,
+                         recover=recover,calibrate=calibrate)

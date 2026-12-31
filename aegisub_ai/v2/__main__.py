@@ -41,6 +41,10 @@ def main():
                 p.add_argument("--device", choices=["cuda", "cpu"], default="cpu")
                 p.add_argument("--vocals", action="store_true")
                 p.add_argument("--no-onset", action="store_true")
+                group=p.add_mutually_exclusive_group()
+                group.add_argument("--recover", dest="recover", action="store_true", default=None)
+                group.add_argument("--no-recovery", dest="recover", action="store_false")
+                p.add_argument("--no-confidence", action="store_true")
                 p.add_argument("--no-duration", action="store_true")
                 p.add_argument("--no-lyrics-refinement", action="store_true")
             p.add_argument("--track", type=int, default=0)
@@ -80,7 +84,7 @@ def main():
                 vocals=args.vocals,
                 refine=not args.no_lyrics_refinement,
                 use_duration=not args.no_duration,
-                use_onset=not args.no_onset,
+                use_onset=not args.no_onset, recover=args.recover, calibrate=not args.no_confidence,
             )
             print("Segments skipped:", result["skipped"])
             print("Lyrics refinement:", result.get("refinement"))

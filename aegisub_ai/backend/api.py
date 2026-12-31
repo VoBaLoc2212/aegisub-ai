@@ -309,6 +309,8 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         device: Literal["cpu", "cuda"] = Form("cpu"),
         vocals: bool = Form(False),
         refine: bool = Form(True),
+        recover: bool | None = Form(None),
+        calibrate: bool = Form(True),
         karaoke: bool | None = Form(None),
         tag: Literal["k", "kf", "off"] = Form("k"),
         timing_model: str = Form("timing-default", max_length=64),
@@ -346,7 +348,8 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         params = {
             "media_file": "media" + suffix, "mode": mode, "lyrics_format": lyrics_format,
             "language": language, "track": track, "size": size, "device": device,
-            "vocals": vocals, "refine": refine, "karaoke": karaoke_enabled,
+            "vocals": vocals, "refine": refine, "recover": recover, "calibrate": calibrate,
+            "karaoke": karaoke_enabled,
             "tag": tag if karaoke_enabled else "off",
             "timing_model": timing_model, "lyrics_model": lyrics_model,
         }
