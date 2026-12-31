@@ -1,5 +1,6 @@
 """Candidate-only staged training of Singing V4 (character CTC + timing heads)."""
 import argparse
+from collections import Counter
 from dataclasses import dataclass
 import hashlib
 import json
@@ -155,8 +156,119 @@ def cer_distance(a,b):
     return score
 
 
+# Fixed before any validation or held-out comparison. Oversampling adds at
+# most 30% clips per epoch; original clips always remain in the training set.
+HARD_FRACTION=.30
+HARD_GROUP_CAP=.65
+
+
+@torch.inference_mode()
+def score_training_clips(net, clips, device, batch_size=24):
+    """Greedy character CER of unaugmented TRAIN clips; weights are frozen.
+
+    Caller supplies exclusively the verified training partition. No reference
+    text or predictions are persisted, only per-clip numeric scores.
+    """
+    net.eval()
+    scores=[None]*len(clips)
+    order=sorted((i for i,q in enumerate(clips) if q.ids), key=lambda i:clips[i].b-clips[i].a)
+    for start in range(0,len(order),batch_size):
+        ids=order[start:start+batch_size]
+        windows=[crop(clips[i]) for i in ids]
+        xs=[t[0] for t in windows]
+        x=nn.utils.rnn.pad_sequence(xs,batch_first=True).to(device,dtype=torch.float32)
+        with torch.autocast(device_type=device,dtype=torch.bfloat16,enabled=device=="cuda"):
+            pred=net(x)["char_logits"].float().cpu()
+        for k,(i,(xx,_,target)) in enumerate(zip(ids,windows,strict=True)):
+            if len(xx)<minimum_frames(target):
+                continue
+            reference="".join(CHARS[c] for c in target)
+            scores[i]=cer_distance(reference,greedy_text(pred[k,:len(xx)]))/len(reference)
+    return scores
+
+
+def _grams(ids):
+    return [(c,) for c in ids]+list(zip(ids,ids[1:]))
+
+
+def hard_mining_plan(clips, scores, groups):
+    """Freeze train-only character hardness, rarity and group balance.
+
+    Extra clips must have fully trusted timing weight. Lower-weight rows and
+    transcript-only samples participate exactly once as before; the curriculum
+    never amplifies their uncertain timestamp evidence.
+    """
+    if len(clips)!=len(scores):
+        raise ValueError("Clip/score mismatch")
+    if any(r is not None and (not math.isfinite(r) or r<0) for r in scores):
+        raise ValueError("Invalid parent character error")
+    group_ids=[str(groups[q.row]) for q in clips]
+    group_sizes=Counter(group_ids)
+    grams=Counter(g for q in clips for g in _grams(q.ids))
+    median_group=float(np.median(list(group_sizes.values()))) if group_sizes else 1.
+    rare=[]
+    for q in clips:
+        gs=_grams(q.ids)
+        rare.append(float(np.mean([1/math.sqrt(grams[g]) for g in gs])) if gs else 0.)
+    scale=max(rare,default=0.) or 1.
+    weights=[]
+    for i,(q,r) in enumerate(zip(clips,scores,strict=True)):
+        trusted=(q.y is not None and q.b>q.a and
+                 float(q.y[q.a:q.b,5].max())>=.999)
+        if r is None or not trusted or not q.ids:
+            weights.append(0.)
+            continue
+        # Character errors dominate, with a bounded train-only rarity bonus
+        # for uncommon chars/bigrams and smaller song groups. Clip CER is
+        # capped so severe outliers cannot monopolize the extra batches.
+        rarity=rare[i]/scale
+        group_bonus=min(1.,math.sqrt(median_group/group_sizes[group_ids[i]]))
+        weights.append(.25+2.*min(1.5,r)+.6*rarity+.25*group_bonus)
+    eligible=sum(w>0 for w in weights)
+    target=int(len(clips)*HARD_FRACTION)
+    if target and not eligible:
+        raise ValueError("No trusted training clips eligible for hard mining")
+    valid_scores=[float(r) for r in scores if r is not None]
+    return dict(scores=scores,weights=weights,groups=group_ids,
+                eligible=eligible,scored=len(valid_scores),base_clips=len(clips),
+                target_extra=target,mean_train_cer=float(np.mean(valid_scores)) if valid_scores else 0.,
+                mean_eligible_cer=float(np.mean([scores[i] for i,w in enumerate(weights) if w>0])) if eligible else 0.)
+
+
+def hard_mining_indices(plan, seed, epoch):
+    """Deterministic weighted sampling without replacement, per-group cap."""
+    w=np.asarray(plan["weights"],dtype=float)
+    ids=np.flatnonzero(w>0)
+    group_ids=plan["groups"]
+    counts=Counter(group_ids[i] for i in ids)
+    cap={g:max(1,math.ceil(HARD_GROUP_CAP*n)) for g,n in counts.items()}
+    rng=np.random.default_rng(np.random.SeedSequence([seed,41900,epoch]))
+    # Exponential race is a deterministic weighted random permutation. Each
+    # extra index occurs only once, with per-group limits and global cap.
+    keys=-np.log(np.maximum(rng.random(len(ids)),1.e-12))/w[ids]
+    extras=[]
+    used=Counter()
+    for pos in np.argsort(keys,kind="stable"):
+        if len(extras)>=plan["target_extra"]:
+            break
+        i=int(ids[pos]); g=group_ids[i]
+        if used[g]>=cap[g]:
+            continue
+        extras.append(i); used[g]+=1
+    return extras
+
+
+def hard_mining_epoch(plan, extras, epoch):
+    return dict(epoch=epoch,base_clips=plan["base_clips"],extra_clips=len(extras),
+                fraction=len(extras)/max(1,plan["base_clips"]),
+                max_multiplicity=2 if extras else 1,
+                mean_extra_cer=float(np.mean([plan["scores"][i] for i in extras])) if extras else 0.,
+                selection_sha256=hashlib.sha256(json.dumps(extras,separators=(",",":")).encode("ascii")).hexdigest(),
+                groups_added=len({plan["groups"][i] for i in extras}))
+
+
 def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
-          batch_size=24,resume=None):
+          batch_size=24,resume=None,hard_mining=False):
     out=inside(PROJECT,output)
     if not out.is_relative_to(PROJECT/"outputs") or out.exists():
         raise ValueError("Select an unused experiment directory under outputs/")
@@ -164,6 +276,8 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
         raise ValueError("Requested device unavailable")
     if min(epochs_a,epochs_b,epochs_c)<1 or not 1<=batch_size<=64:
         raise ValueError("Positive epochs and valid batch size required")
+    if hard_mining and not resume:
+        raise ValueError("--hard-mining requires a compatible frozen V4 --resume checkpoint")
     torch.manual_seed(seed)
     torch.set_num_threads(4)
     if device=="cuda":
@@ -193,7 +307,33 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
         stages=[("C",epochs_c,.00012)]
     else:
         net=SingingV4().initialize(parent_path).to(device)
+    curriculum=None
+    curriculum_log=[]
+    if hard_mining:
+        # Resume metadata was verified against the precise corpus and feature
+        # caches before the parent is evaluated. Only TRAIN clips are scored.
+        base_train=[p for p in parts["train"] if p.ids or p.y is not None]
+        groups={str(r["id"]):str(r["group"]) for r in rows if r["split"]=="train"}
+        # Extra transcript-only pair is identified by its original row ID.
+        for p in base_train:
+            if p.row not in groups:
+                if p.y is not None:
+                    raise ValueError("Unknown timed training row")
+                groups[p.row]=extra["group"]
+        scores=score_training_clips(net,base_train,device,batch_size)
+        curriculum=hard_mining_plan(base_train,scores,groups)
+        digest=hashlib.sha256(json.dumps(curriculum,separators=(",",":"),sort_keys=True).encode("utf8")).hexdigest()
+        metadata["hard_mining"]=dict(policy="frozen-train-character-cer-rare-ngrams-v1",
+            scoring_checkpoint=metadata["resume_sha256"],plan_sha256=digest,
+            cap_fraction=HARD_FRACTION,group_extra_cap=HARD_GROUP_CAP,
+            max_extra_per_clip=1,uncertain_timing_oversampled=False,
+            train_clips=curriculum["base_clips"],scored_clips=curriculum["scored"],
+            eligible_clips=curriculum["eligible"],mean_train_cer=curriculum["mean_train_cer"],
+            mean_eligible_cer=curriculum["mean_eligible_cer"])
+        print("HARD_MINING",metadata["hard_mining"],flush=True)
     out.mkdir(parents=True,exist_ok=False)
+    if curriculum is not None:
+        save_json(curriculum,out/"hard_mining_plan.json")
     summary=dict({k:v for k,v in metadata.items() if k not in ("used","groups")},
                  source_clips={k:len(v) for k,v in parts.items()},
                  transcript_only_clips=n_extra,ctc_omitted=omitted,
@@ -253,7 +393,19 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
                 for name in ("reduce","local","adapter","head_norm","char"):
                     getattr(net,name).eval()
             costs=[]
-            for batch in batches(tr,rng,batch_size):
+            epoch_train=tr
+            epoch_curriculum=None
+            if curriculum is not None:
+                # Hard mining is valid only for resumed Stage C, where tr is
+                # the same verified base_training list used in frozen scoring.
+                if stage!="C" or len(tr)!=curriculum["base_clips"]:
+                    raise ValueError("Unexpected curriculum training set")
+                extra_indices=hard_mining_indices(curriculum,seed,epoch)
+                epoch_train=list(tr)+[tr[j] for j in extra_indices]
+                epoch_curriculum=hard_mining_epoch(curriculum,extra_indices,epoch)
+                curriculum_log.append({**epoch_curriculum,"indices":extra_indices})
+                save_json(curriculum_log,out/"hard_mining_epochs.json",first=epoch==1)
+            for batch in batches(epoch_train,rng,batch_size):
                 opt.zero_grad(set_to_none=True)
                 loss=step(batch,stage,True)
                 loss.backward()
@@ -271,6 +423,8 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
             score=agg["cer"] if stage=="A" else agg["timing"] if stage=="B" else agg["cer"]+.10*agg["timing"]
             item=dict(stage=stage,epoch=epoch,train=float(np.mean(costs)),
                       validation=agg,score=score,elapsed=round(time.monotonic()-start,2))
+            if epoch_curriculum is not None:
+                item["hard_mining"]=epoch_curriculum
             history.append(item);print(item,flush=True)
             if score<best:
                 payload={**metadata,"stage":stage,"epoch":epoch,"validation":agg,"score":score,
@@ -305,6 +459,7 @@ if __name__=="__main__":
     p.add_argument("--device",choices=("cuda","cpu"),default="cuda")
     p.add_argument("--batch-size",type=int,default=24)
     p.add_argument("--resume",type=Path)
+    p.add_argument("--hard-mining",action="store_true",help="Score train-only using frozen resume parent; add bounded hard examples")
     a=p.parse_args()
     with ComputeLock():
-        train(a.output,a.epochs_a,a.epochs_b,a.epochs_c,a.seed,a.device,a.batch_size,a.resume)
+        train(a.output,a.epochs_a,a.epochs_b,a.epochs_c,a.seed,a.device,a.batch_size,a.resume,a.hard_mining)
