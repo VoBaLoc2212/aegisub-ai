@@ -50,6 +50,7 @@ details{margin:16px 0}summary{cursor:pointer;font-weight:600}.wide{width:100%}.l
 <label>Nhận diện trên<select id="jaDevice"><option value="cpu">CPU</option><option value="cuda">NVIDIA CUDA</option></select></label>
 </div>
 <label>Nguồn nhận diện<select id="jaVocals"><option value="false">Bản phối gốc</option><option value="true">Tách giọng hát (UVR)</option></select></label>
+<label>Model Romaji đã fine-tune<select id="jaRefine"><option value="true">Bật (Whisper Small, bản phối gốc)</option><option value="false">Tắt (Whisper gốc)</option></select></label>
 <p class="sub">Nếu lời bị nhạc lấn át, thử tách giọng. Hãy nghe lại các câu có tên riêng hoặc lời tiếng Anh.</p>
 </div>
 <div id="romaji" hidden>
@@ -204,6 +205,8 @@ async function refresh(){
  if(aligned?.transcript){
   $('autoResult').hidden=false
   $('autoStats').textContent=data.words.length+' đơn vị karaoke · '+aligned.skipped+' đoạn nhận diện bị bỏ qua. Kiểm tra cả những câu không có nhãn CHECK.'
+  if(aligned.refinement?.status==='applied')$('autoStats').textContent+=' · Fine-tune: '+aligned.refinement.corrected_lines+' câu được căn lại.'
+  else if(aligned.refinement?.status==='fallback')$('autoStats').textContent+=' · Fine-tune không khả dụng; dùng Whisper gốc.'
   for(const part of aligned.transcript){
    const row=document.createElement('p');row.className='sub'
    row.textContent=(part.rows.length?part.rows.map(i=>i+1).join(', '):'Bỏ qua')+' · '+part.japanese
@@ -235,7 +238,7 @@ $('run').onclick=()=>work($('mode').value==='auto-ja'?'Đang nhận diện tiế
  clearOutput();data=null;aligned=null
  if($('mode').value==='auto-ja'){
   form.append('track',$('track').value)
-  form.append('device',$('jaDevice').value);form.append('size',$('jaSize').value);form.append('vocals',$('jaVocals').value)
+  form.append('device',$('jaDevice').value);form.append('size',$('jaSize').value);form.append('vocals',$('jaVocals').value);form.append('refine',$('jaRefine').value)
   aligned=await post('/v2/auto',form)
   data={format:'aegisub-words-1',duration:aligned.duration,words:aligned.lines.flatMap(l=>l.words),source:'auto-romaji-v2',language:'ja',transcript:aligned.transcript,skipped:aligned.skipped}
   return refresh()

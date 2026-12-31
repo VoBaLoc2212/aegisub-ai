@@ -92,6 +92,7 @@ def automatic_romaji(
     size: Literal["base", "small", "medium", "large-v3"] = Form("small"),
     device: Literal["cpu", "cuda"] = Form("cpu"),
     vocals: bool = Form(False),
+    refine: bool = Form(True),
 ):
     from aegisub_ai.v2.automatic import run_auto
 
@@ -100,7 +101,7 @@ def automatic_romaji(
         with path.open("wb") as f:
             shutil.copyfileobj(media.file, f)
         return karaoke_versions(
-            run_auto(path, track=track, size=size, device=device, vocals=vocals)
+            run_auto(path, track=track, size=size, device=device, vocals=vocals, refine=refine)
         )
 
 

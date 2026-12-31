@@ -96,7 +96,7 @@ class AutoTests(unittest.TestCase):
             self.assertFalse(backend.call_args.args[0].exists())
             self.assertEqual(
                 backend.call_args.kwargs,
-                {"track": 2, "size": "base", "device": "cpu", "vocals": True},
+                {"track": 2, "size": "base", "device": "cpu", "vocals": True, "refine": True},
             )
             self.assertEqual(set(res.json()["versions"]), {"k", "kf", "off"})
 

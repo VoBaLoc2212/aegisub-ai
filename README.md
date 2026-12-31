@@ -2,7 +2,7 @@
 
 Create an editable karaoke subtitle track from an audio or video file. Aegisub AI estimates word timings, groups words into lyric lines, and exports an Advanced SubStation Alpha (ASS) file. You can also train a timing profile from songs you have already timed by hand.
 
-[Automatic Japanese karaoke](docs/AUTO_ROMAJI.md) · [Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md)
+[Automatic Japanese karaoke](docs/AUTO_ROMAJI.md) · [Lyrics fine-tuning](docs/LYRICS_FINE_TUNING.md) · [Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md)
 
 | What you have | Where to start | What you get |
 |---|---|---|
@@ -44,7 +44,7 @@ All Python commands below assume that you are using the project environment. On 
 
 ## Create Romaji karaoke from media alone
 
-With the [v2 dependencies and local timing model](docs/AUTO_ROMAJI.md) installed, open the mode selector and choose the option with the arrow pointing to Romaji. Select a Japanese song, keep the original mix and start the run. Whisper transcribes the recording, Sudachi supplies readings and the trained timing model places karaoke boundaries. The app can show the Japanese transcript alongside the generated Romaji. No lyrics file is needed.
+With the [v2 dependencies and local timing model](docs/AUTO_ROMAJI.md) installed, open the mode selector and choose the option with the arrow pointing to Romaji. Select a Japanese song, keep the original mix and start the run. Whisper transcribes the recording, Sudachi supplies readings and the trained timing model places karaoke boundaries. The app can show the Japanese transcript alongside the generated Romaji. No lyrics file is needed. With a verified local lyrics checkpoint, enable [personal Romaji refinement](docs/LYRICS_FINE_TUNING.md) for Whisper Small on the original mix.
 
 ## Align supplied Romaji lyrics with v2
 

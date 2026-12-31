@@ -38,6 +38,7 @@ def main():
                 )
                 p.add_argument("--device", choices=["cuda", "cpu"], default="cpu")
                 p.add_argument("--vocals", action="store_true")
+                p.add_argument("--no-lyrics-refinement", action="store_true")
             p.add_argument("--track", type=int, default=0)
             p.add_argument("--tag", choices=["k", "kf", "off"], default="k")
             p.add_argument("-o", "--output", type=Path, required=True)
@@ -72,8 +73,10 @@ def main():
                 size=args.size,
                 device=args.device,
                 vocals=args.vocals,
+                refine=not args.no_lyrics_refinement,
             )
             print("Segments skipped:", result["skipped"])
+            print("Lyrics refinement:", result.get("refinement"))
         else:
             result = run(
                 args.media,

@@ -51,7 +51,7 @@ class WorkflowTests(unittest.TestCase):
         )
 
     def test_read_removes_upload(self):
-        data = json.loads((ROOT / "examples/demo.words.json").read_text())
+        data = json.loads((ROOT / "examples/demo.words.json").read_text(encoding="utf-8"))
         with patch("app.recognize", return_value=data) as backend:
             response = self.client.post(
                 "/read",

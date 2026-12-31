@@ -1,6 +1,6 @@
 # Automatic Japanese karaoke
 
-[README](../README.md) · [Timing model](ROMAJI.md) · [Architecture](ARCHITECTURE.md)
+[README](../README.md) · [Timing model](ROMAJI.md) · [Architecture](ARCHITECTURE.md) · [Lyrics fine-tuning](LYRICS_FINE_TUNING.md)
 
 Start with an audio or video file containing Japanese vocals. The automatic mode recognizes the words, generates Romaji, finds karaoke boundaries and exports an editable Aegisub track. It requires no transcript, ASS input or lyrics lookup.
 

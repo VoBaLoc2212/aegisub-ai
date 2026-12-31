@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 
 import numpy as np
 
@@ -165,7 +166,8 @@ def automatic_project(scores, segments, duration, tag="k"):
 
 
 def run_auto(
-    path, track=0, tag="k", checkpoint=MODEL, size="small", device="cpu", vocals=False
+    path, track=0, tag="k", checkpoint=MODEL, size="small", device="cpu", vocals=False,
+    refine=True,
 ):
     try:
         import torch
@@ -194,4 +196,17 @@ def run_auto(
         condition_on_previous_text=False,
         vad_filter=False,
     )
-    return automatic_project(scores, segments, (len(original) + 159) // 160, tag)
+    segments = list(segments)
+    result = automatic_project(scores, segments, (len(original) + 159) // 160, tag)
+    weights = Path("models/romaji-asr.pt")
+    if refine and size == "small" and not vocals and weights.is_file():
+        try:
+            from ..lyrics.refine import refine_audio
+
+            return refine_audio(result, scores, segments, original, tag, device, weights)
+        except (ImportError, OSError, RuntimeError, ValueError) as exc:
+            # An optional local checkpoint must not block the original workflow.
+            result["refinement"] = {"status": "fallback", "reason": type(exc).__name__}
+    else:
+        result["refinement"] = {"status": "off"}
+    return result
