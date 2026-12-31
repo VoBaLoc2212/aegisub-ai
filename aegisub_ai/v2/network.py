@@ -148,9 +148,10 @@ def predict(model, x):
 
 
 def fit(rows, output, epochs, seed, device="cpu", progress=None, history_path=None, source=None, allow_legacy_source=False):
-    from ..checkpoints import check_source, label_digest, legacy_lineage, provenance, save_candidate, validate_candidate
+    from ..checkpoints import check_source, label_digest, legacy_lineage, provenance, save_candidate, validate_candidate, history_target, save_json
 
     output = validate_candidate(output)
+    history_path = history_target(output, history_path)
     snapshot = provenance(rows)
     parent = None
     if source:
@@ -247,9 +248,7 @@ def fit(rows, output, epochs, seed, device="cpu", progress=None, history_path=No
             progress("training", epoch, epochs)
     if not math.isfinite(best):
         raise ValueError("Training diverged")
-    (history_path or output.with_suffix(".history.json")).write_text(
-        json.dumps(history, indent=2), encoding="utf-8"
-    )
+    save_json(history, history_path)
     print(
         "Saved",
         output,

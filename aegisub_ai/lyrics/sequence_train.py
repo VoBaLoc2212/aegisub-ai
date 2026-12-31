@@ -1,5 +1,5 @@
 """Continue the epoch-4 acoustic checkpoint with sequence-level CTC supervision."""
-import argparse, json, math, random, time
+import argparse, math, random, time
 from pathlib import Path
 import numpy as np
 import torch
@@ -8,7 +8,7 @@ from torch.nn import functional as F
 from .encoder import ROOT,RUN,CACHE,REVISION,cache_path
 from .model import Recognizer,load,sequence
 from .train import supervision,objective
-from ..checkpoints import candidate_path, check_source, label_digest, legacy_lineage, provenance, save_candidate, validate_candidate
+from ..checkpoints import candidate_path, check_source, label_digest, legacy_lineage, provenance, save_candidate, validate_candidate, history_target, save_json
 from ..v2.features import inventory
 from ..v2.network import NV,NC,labels
 from ..v2.units import latin
@@ -47,6 +47,7 @@ def greedy(z,blank):
 
 def train(epochs=8, *, root=ROOT, source=None, dest=None, cache_dir=CACHE, device=None, seed=73, progress=None, history_path=None, allow_legacy_source=False):
     out=validate_candidate(dest or candidate_path("lyrics-ctc"))
+    history_path = history_target(out, history_path)
     if epochs < 1:
         raise ValueError("Epochs must be positive")
     torch.manual_seed(seed); random.seed(seed); torch.set_num_threads(4)
@@ -145,7 +146,7 @@ def train(epochs=8, *, root=ROOT, source=None, dest=None, cache_dir=CACHE, devic
                 "groups": [str(r["group"]) for r in rows],
                 "state": {k: v.detach().cpu() for k, v in net.state_dict().items()},
             }, out, first=first)
-        (history_path or out.with_suffix(".history.json")).write_text(json.dumps(hist,indent=2),encoding="utf-8")
+        save_json(hist, history_path, first=epoch == 1)
         if progress:
             progress("training", epoch, epochs)
     print("Saved",out,flush=True)

@@ -32,6 +32,7 @@ the installed model and expose completed candidates in a model registry.
 | Persistent training and generation backend | Complete | FastAPI, SQLite, isolated worker, dataset and model registry |
 | Independent subtitle/karaoke output | Complete | Plain ASS by default; optional k/kf and on-demand render |
 | Stabilization after source review | Complete | Six P1/P2 findings patched; see [stabilization report](STABILIZATION.md) |
+| [Duration model](DURATION.md) | Complete | Post-CTC alignment reduced CHECK from 92 to 64 on the same 145 test lines |
 | Documentation | Complete | English architecture, workflow, API, training and status guides |
 
 Here “complete” means the feature has been implemented and tested locally,
@@ -137,7 +138,7 @@ be interpreted as unrestricted automatic lyric recognition accuracy.
 
 ## 6. Verification evidence
 
-The most recent local software suite passed **46/46 tests**. These include
+The most recent local software suite passed **68/68 tests**. These include
 the existing timing and recognition tests plus backend authentication,
 upload validation, queue and recovery, cancellation, renderer selection
 and reuse of the saved timeline.

@@ -90,4 +90,44 @@ def check_source(meta, rows, current, *, allow_legacy=False):
     used = [r for r in rows if r["split"] in ("train", "validation")]
     if meta.get("used") != [r["sha256"] for r in used] or meta.get("groups") != [str(r["group"]) for r in used]:
         raise ValueError("Legacy checkpoint audio/group provenance differs")
-    print("Warning: legacy weight continuation; original label hashes are unavailable. Current labels are frozen in the new candidate.", flush=True)
+    print("Warning: legacy source; historical label hashes are unavailable.", flush=True)
+
+
+def evaluation_split(rows, split, *sources):
+    """Verify every consumed checkpoint before scoring either held-out split."""
+    selected = [r for r in rows if r["split"] == split]
+    if not selected or split not in ("validation", "test") or not sources:
+        raise ValueError("Expected a checkpoint and nonempty held-out split")
+    snapshot = provenance(rows)
+    for meta in sources:
+        check_source(meta, rows, snapshot, allow_legacy=True)
+        if split == "test" and any(
+            r["sha256"] in meta["used"] or str(r["group"]) in meta["groups"]
+            for r in selected
+        ):
+            raise ValueError("Holdout leakage")
+    return selected, snapshot
+
+
+def history_target(output, requested=None):
+    target = validate_candidate(requested or output.with_suffix(".history.json"))
+    if target == output:
+        raise ValueError("History and checkpoint must use distinct paths")
+    return target
+
+
+def save_json(data, path, *, first=True):
+    """Publish a complete new JSON file, or update this run's own history."""
+    import json
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, suffix=".part") as f:
+        temp = Path(f.name)
+    try:
+        temp.write_text(json.dumps(data, indent=2, allow_nan=False), encoding="utf-8")
+        if first:
+            os.link(temp, path)
+        else:
+            temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)

@@ -84,7 +84,7 @@ class Store:
                 "INSERT INTO jobs(id,kind,status,params,created_at) VALUES(?,?,?,?,?)",
                 (job_id, kind, "queued", json.dumps(params), now()),
             )
-        return self.get(job_id)
+            return self.unpack(con.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone())
 
     @staticmethod
     def unpack(row):

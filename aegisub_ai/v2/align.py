@@ -12,7 +12,24 @@ def prefix_max(x, index):
     return best, np.maximum.accumulate(np.where(x == best, index, 0))
 
 
-def align(scores, rows, minimum=4):
+def duration_max(enter, index, penalties):
+    """Exact semi-Markov update: explicit short spans and a prefix max for the tail."""
+    from .duration import MIN_FRAMES, PLATEAU
+
+    n = len(enter) - 1
+    best = np.full(n + 1, -np.inf)
+    ptr = np.zeros(n + 1, dtype=index.dtype)
+    if n >= PLATEAU:
+        best[PLATEAU:], ptr[PLATEAU:] = prefix_max(enter[:-PLATEAU], index[:-PLATEAU])
+    for d, penalty in enumerate(penalties, MIN_FRAMES):
+        candidate = enter[:-d] + penalty
+        better = candidate >= best[d:]
+        np.copyto(best[d:], candidate, where=better)
+        np.copyto(ptr[d:], index[:-d], where=better)
+    return best[MIN_FRAMES:], ptr[MIN_FRAMES:]
+
+
+def align(scores, rows, minimum=4, prior=None):
     """Maximize acoustic and transition scores using prefix maxima over possible starts."""
     n = len(scores)
     count = sum(map(len, rows))
@@ -45,7 +62,12 @@ def align(scores, rows, minimum=4):
             links[unit] = np.where(prev >= gap, index, source)
             enter = np.maximum(prev, gap) + begin - sums
             # A unit [s,t) contributes sums[t]-sums[s], s <= t-minimum.
-            val, ptr = prefix_max(enter[:-minimum], index[:-minimum])
+            if prior is None:
+                val, ptr = prefix_max(enter[:-minimum], index[:-minimum])
+            else:
+                if minimum != 4:
+                    raise ValueError("Duration model requires the four-frame minimum")
+                val, ptr = duration_max(enter, index, prior.penalties(text, j == len(row)-1))
             starts[unit, minimum:] = ptr
             prev[:minimum] = -np.inf
             prev[minimum:] = val + sums[minimum:] + finish[minimum:]
@@ -59,10 +81,10 @@ def align(scores, rows, minimum=4):
     return spans[::-1]
 
 
-def project(scores, rows, duration, tag="k", offset=0):
+def project(scores, rows, duration, tag="k", offset=0, prior=None):
     from .review import unit_reasons
 
-    spans = iter(align(scores, rows))
+    spans = iter(align(scores, rows, prior=prior))
     lines = []
     for i, row in enumerate(rows):
         words = []

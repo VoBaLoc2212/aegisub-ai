@@ -1,7 +1,6 @@
 """Fine-tune Whisper Small on aligned Romaji. Keep the Japanese decoder unchanged."""
 
 import argparse
-import json
 import math
 import time
 from collections import Counter
@@ -10,7 +9,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
-from ..checkpoints import candidate_path, label_digest, provenance, save_candidate, validate_candidate
+from ..checkpoints import candidate_path, label_digest, provenance, save_candidate, validate_candidate, history_target, save_json
 from ..v2.features import inventory
 from ..v2.network import NC, NV, labels, targets
 from ..v2.units import latin
@@ -65,6 +64,7 @@ def objective(z, y):
 
 def train(epochs=9, seed=73, *, root=ROOT, dest=None, cache_dir=CACHE, device=None, progress=None, history_path=None):
     dest = validate_candidate(dest or candidate_path("lyrics-acoustic"))
+    history_path = history_target(dest, history_path)
     if epochs < 1:
         raise ValueError("Epochs must be positive")
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -183,9 +183,7 @@ def train(epochs=9, seed=73, *, root=ROOT, dest=None, cache_dir=CACHE, device=No
                 },
                 dest, first=first,
             )
-        (history_path or dest.with_suffix(".history.json")).write_text(
-            json.dumps(history, indent=2), encoding="utf-8"
-        )
+        save_json(history, history_path, first=epoch == 1)
         if progress:
             progress("training", epoch, epochs)
     print("Saved", dest, flush=True)

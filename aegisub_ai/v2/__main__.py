@@ -15,7 +15,7 @@ def main():
     for name in ("cache", "train", "evaluate", "align", "auto"):
         p = sub.add_parser(name)
         if name not in ("align", "auto"):
-            p.add_argument("--root", type=Path, default=EXPANDED if name == "train" else PILOT)
+            p.add_argument("--root", type=Path, default=EXPANDED if name in ("train", "evaluate") else PILOT)
         if name != "cache":
             p.add_argument("--model", type=Path, default=None if name == "train" else MODEL)
         if name == "train":
@@ -40,6 +40,7 @@ def main():
                 )
                 p.add_argument("--device", choices=["cuda", "cpu"], default="cpu")
                 p.add_argument("--vocals", action="store_true")
+                p.add_argument("--no-duration", action="store_true")
                 p.add_argument("--no-lyrics-refinement", action="store_true")
             p.add_argument("--track", type=int, default=0)
             p.add_argument("--tag", choices=["k", "kf", "off"], default="k")
@@ -77,6 +78,7 @@ def main():
                 device=args.device,
                 vocals=args.vocals,
                 refine=not args.no_lyrics_refinement,
+                use_duration=not args.no_duration,
             )
             print("Segments skipped:", result["skipped"])
             print("Lyrics refinement:", result.get("refinement"))

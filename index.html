@@ -223,6 +223,8 @@ async function refresh(){
   $('autoStats').textContent=data.words.length+' đơn vị timing · '+aligned.skipped+' đoạn nhận diện bị bỏ qua. Kiểm tra cả những câu không có nhãn CHECK.'
   if(aligned.refinement?.status==='applied')$('autoStats').textContent+=' · Fine-tune: '+aligned.refinement.corrected_lines+' câu được căn lại.'
   else if(aligned.refinement?.status==='fallback')$('autoStats').textContent+=' · Fine-tune không khả dụng; dùng Whisper gốc.'
+  if(aligned.duration_model?.status==='applied')$('autoStats').textContent+=' · Đã căn lại thời lượng bằng Duration Model.'
+  else if(aligned.duration_model)$('autoStats').textContent+=' · Duration Model không khả dụng, giữ timing trước đó.'
   for(const part of aligned.transcript){
    const row=document.createElement('p');row.className='sub'
    row.textContent=(part.rows.length?part.rows.map(i=>i+1).join(', '):'Bỏ qua')+' · '+part.japanese
@@ -258,7 +260,7 @@ $('run').onclick=()=>work($('mode').value==='auto-ja'?'Đang nhận diện tiế
   form.append('device',$('jaDevice').value);form.append('size',$('jaSize').value);form.append('vocals',$('jaVocals').value);form.append('refine',$('jaRefine').value)
   form.append('timing_only','true')
   aligned=await post('/v2/auto',form)
-  data={format:'aegisub-words-1',duration:aligned.duration,words:aligned.lines.flatMap(l=>l.words),source:'auto-romaji-v2',language:'ja',transcript:aligned.transcript,skipped:aligned.skipped}
+  data={format:'aegisub-words-1',duration:aligned.duration,words:aligned.lines.flatMap(l=>l.words),source:'auto-romaji-v2',language:'ja',transcript:aligned.transcript,skipped:aligned.skipped,duration_model:aligned.duration_model}
   return refresh()
  }
  if($('mode').value==='romaji'){

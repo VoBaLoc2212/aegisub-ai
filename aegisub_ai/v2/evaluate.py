@@ -9,7 +9,8 @@ import numpy as np
 import torch
 
 from .align import project, within_lines
-from .features import MODEL, PILOT, prepare
+from ..checkpoints import evaluation_split, label_digest, legacy_lineage
+from .features import MODEL, EXPANDED, prepare
 from .network import labels, load_model, predict
 
 
@@ -65,22 +66,17 @@ def compare(scores, lines):
     return errors, hits, full, fixed
 
 
-def evaluate(root=PILOT, checkpoint=MODEL, split="validation", dest=Path("outputs/v2")):
+def evaluate(root=EXPANDED, checkpoint=MODEL, split="validation", dest=Path("outputs/v2")):
     torch.set_num_threads(4)
     model, meta = load_model(checkpoint)
-    selected = [r for r in prepare(root) if r["split"] == split]
-    if not selected or split not in ("validation", "test"):
-        raise ValueError("Expected nonempty validation or test split")
-    if split == "test" and any(
-        r["sha256"] in meta["used"] or str(r["group"]) in meta["groups"]
-        for r in selected
-    ):
-        raise ValueError("Holdout leakage")
+    selected, snapshot = evaluation_split(prepare(root), split, meta)
     out = dest / split
     out.mkdir(parents=True, exist_ok=True)
     report = {
         "checkpoint": hashlib.sha256(checkpoint.read_bytes()).hexdigest(),
         "epoch": meta["epoch"],
+        "manifest": snapshot["manifest_sha256"],
+        "legacy_labels": legacy_lineage(meta),
         "split": split,
         "songs": {},
     }
@@ -90,7 +86,7 @@ def evaluate(root=PILOT, checkpoint=MODEL, split="validation", dest=Path("output
     for r in selected:
         song = str(int(r["id"])).zfill(3)
         scores = predict(model, np.load(r["cache"]))
-        truth = labels(r)
+        truth = labels(r, label_digest(snapshot, r))
         err, hits, full, fixed = compare(scores, truth)
         for i, (ref, line) in enumerate(zip(truth, full["lines"], strict=True), 1):
             units = [u for u in ref["units"] if u["kind"] == "text"]

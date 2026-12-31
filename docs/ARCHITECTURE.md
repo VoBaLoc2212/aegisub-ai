@@ -104,6 +104,11 @@ the locally fine-tuned CTC checkpoint proposes conservative changes to
 uncertain lines and invokes the same aligner again. It does not suppress
 the original uncertainty checks.
 
+When a compatible [duration model](DURATION.md) is installed, the final
+CTC text is aligned once more within the original ASR regions. Shared
+review rules retain independent warnings and recompute timing flags.
+The result records the duration model hash and weight.
+
 ### Multilingual recognition
 
 The generic ASR path recognizes the sung language and returns word

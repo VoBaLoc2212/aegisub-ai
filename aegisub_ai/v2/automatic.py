@@ -150,6 +150,7 @@ def automatic_project(scores, segments, duration, tag="k"):
                     "start": 2 * p.start,
                     "end": min(duration, 2 * p.end),
                     "rows": ids,
+                    "region_frames": [left, stop],
                 }
             )
     if not lines:
@@ -167,7 +168,7 @@ def automatic_project(scores, segments, duration, tag="k"):
 
 def run_auto(
     path, track=0, tag="k", checkpoint=MODEL, size="small", device="cpu", vocals=False,
-    refine=True, lyrics_checkpoint=None,
+    refine=True, lyrics_checkpoint=None, use_duration=True,
 ):
     try:
         import torch
@@ -203,7 +204,11 @@ def run_auto(
         try:
             from ..lyrics.refine import refine_audio
 
-            return refine_audio(result, scores, segments, original, tag, device, weights)
+            refined = refine_audio(result, scores, segments, original, tag, device, weights)
+            if use_duration:
+                from .duration import apply_installed
+                return apply_installed(refined, scores, tag, checkpoint, weights)
+            return refined
         except (ImportError, OSError, RuntimeError, ValueError) as exc:
             # An optional local checkpoint must not block the original workflow.
             result["refinement"] = {"status": "fallback", "reason": type(exc).__name__}

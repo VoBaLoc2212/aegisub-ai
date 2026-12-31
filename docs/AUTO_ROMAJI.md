@@ -15,6 +15,10 @@ python app.py
 
 Place a trusted local v2 timing checkpoint at `models/romaji-v2.pt` or [train a model](ROMAJI.md) on paired recordings. Keep a backup before retraining. A fresh clone excludes personal weights, labels, recordings and output files. The Japanese dictionary is installed with the v2 requirements. The first run can download Whisper Base, the selected multilingual transcription model and, if enabled, the UVR separation model. Media and lyrics are processed locally.
 
+The optional [duration model](DURATION.md) runs automatically with a matching
+installed timing and CTC pair after successful refinement. The review panel
+indicates when this extra timing pass is active.
+
 ## Create and review a track
 
 1. Run `start.bat` on Windows or `python app.py` from the project root.

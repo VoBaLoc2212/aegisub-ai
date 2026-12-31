@@ -105,8 +105,12 @@ python -m aegisub_ai.lyrics.evaluate --split validation
 python -m aegisub_ai.lyrics.evaluate --split test
 ```
 
-The evaluator rejects test-song leakage by audio hash and song group. It
-writes aggregate results to `ctc-runtime-validation.json` and
-`ctc-runtime-test.json` under the baseline directory. The local experiment
+The evaluator verifies both checkpoints against the dataset and rebuilds
+review reasons from raw ASR and cached features. The older baseline file
+supplies only the recording duration. Each invocation writes a schema 2
+report with both model hashes into a unique directory under
+`outputs/candidates/`. Use `--output-dir` for an explicit destination.
+Existing reports are preserved. This comparison isolates CTC. See the
+[duration benchmark](DURATION.md) for the post-CTC evaluation. The local experiment
 also preserves `history.json`, `ctc-history.json`, `ctc-validation.json` and
 `ctc-test-report.json`.
