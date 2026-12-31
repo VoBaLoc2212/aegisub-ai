@@ -73,7 +73,14 @@ def align(scores, rows, minimum=4, prior=None, onset_scale=1.0, unit_evidence=No
             else:
                 if minimum != 4:
                     raise ValueError("Duration model requires the four-frame minimum")
-                val, ptr = duration_max(enter, index, prior.penalties(text, j == len(row)-1))
+                final = j == len(row)-1
+                penalties = prior.penalties(text, final)
+                if hasattr(prior, "tail"):
+                    from .duration_tail import duration_tail_max
+                    cap, slope = prior.tail(text, final)
+                    val, ptr = duration_tail_max(enter, index, penalties, cap, slope)
+                else:
+                    val, ptr = duration_max(enter, index, penalties)
             starts[unit, minimum:] = ptr
             prev[:minimum] = -np.inf
             prev[minimum:] = val + sums[minimum:] + finish[minimum:]

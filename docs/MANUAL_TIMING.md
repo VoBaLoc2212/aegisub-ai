@@ -140,3 +140,40 @@ Automatic WAV regression remained 66 lines / 25 CHECK with its existing
 VAD, recovery, phrase-end and confidence stages. The two user reproductions
 used CUDA. Private smoke report:
 `outputs/studio-build/browser-1798727976714/report.json`.
+
+## Research candidate: learned long-duration tail (not deployed)
+
+A difficult training recording showed that dropped lyric annotations can
+make the unrestricted decoder attach a syllable to an unrelated later
+phrase. A new train-only duration tail estimates an internal/final unit
+95th or 99th percentile and mean beyond-percentile duration, then applies
+a soft hinge penalty, not a hard duration cap. The exact interval/prefix
+maximum implementation is verified against brute-force enumeration.
+
+Six candidates plus the deployed fusion control were swept on the same
+90/12/12 validation split. The frozen winner (95th percentile, strength 6)
+was evaluated on test and the original deployed compatibility split.
+
+| Test metric | Deployed fusion | Long-tail candidate |
+|---|---:|---:|
+| 12-song onset ±100 ms | 6,439 / 6,800 | 6,512 / 6,800 |
+| 12-song offset ±100 ms | 5,990 | 6,107 |
+| 12-song CHECK | 127 | 111 |
+| 12-song onset error >1 s | 113 | 63 |
+| Original 3-song onset ±100 ms | 1,906 / 1,946 | 1,911 / 1,946 |
+| Original 3-song line-end P90 | 208 ms | 250 ms |
+| Original 3-song >1 s line-end errors | 2 | 3 |
+
+The candidate failed the predeclared compatibility gate on phrase ends
+despite better aggregate onsets; **it remains research only**. The
+default deployed configuration and nine checkpoint files are unchanged.
+Correct incomplete or inconsistent source annotations before considering
+another full training run; never use model-generated timing as ground
+truth. The fixed data split remains unchanged.
+
+Reproduction: `aegisub_ai.v2.duration_tail` learns the profile from the
+train partition, then `aegisub_ai.v2.duration_tail_eval --split validation`
+selects the candidate. Evaluate only the frozen winner with
+`--split test` and `--legacy --split validation/test`. This run's private
+reports are in `outputs/adamas-audit/`. Unit tests and the full suite
+passed (162 Python + 5 JavaScript); no model promotion.
