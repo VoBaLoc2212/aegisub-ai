@@ -45,6 +45,7 @@ def main():
                 group.add_argument("--recover", dest="recover", action="store_true", default=None)
                 group.add_argument("--no-recovery", dest="recover", action="store_false")
                 p.add_argument("--no-confidence", action="store_true")
+                p.add_argument("--no-phrase-end", action="store_true")
                 p.add_argument("--no-duration", action="store_true")
                 p.add_argument("--no-lyrics-refinement", action="store_true")
             p.add_argument("--track", type=int, default=0)
@@ -85,6 +86,7 @@ def main():
                 refine=not args.no_lyrics_refinement,
                 use_duration=not args.no_duration,
                 use_onset=not args.no_onset, recover=args.recover, calibrate=not args.no_confidence,
+                use_phrase_end=not args.no_phrase_end,
             )
             print("Segments skipped:", result["skipped"])
             print("Lyrics refinement:", result.get("refinement"))

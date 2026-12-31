@@ -99,6 +99,7 @@ def automatic_romaji(
     refine: bool = Form(True),
     recover: bool | None = Form(None),
     calibrate: bool = Form(True),
+    phrase_end: bool = Form(True),
     timing_only: bool = Form(False),
 ):
     from aegisub_ai.v2.automatic import run_auto
@@ -112,6 +113,8 @@ def automatic_romaji(
             options["recover"] = recover
         if not calibrate:
             options["calibrate"] = False
+        if not phrase_end:
+            options["use_phrase_end"] = False
         if timing_only:
             options["tag"] = "off"
         return karaoke_versions(run_auto(path, **options), timing_only)

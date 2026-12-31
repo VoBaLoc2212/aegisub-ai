@@ -169,7 +169,7 @@ def automatic_project(scores, segments, duration, tag="k"):
 def run_auto(
     path, track=0, tag="k", checkpoint=MODEL, size="small", device="cpu", vocals=False,
     refine=True, lyrics_checkpoint=None, use_duration=True, use_onset=True,
-    recover=None, calibrate=True,
+    recover=None, calibrate=True, use_phrase_end=True,
 ):
     try:
         import torch
@@ -222,4 +222,4 @@ def run_auto(
         result["refinement"] = {"status": "off"}
     from .quality import apply_quality
     return apply_quality(result,base,scores,hidden,original,whisper,checkpoint,weights,tag,
-                         recover=recover,calibrate=calibrate)
+                         recover=recover,calibrate=calibrate,use_phrase_end=use_phrase_end)

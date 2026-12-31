@@ -35,6 +35,7 @@ the installed model and expose completed candidates in a model registry.
 | [Duration model](DURATION.md) | Complete | Post-CTC alignment reduced CHECK from 92 to 64 on the same 145 test lines |
 | [Onset detection](ONSET.md) | Complete | 90/12/12 benchmark and compatible post-CTC detector |
 | [VAD, missing lyrics recovery, confidence](QUALITY.md) | Complete | 90-song VAD; test CER 25.35% → 24.87%, 21 more joint ±100 ms units; advisory calibration |
+| [Priority quality pass](PRIORITY.md) | Partial | Phrase-end P90 602 → 280 ms deployed; recognition and multipass did not pass promotion gates; fresh holdout paused by owner |
 | Documentation | Complete | English architecture, workflow, API, training and status guides |
 
 Here “complete” means the feature has been implemented and tested locally,
@@ -176,6 +177,7 @@ identical line timings and no repeated V2 inference for output switching.
 | Desktop UI integration smoke | `outputs/subtitle-ui-smoke/1798708140748/report.json` |
 | Stabilization cached evaluation | `outputs/stabilization-20261231/cached-evaluation.json` |
 | Quality model evaluation and live smoke | `outputs/recovery-v1/` |
+| Four-workstream priority quality evaluation | `outputs/priority-v1/` |
 
 The smoke reports and their private artifacts remain local. They are not
 part of the public source tree.

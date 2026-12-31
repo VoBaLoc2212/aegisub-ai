@@ -6,6 +6,7 @@ from pathlib import Path
 from ..checkpoints import sha256
 
 PROFILE=Path("models/romaji-recovery.json")
+PHRASE_CONF=Path("models/romaji-confidence-phrase-end.json")
 
 
 def bindings(result,timing,lyrics,vad_path):
@@ -31,12 +32,15 @@ def recovery_config(profile):
 
 
 def apply_quality(result,base,scores,hidden,audio,whisper,timing,lyrics,tag,
-                  recover=None,calibrate=True, *, vad_path=None, profile_path=PROFILE,
-                  confidence_path=None):
+                  recover=None,calibrate=True, use_phrase_end=True, *, vad_path=None, profile_path=PROFILE,
+                  confidence_path=None, phrase_path=None, phrase_confidence_path=PHRASE_CONF):
     from .vad import DEPLOYED as VAD, load_vad, probabilities, activity_regions, uncovered_regions
     from .confidence import DEPLOYED as CONF
+    from .phrase_end import DEPLOYED as PHRASE
     vad_path=Path(vad_path or VAD)
     confidence_path=Path(confidence_path or CONF)
+    phrase_path=Path(phrase_path or PHRASE)
+    combined=None
     if not vad_path.is_file():
         return ({**result,"recovery":{"status":"not_available"}} if recover is True else result)
     fail=(OSError,ValueError,RuntimeError,TypeError,KeyError,IndexError,AttributeError,
@@ -87,15 +91,41 @@ def apply_quality(result,base,scores,hidden,audio,whisper,timing,lyrics,tag,
                 updated["recovery"]={"status":"off","reason":"not_promoted"}
         except fail as exc:
             updated["recovery"]={"status":"fallback","reason":type(exc).__name__}
-    if calibrate and confidence_path.is_file():
+    # Phrase-end is a separate hash-bound acoustic-tail stage. Its validation
+    # used exactly the post-recovery timeline and the fused onset scores.
+    phrase_binding=None
+    if use_phrase_end and phrase_path.is_file():
         try:
-            from .confidence import apply
-            model=json.loads(confidence_path.read_text(encoding="utf-8"))
-            if binding is None or model["binding"]!=binding:
-                updated["confidence_model"]={"status":"incompatible"}
+            recovery=updated.get("recovery",{})
+            if binding is None or recovery.get("status")!="applied" or not recovery.get("sha256"):
+                updated["phrase_end"]={"status":"incompatible"}
             else:
-                updated=apply(updated,model,p)
-                updated["confidence_model"].update(sha256=sha256(confidence_path))
+                from .phrase_end import apply_installed
+                phrase_binding={**binding,"recovery":recovery["sha256"]}
+                if combined is None:
+                    from .duration import DEPLOYED as DURATION
+                    from .onset import load_detector,evidence,fuse
+                    detector,_=load_detector(DURATION.with_name("romaji-onset.pt"))
+                    combined=fuse(scores,evidence(detector,base,hidden),updated["onset_model"]["mix"])
+                updated=apply_installed(updated,combined,p,phrase_binding,tag=tag,path=phrase_path)
         except fail as exc:
-            updated["confidence_model"]={"status":"fallback","reason":type(exc).__name__}
+            updated["phrase_end"]={"status":"fallback","reason":type(exc).__name__}
+    if calibrate:
+        expected=binding
+        if updated.get("phrase_end",{}).get("status")=="applied":
+            confidence_path=Path(phrase_confidence_path)
+            expected={**phrase_binding,"phrase_end":updated["phrase_end"]["sha256"]}
+            if not confidence_path.is_file():
+                updated["confidence_model"]={"status":"unavailable_after_phrase_end"}
+        if confidence_path.is_file():
+            try:
+                from .confidence import apply
+                model=json.loads(confidence_path.read_text(encoding="utf-8"))
+                if expected is None or model["binding"]!=expected:
+                    updated["confidence_model"]={"status":"incompatible"}
+                else:
+                    updated=apply(updated,model,p)
+                    updated["confidence_model"].update(sha256=sha256(confidence_path))
+            except fail as exc:
+                updated["confidence_model"]={"status":"fallback","reason":type(exc).__name__}
     return updated

@@ -24,7 +24,9 @@ The [quality stages](QUALITY.md) detect uncovered vocal regions, recover
 possible missing lyrics and estimate line confidence. Use `--no-recovery`
 or `--no-confidence` to disable the respective stage; the UI has matching
 controls. Recovered lines remain CHECK. Compatible validated profiles
-are applied by default.
+are applied by default. The subsequent [phrase-end stage](PRIORITY.md)
+can refine sustained note releases without moving unit starts. Use
+`--no-phrase-end` to retain the original endpoints and calibration.
 
 ## Create and review a track
 

@@ -131,6 +131,7 @@ Submit multipart form data to `POST /api/v1/subtitles/jobs`. Ordinary subtitles 
 | refine | Enable CTC refinement where supported |
 | recover | Optional boolean; omitted uses the compatible validated recovery profile |
 | calibrate | Optional boolean; true requests compatible advisory line confidence |
+| phrase_end | Optional boolean; true (default) enables compatible sustained-note release refinement |
 | language | Recognition language for multilingual mode |
 | karaoke | Optional boolean; false by default on the new subtitle route |
 | tag | k or kf when karaoke is enabled; off forces ordinary ASS |
@@ -145,7 +146,9 @@ active with Whisper Small on the original mix. The compatible [quality
 models](QUALITY.md) detect uncovered vocal regions and retry local audio,
 then attach advisory line confidence; recovered lyrics always remain CHECK.
 Result/words JSON include quality metadata and confidence; the job summary
-and checkpoint provenance include VAD, recovery and confidence identities.
+and checkpoint provenance include VAD, recovery, phrase-end and confidence identities.
+The [phrase-end profile](PRIORITY.md) changes only supported final ends;
+its corresponding confidence profile is selected automatically.
 
 Example using PowerShell and the generated key:
 

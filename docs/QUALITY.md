@@ -24,6 +24,10 @@ CTC, Duration and Onset pipeline. They do not replace its checkpoints.
    reasons and source-extension features. This is not a percentage of
    words correct, nor a guarantee of completeness. It never clears CHECK.
 
+The later [phrase-end timing stage](PRIORITY.md) refines sustained final
+unit offsets after recovery and uses separately recalibrated confidence.
+Disable it with `--no-phrase-end` or `phrase_end=false` if desired.
+
 The deployed files are `models/romaji-vad.pt`,
 `models/romaji-recovery.json`, `models/romaji-confidence.json`.
 The recovery/calibration profiles bind the timing, CTC, duration, onset

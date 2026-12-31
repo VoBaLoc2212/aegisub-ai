@@ -77,7 +77,8 @@ flowchart TD
     FEATURES --> VAD["Singing VAD"]
     FINISH --> RECOVER["Bounded local missing-lyrics recovery"]
     VAD --> RECOVER
-    RECOVER --> CONF["Advisory line confidence"]
+    RECOVER --> END["Optional acoustic phrase-end refinement"]
+    END --> CONF["Advisory line confidence (recalibrated)"]
     CONF --> DATA
     ASR --> GROUP["Line grouping / optional timing profile"]
     GROUP --> DATA
@@ -117,7 +118,9 @@ The result records the duration model hash and weight.
 The optional [onset detector](ONSET.md) reuses the Small hidden states and Base log-Mel features to refine boundary scores within that final duration pass. It preserves the text already chosen by CTC.
 After final timing, [VAD, recovery and confidence](QUALITY.md) estimate
 uncovered sung regions, retry only those local audio clips and append
-review-marked phrases without altering retained lines. A hash-bound
+review-marked phrases without altering retained lines. An optional
+[phrase-end stage](PRIORITY.md) extends acoustically supported sustained
+final units without moving onsets or text. A hash-bound
 calibration model attaches advisory line-event probabilities. No CHECK
 is automatically removed and output rendering remains separate.
 
