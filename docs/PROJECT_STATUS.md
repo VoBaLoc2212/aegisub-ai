@@ -36,6 +36,8 @@ the installed model and expose completed candidates in a model registry.
 | [Onset detection](ONSET.md) | Complete | 90/12/12 benchmark and compatible post-CTC detector |
 | [VAD, missing lyrics recovery, confidence](QUALITY.md) | Complete | 90-song VAD; test CER 25.35% → 24.87%, 21 more joint ±100 ms units; advisory calibration |
 | [Priority quality pass](PRIORITY.md) | Partial | Phrase-end P90 602 → 280 ms deployed; recognition and multipass did not pass promotion gates; fresh holdout paused by owner |
+| [Studio frontend](FRONTEND.md) | Complete | Real offline MP4/TXT and auto WAV browser workflows; persistent job history, review and ASS/karaoke export |
+| [Docker Compose](DOCKER.md) | Configured | CPU-only local deployment; configuration validated, image runtime not yet tested |
 | Documentation | Complete | English architecture, workflow, API, training and status guides |
 
 Here “complete” means the feature has been implemented and tested locally,
@@ -178,12 +180,15 @@ identical line timings and no repeated V2 inference for output switching.
 | Stabilization cached evaluation | `outputs/stabilization-20261231/cached-evaluation.json` |
 | Quality model evaluation and live smoke | `outputs/recovery-v1/` |
 | Four-workstream priority quality evaluation | `outputs/priority-v1/` |
+| Studio frontend offline browser verification | `outputs/studio-build/browser-1798722950113/report.json` |
 
 The smoke reports and their private artifacts remain local. They are not
 part of the public source tree.
 
 ## 7. Running the current system
 
+- Studio: `studio.bat`; persistent backend frontend at `http://127.0.0.1:8765/studio`.
+- Docker Compose: see [deployment guide](DOCKER.md); configuration only verified.
 - Desktop: `start.bat`; normal ASS is the default and karaoke can be
   enabled after timing.
 - Backend: `backend.bat`; Swagger at `http://127.0.0.1:8765/docs`, local key

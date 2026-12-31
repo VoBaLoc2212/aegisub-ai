@@ -1,0 +1,81 @@
+name: aegisub-ai
+
+services:
+  studio:
+    image: aegisub-ai-studio:local
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # The container listens on all its own interfaces, but the host publishes
+    # the port only to loopback. Never replace 127.0.0.1 with 0.0.0.0.
+    ports:
+      - "127.0.0.1:${AEGISUB_PORT:-8765}:8765"
+    # No external gateway is needed: all media and model weights are local.
+    networks:
+      - studio-private
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      AEGISUB_STUDIO_CONTAINER: "1"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      NO_PROXY: "127.0.0.1,localhost"
+      PIP_NO_INDEX: "1"
+      PYTHONNOUSERSITE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUTF8: "1"
+      HF_HOME: /workspace/outputs/workspace-cache/huggingface
+      HF_HUB_CACHE: /workspace/outputs/workspace-cache/huggingface/hub
+      HUGGINGFACE_HUB_CACHE: /workspace/outputs/workspace-cache/huggingface/hub
+      TRANSFORMERS_CACHE: /workspace/outputs/workspace-cache/huggingface/transformers
+      TORCH_HOME: /workspace/outputs/workspace-cache/torch
+      XDG_CACHE_HOME: /workspace/outputs/workspace-cache/xdg
+      PIP_CACHE_DIR: /workspace/outputs/workspace-cache/pip
+      HOME: /workspace/outputs/workspace-cache/docker-home
+      TEMP: /workspace/outputs/workspace-cache/docker-tmp
+      TMP: /workspace/outputs/workspace-cache/docker-tmp
+      TMPDIR: /workspace/outputs/workspace-cache/docker-tmp
+    volumes:
+      - type: bind
+        source: ./models
+        target: /workspace/models
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./dataset
+        target: /workspace/dataset
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./outputs
+        target: /workspace/outputs
+        bind:
+          create_host_path: false
+    # Initialize writable workspace folders BEFORE Python imports tempfile
+    # or ML packages. The SQLite queue is separate from Windows backend.bat.
+    command:
+      - sh
+      - -ec
+      - |
+        mkdir -p /workspace/outputs/workspace-cache/docker-tmp /workspace/outputs/workspace-cache/docker-home /workspace/outputs/workspace-cache/huggingface/hub /workspace/outputs/workspace-cache/huggingface/transformers /workspace/outputs/workspace-cache/torch /workspace/outputs/workspace-cache/xdg /workspace/outputs/workspace-cache/pip /workspace/outputs/docker-backend
+        exec python -m aegisub_ai.backend --host 0.0.0.0 --port 8765 --root /workspace/outputs/docker-backend
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/ready', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    stop_grace_period: 30s
+
+networks:
+  studio-private:
+    driver: bridge
+    internal: true

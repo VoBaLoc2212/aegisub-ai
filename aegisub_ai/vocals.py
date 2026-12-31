@@ -1,5 +1,6 @@
 """Optional vocal separation with the UVR MDX 9482 model."""
 
+import os
 import subprocess
 from hashlib import sha256
 from pathlib import Path
@@ -23,6 +24,8 @@ def weights():
                 f"Tệp {path} sai phiên bản hoặc tải dở. Kiểm tra và tải lại."
             )
     else:
+        if os.environ.get("HF_HUB_OFFLINE","").lower() in {"1","true","yes","on"}:
+            raise ValueError("UVR model is not staged locally; disable vocal separation in offline mode.")
         path.parent.mkdir(parents=True, exist_ok=True)
         with urlopen(URL, timeout=120) as response:
             blob = response.read(30_000_000)

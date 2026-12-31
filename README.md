@@ -2,7 +2,7 @@
 
 Create an editable subtitle track from an audio or video file, with optional karaoke highlighting. Aegisub AI estimates word timings, groups words into lyric lines, and exports an Advanced SubStation Alpha (ASS) file. You can also train a timing profile from songs you have already timed by hand.
 
-[Strict local workspace](docs/WORKSPACE.md) · [Priority quality report](docs/PRIORITY.md) · [VAD, recovery and confidence](docs/QUALITY.md) · [Onset detection](docs/ONSET.md) · [Duration model](docs/DURATION.md) · [Automatic Japanese karaoke](docs/AUTO_ROMAJI.md) · [Lyrics fine-tuning](docs/LYRICS_FINE_TUNING.md) · [Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md) · [Backend API](docs/BACKEND.md) · [End-to-end workflow](docs/WORKFLOW.md) · [Current project status](docs/PROJECT_STATUS.md)
+[Studio frontend](docs/FRONTEND.md) · [Docker Compose](docs/DOCKER.md) · [Strict local workspace](docs/WORKSPACE.md) · [Priority quality report](docs/PRIORITY.md) · [VAD, recovery and confidence](docs/QUALITY.md) · [Onset detection](docs/ONSET.md) · [Duration model](docs/DURATION.md) · [Automatic Japanese karaoke](docs/AUTO_ROMAJI.md) · [Lyrics fine-tuning](docs/LYRICS_FINE_TUNING.md) · [Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md) · [Backend API](docs/BACKEND.md) · [End-to-end workflow](docs/WORKFLOW.md) · [Current project status](docs/PROJECT_STATUS.md)
 
 | What you have | Where to start | What you get |
 |---|---|---|
@@ -12,6 +12,14 @@ Create an editable subtitle track from an audio or video file, with optional kar
 | Original recordings and manually timed subtitles | Match the filenames and run `train.bat` | A timing profile and a training report |
 | Saved word timings and corrected subtitles | Open the training tab and select both files | A new profile without running recognition again |
 | No media yet | Try the sample in the browser | Eight simulated lines with precomputed timings and no audio |
+
+## Aegisub AI Studio
+
+On Windows, launch `studio.bat` after staging the local dependencies and models.
+The persistent frontend opens at `http://127.0.0.1:8765/studio`. Import media,
+paste or import lyrics, monitor AI jobs, review line/unit timing, and download
+ordinary ASS or optional karaoke. See the [Studio guide](docs/FRONTEND.md).
+The [Docker Compose alternative](docs/DOCKER.md) is CPU-only.
 
 ## Install and run
 
@@ -44,7 +52,7 @@ All Python commands below assume that you are using the project environment. On 
 
 ## Start the asynchronous backend
 
-Run `backend.bat` (Windows) or `python -m aegisub_ai.backend` from the project environment. The authenticated REST API and Swagger console listen on loopback at `http://127.0.0.1:8765/docs`. Upload recordings and optional lyrics, prepare labeled datasets, train isolated candidates or continue compatible learned weights, monitor jobs, and download ASS or model artifacts. See the [backend guide](docs/BACKEND.md) for authentication and request examples, and the [stabilization report](docs/STABILIZATION.md) for checkpoint safety, worker readiness and review flags.
+Run `backend.bat` (Windows) or `python -m aegisub_ai.backend` from the project environment. The authenticated REST API and Swagger console listen on loopback at `http://127.0.0.1:8765/docs`; the same backend serves [Studio](http://127.0.0.1:8765/studio). Upload recordings and optional lyrics, prepare labeled datasets, train isolated candidates or continue compatible learned weights, monitor jobs, and download ASS or model artifacts. See the [backend guide](docs/BACKEND.md) for authentication and request examples, and the [stabilization report](docs/STABILIZATION.md) for checkpoint safety, worker readiness and review flags.
 
 ## Select subtitle or karaoke output
 

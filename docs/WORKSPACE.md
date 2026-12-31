@@ -31,11 +31,11 @@ working directory to bypass a failure.
 With strict offline mode, pretrained assets must already be staged inside
 the workspace. A missing local dependency/model is a blocker, not a reason
 to silently fall back to an external cache or a download. The existing
-ordinary desktop/backend launchers remain unchanged until the owner
-has staged their pretrained assets. Current quality experiments and the
-new phrase-end replay used existing workspace features and did not need
-such an import. Only use the strict wrapper for commands whose required
-inputs exist locally.
+ordinary desktop/backend launchers remain available for compatibility.
+The owner authorized staging Whisper Base, Small and the pinned encoder
+into the workspace cache; `studio.bat` now uses the strict wrapper for
+real offline generation. Only use the strict wrapper for commands whose
+required inputs exist locally.
 
 ## Agent rules
 

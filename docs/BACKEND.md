@@ -60,10 +60,13 @@ python -m aegisub_ai.backend --port 8765
 
 - Swagger API console: `http://127.0.0.1:8765/docs`
 - OpenAPI schema: `http://127.0.0.1:8765/openapi.json`
+- Studio frontend: `http://127.0.0.1:8765/studio` (same-origin UI)
 - Health endpoint: `http://127.0.0.1:8765/health`
 - Readiness endpoint: `http://127.0.0.1:8765/ready`
 
-The service binds only to loopback. All `/api/v1` requests require
+The Windows service binds only to loopback by default. [Docker Compose](DOCKER.md)
+uses explicit container-only binding and a loopback-published host port.
+[Studio](FRONTEND.md) is served from the same origin with local key bootstrap. All `/api/v1` requests require
 `X-Aegisub-Key`. The first launch generates a random key in
 `outputs/backend/api-key.txt` unless `AEGISUB_BACKEND_KEY` is set.
 Use **Authorize** in Swagger and enter this key. Do not commit or share it.
@@ -89,6 +92,10 @@ The default storage root is `outputs/backend`, and `--root` selects another priv
 | GET /api/v1/jobs/{id}/artifacts | List completed downloadable files |
 | GET /api/v1/jobs/{id}/artifacts/{name} | Download a completed file |
 | GET /api/v1/jobs/{id}/render | Render plain ASS or karaoke from saved timing without AI |
+
+Generation job metadata retains a display-only original media basename and
+size; storage still uses a fixed safe filename. Studio uses these fields
+to display history and check preview reattachment.
 
 Submission returns HTTP **202 Accepted** and a job ID. Poll the job rather
 than waiting on the upload request. The lifecycle is:

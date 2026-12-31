@@ -13,7 +13,8 @@ recognition or alignment merely to change the output type.
 ```mermaid
 flowchart TD
     UI["Desktop browser · index.html"] --> DA["app.py · local FastAPI"]
-    CLIENT["Frontend or API client"] --> BE["Backend FastAPI /api/v1"]
+    STUDIO["Studio browser · frontend/"] --> BE["Backend FastAPI /api/v1"]
+    CLIENT["Other API clients"] --> BE
     CLI["CLI and batch tools"] --> CORE["Shared AI core"]
     DA --> CORE
     BE --> DB["SQLite job queue"]
@@ -31,6 +32,7 @@ flowchart TD
     JSON --> ART
     ART --> UI
     ART --> BE
+    BE --> STUDIO
 ```
 
 ### Deployment
@@ -39,13 +41,17 @@ flowchart TD
 |---|---|
 | `start.bat` / `app.py` | Interactive desktop UI and synchronous local endpoints on a random loopback port |
 | `backend.bat` / `aegisub_ai.backend` | Authenticated, versioned REST API on a configurable loopback port (8765 by default) |
+| `studio.bat` / `frontend/` | Persistent same-origin Studio served by the backend at /studio; strict workspace/offline launcher |
+| `compose.yaml` | Optional CPU-only local container with persistent workspace mounts; see [Docker deployment](DOCKER.md) |
 | `outputs/backend/jobs.sqlite3` | Persistent job metadata, queue and status |
 | `outputs/backend/jobs/<id>/` | Private inputs, progress, logs and completed artifacts |
 | `models/` | Existing installed local checkpoints |
 | `outputs/expanded-v2/` | Prepared, group-isolated local dataset |
 | `aegisub_ai/` | Shared inference, training, alignment and export logic |
 
-The desktop UI does not require the job server to be running. Both surfaces
+The older desktop UI does not require the job server to be running.
+[Studio](FRONTEND.md) instead uses the persistent backend job lifecycle,
+artifacts and on-demand rendering from the same origin. Both surfaces
 use the same core models and a shared cross-process compute lock so one
 project does not start simultaneous desktop/GPU jobs. Direct CLI processes
 are independent; operators should avoid running competing CLI training or

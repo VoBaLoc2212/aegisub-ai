@@ -32,6 +32,13 @@ Karaoke is a user choice, not a required AI step.
 
 ## 2. Create subtitles with supplied lyrics
 
+### Studio (persistent frontend)
+
+Run `studio.bat` and follow the [Studio workflow](FRONTEND.md): import audio/video,
+paste or import UTF-8 lyrics, submit a job, review timing and export ASS.
+Saved jobs can be reopened, and optional karaoke presentation is rendered
+from the same completed timeline without new inference.
+
 ### Desktop
 
 1. Run `start.bat`.

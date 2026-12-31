@@ -20,6 +20,7 @@ from ..batch import MEDIA
 from .catalog import dataset_path, list_datasets, list_models, model_path
 from .manager import Manager, PROJECT
 from .store import Store
+from .studio import install_studio
 
 DEFAULT_ROOT = PROJECT / "outputs" / "backend"
 MAX_MEDIA = 2 * 1024**3
@@ -318,6 +319,9 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         lyrics_model: str = Form("lyrics-default", max_length=64),
     ):
         suffix = Path(media.filename or "").suffix.lower()
+        # Keep a display-only basename; storage always uses the fixed safe name.
+        original = (media.filename or "media"+suffix).replace(chr(92),"/").rsplit("/",1)[-1]
+        original = "".join(c for c in original if ord(c)>=32 and ord(c)!=127)[:180] or "media"+suffix
         if suffix.lstrip(".") not in MEDIA:
             raise HTTPException(422, "Unsupported audio/video extension")
         if lyrics is not None and lyrics_file:
@@ -347,7 +351,8 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         legacy = request.url.path.endswith("/karaoke/jobs")
         karaoke_enabled = (legacy if karaoke is None else karaoke) and tag != "off"
         params = {
-            "media_file": "media" + suffix, "mode": mode, "lyrics_format": lyrics_format,
+            "media_file": "media" + suffix, "original_filename": original,
+            "mode": mode, "lyrics_format": lyrics_format,
             "language": language, "track": track, "size": size, "device": device,
             "vocals": vocals, "refine": refine, "recover": recover, "calibrate": calibrate,
             "phrase_end": phrase_end,
@@ -356,10 +361,13 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
             "timing_model": timing_model, "lyrics_model": lyrics_model,
         }
         def prepare(path):
-            save_upload(media, path / "inputs" / params["media_file"], MAX_MEDIA)
+            media_path=path / "inputs" / params["media_file"]
+            save_upload(media, media_path, MAX_MEDIA)
+            params["media_size_bytes"]=media_path.stat().st_size
             if lyrics is not None:
                 (path / "inputs" / "lyrics.txt").write_text(lyrics, encoding="utf-8")
         return create_job("karaoke" if legacy else "subtitles", params, prepare)
 
     app.include_router(router)
+    install_studio(app,token)
     return app
