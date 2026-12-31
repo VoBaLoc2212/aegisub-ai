@@ -93,6 +93,7 @@ The default storage root is `outputs/backend`, and `--root` selects another priv
 | GET /api/v1/jobs/{id}/artifacts/{name} | Download a completed file |
 | GET /api/v1/jobs/{id}/render | Render plain ASS or karaoke from saved timing without AI |
 | POST /api/v1/jobs/{id}/retry-check | Queue selective CHECK-only alignment or local recognition |
+| POST /api/v1/jobs/{id}/retry-check-video | Retry with a verified temporary video and JSON spec in multipart form |
 | POST /api/v1/jobs/{retry_id}/apply-retry | Create a separate revision from explicitly selected candidates |
 
 Generation job metadata retains a display-only original media basename and
@@ -331,3 +332,15 @@ service deployment and security layer.
 
 The backend does not fetch songs or lyrics from the web. It works on the
 recordings and reference material furnished by the owner.
+
+## Temporary Studio uploads
+
+New subtitle and karaoke jobs register video uploads for deletion in SQLite.
+Supported extensions are MP4, MKV, WebM, MOV, AVI, FLV, TS, MPEG and M4V.
+The backend removes only the job's own input video after success, failure
+or cancellation. A running cancellation waits for the worker to stop.
+Startup recovery and periodic queue checks retry deferred cleanup, including
+Windows file locks. Existing jobs are not enrolled retroactively.
+
+Metadata, text inputs, result files, audio-only uploads and training datasets
+remain available. See [CHECK retry](CHECK_RETRY.md) for video reattachment.

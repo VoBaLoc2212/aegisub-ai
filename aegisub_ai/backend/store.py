@@ -1,12 +1,15 @@
 """SQLite job metadata and isolated private job directories."""
 
 import json
+import logging
+import time
 import sqlite3
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
+VIDEO_FILES = frozenset("media." + ext for ext in "mp4 mkv webm mov avi flv ts mpeg m4v".split())
 TERMINAL = {"succeeded", "failed", "cancelled"}
 
 
@@ -32,6 +35,7 @@ class Store:
         self.root = Path(root).resolve()
         self.jobs = self.root / "jobs"
         self.jobs.mkdir(parents=True, exist_ok=True)
+        self.next_cleanup = 0.0
         self.db = self.root / "jobs.sqlite3"
         with self.connect() as con:
             con.execute("PRAGMA journal_mode=WAL")
@@ -46,6 +50,9 @@ class Store:
                     finished_at TEXT,
                     cancel_requested INTEGER NOT NULL DEFAULT 0,
                     error TEXT
+                );
+                CREATE TABLE IF NOT EXISTS temporary_videos (
+                    job_id TEXT PRIMARY KEY, filename TEXT NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS job_queue ON jobs(status, created_at);
             """)
@@ -84,6 +91,10 @@ class Store:
                 "INSERT INTO jobs(id,kind,status,params,created_at) VALUES(?,?,?,?,?)",
                 (job_id, kind, "queued", json.dumps(params), now()),
             )
+            if (kind in {"subtitles", "karaoke", "retry_check"}
+                    and params.get("temporary_video") and params.get("media_file") in VIDEO_FILES
+                    and params.get("operation") != "apply_retry"):
+                con.execute("INSERT INTO temporary_videos VALUES (?,?)", (job_id, params["media_file"]))
             return self.unpack(con.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone())
 
     @staticmethod
@@ -118,7 +129,33 @@ class Store:
             ).fetchall()
         return [self.unpack(row) for row in rows]
 
+    def cleanup_videos(self):
+        """Keep failed unlinks queued across Windows file locks and restarts."""
+        self.next_cleanup = time.monotonic() + 60
+        try:
+            with self.connect() as con:
+                rows = con.execute("""
+                    SELECT job_id, filename FROM temporary_videos JOIN jobs ON jobs.id=job_id
+                    WHERE status IN ('succeeded','failed','cancelled')
+                """).fetchall()
+                for job_id, name in rows:
+                    if not is_job_id(job_id) or name not in VIDEO_FILES:
+                        continue
+                    path = self.directory(job_id) / "inputs" / name
+                    try:
+                        if path.resolve() != path or path.is_symlink():
+                            raise ValueError("Unexpected video path")
+                        path.unlink(missing_ok=True)
+                    except (OSError, ValueError, RuntimeError) as exc:
+                        logging.warning("Video cleanup deferred for %s (%s)", job_id, type(exc).__name__)
+                        continue
+                    con.execute("DELETE FROM temporary_videos WHERE job_id=?", (job_id,))
+        except sqlite3.Error:
+            logging.warning("Video cleanup postponed until storage is available")
+
     def claim(self):
+        if time.monotonic() >= self.next_cleanup:
+            self.cleanup_videos()
         with self.connect() as con:
             con.execute("BEGIN IMMEDIATE")
             row = con.execute(
@@ -147,6 +184,8 @@ class Store:
                 )
             elif row["status"] == "running":
                 con.execute("UPDATE jobs SET cancel_requested=1 WHERE id=?", (job_id,))
+        if row["status"] == "queued":
+            self.cleanup_videos()
         return self.get(job_id)
 
     def finish(self, job_id, status, error=None):
@@ -161,6 +200,8 @@ class Store:
                 (status, now(), error, job_id),
             )
 
+        self.cleanup_videos()
+
     def recover(self):
         with self.connect() as con:
             con.execute(
@@ -171,6 +212,8 @@ class Store:
                     WHERE status='running'""",
                 (now(),),
             )
+
+        self.cleanup_videos()
 
     def metadata(self, job):
         path = self.directory(job["id"])

@@ -89,6 +89,61 @@ class CheckRetryApiTests(unittest.TestCase):
         self.store.finish(self.source,"succeeded")
         self.original_hash=digest(path)
 
+    def video_job(self):
+        response = self.client.post("/api/v1/subtitles/jobs", data={"lyrics":"ka|na"},
+                                    files={"media":("demo.mp4", b"fixture", "video/mp4")})
+        self.assertEqual(response.status_code, 202, response.text)
+        job_id = response.json()["id"]
+        return job_id, self.store.directory(job_id)/"inputs"/"media.mp4"
+
+    def test_temporary_video_and_retry(self):
+        job_id, video = self.video_job()
+        self.store.claim()
+        self.assertTrue(video.is_file())
+        folder = video.parent.parent
+        path = folder/"artifacts"/"result.json"
+        atomic_json(path, self.original)
+        atomic_json(folder/"result_manifest.json", {"artifacts":[artifact(path,"application/json")]})
+        self.store.finish(job_id, "succeeded")
+        self.assertFalse(video.exists())
+        self.assertTrue(path.exists())
+        self.assertEqual(self.store.get(job_id)["status"], "succeeded")
+        url = f"/api/v1/jobs/{job_id}/retry-check-video"
+        def retry(blob):
+            return self.client.post(url, data={"spec":json.dumps({"indices":[1]})},
+                                    files={"media":("demo.mp4", blob, "video/mp4")})
+        self.assertEqual(retry(b"changed").status_code, 422)
+        response = retry(b"fixture")
+        self.assertEqual(response.status_code, 202, response.text)
+        retry_id = response.json()["id"]
+        tmp = self.store.directory(retry_id)/"inputs"/"media.mp4"
+        self.assertTrue(tmp.exists())
+        self.store.claim()
+        self.store.finish(retry_id, "failed")
+        self.assertFalse(tmp.exists())
+        self.assertTrue((self.source_dir/"inputs"/"media.wav").is_file())
+
+    def test_cancel_and_recover_video(self):
+        job_id, video = self.video_job()
+        self.store.cancel(job_id)
+        self.assertFalse(video.exists())
+        job_id, video = self.video_job()
+        self.store.claim()
+        self.store.cancel(job_id)
+        self.assertTrue(video.exists())
+        self.store.recover()
+        self.assertFalse(video.exists())
+
+    def test_locked_video_cleanup_retries(self):
+        job_id, video = self.video_job()
+        self.store.claim()
+        with patch.object(Path, "unlink", side_effect=PermissionError):
+            self.store.finish(job_id, "succeeded")
+        self.assertTrue(video.exists())
+        self.assertEqual(self.store.get(job_id)["status"], "succeeded")
+        self.store.cleanup_videos()
+        self.assertFalse(video.exists())
+
     def req(self,body,source=None):
         return self.client.post(f"/api/v1/jobs/{source or self.source}/retry-check",json=body)
 

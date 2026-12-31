@@ -22,3 +22,5 @@ With known source phrase windows, the CTC candidate reduces unit errors from 1,5
 Full automatic cached replay selects the validation-only configuration delta 0.12, probability 0.35, max edit 0.40, flagged lines only. On validation it reduces character errors 3,177 to 3,151 / 11,786 and improves joint text/onset matches within 100 ms 4,292 to 4,309. On the frozen test, joint matches improve 4,963 to 4,970 and CHECK is unchanged at 279, but character errors rise 3,400 to 3,407 / 13,670 (CER 24.87% to 24.92%). **Do not promote** the candidate: isolated recognition improves, but end-to-end accuracy does not satisfy the release gate.
 
 Private metrics and checkpoints: `outputs/train100-v1/candidates/`, including `ctc-validation.json`, `validation.json`, and `full-pipeline/{validation,test}.json`. The deployed nine model assets and Studio defaults remain unchanged.
+
+See the [recognition and segmentation experiment](RECOGNITION_SEGMENTS.md) for the subsequent fine-tuning run and fresh WAV evaluation.

@@ -15,8 +15,8 @@ in a completed Romaji job, without generating the whole song again.
    timing** using a higher-beam local Japanese ASR pass. The user can
    select timing-only instead. Recognition retry does not support
    vocal separation; the timing retry uses the original mix.
-3. The worker loads the original uploaded media by its server-side job
-   ID, decodes the original audio stream once to preserve the media
+3. The worker uses the verified temporary video or stored audio input.
+   It decodes the original audio stream once to preserve the media
    clock, and runs AI only on individually bounded PCM windows.
    Windows include up to 1 second of adjacent silence/context and at
    most half each neighboring gap; no two windows overlap. Invalid,
@@ -83,9 +83,15 @@ operation performs no AI inference.
   can be worse than the original; it is not an automatic quality
   improvement or a guarantee of accurate syllable timing. No benchmark
   expansion or new model promotion is performed by this feature.
-- Files remain local in the existing backend workspace. The original
-  media need not be uploaded again; no duplicate media is stored by
-  retry/revision jobs.
+- For a job with `params.temporary_video`, send multipart POST
+  `/api/v1/jobs/{id}/retry-check-video` with the original file in `media`
+  and the usual JSON retry payload in the text field `spec`. Studio uses
+  the browser file when available and requests reattachment otherwise.
+  The server verifies SHA-256 and deletes the temporary copy at job end.
+  Applying saved candidates requires only the stored artifacts.
+- Audio and retained legacy media continue to use the JSON endpoint.
+  Older jobs without a saved hash cannot authenticate a replacement
+  if the original server copy has already been removed.
 
 ## Local verification
 

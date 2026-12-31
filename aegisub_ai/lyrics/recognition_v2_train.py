@@ -54,7 +54,7 @@ def collect(root, source_meta, cache_dir):
     for row in rows:
         if row["split"] not in seen:
             continue
-        x = torch.from_numpy(np.load(cache_path(row, cache_dir)))
+        x = torch.from_numpy(np.load(cache_path(row, cache_dir), mmap_mode="c"))
         ls = labels(row, label_digest(snap, row))
         y = supervision(ls, len(x), lookup)
         groups = spans(ls)
@@ -120,7 +120,7 @@ def batches(items, rng=None):
 
 
 def train(root=ROOT, source=SOURCE, dest=DEST/"robust-ctc.pt", epochs=12, seed=97,
-          cache_dir=CACHE, device=None):
+          cache_dir=CACHE, device=None, transcript_batches=None, paired_cache=None):
     out = validate_candidate(dest)
     history = history_target(out)
     if epochs<1:
@@ -132,13 +132,27 @@ def train(root=ROOT, source=SOURCE, dest=DEST/"robust-ctc.pt", epochs=12, seed=9
     net, meta=load_sequence(source,device)
     vocab=meta["vocab"]; blank=len(vocab)
     sets,snapshot=collect(root,meta,cache_dir)
+    if paired_cache is not None:
+        paired, other = collect(root,meta,paired_cache)
+        if other != snapshot:
+            raise ValueError("Different paired dataset")
+        for name in sets:
+            if len(sets[name]) != len(paired[name]):
+                raise ValueError("Incomplete paired features")
+            sets[name].extend(paired[name])
     if not all(sets.values()):
         raise ValueError("Missing train or validation")
+    extra = transcript_batches(meta, vocab) if transcript_batches else []
+    if meta.get("recognition_only") and not extra:
+        raise ValueError("The transcript-only training source must be verified")
     costs=character_cost(vocab).to(device)
     opt=torch.optim.AdamW([
         {"params":list(net.block.parameters())+list(net.norm.parameters()),"lr":8e-6},
         {"params":list(net.reduce.parameters())+list(net.local.parameters())+list(net.out.parameters()),"lr":1e-4},
         {"params":net.blank.parameters(),"lr":2e-4}],weight_decay=.01)
+    if paired_cache is not None:
+        for group in opt.param_groups:
+            group["lr"] *= .35
     criterion=nn.CTCLoss(blank=blank,reduction="mean",zero_infinity=True)
     scheduler=torch.optim.lr_scheduler.CosineAnnealingLR(opt,epochs,eta_min=2e-6)
     out.parent.mkdir(parents=True,exist_ok=True)
@@ -148,7 +162,7 @@ def train(root=ROOT, source=SOURCE, dest=DEST/"robust-ctc.pt", epochs=12, seed=9
         lengths=torch.tensor([len(x) for x in xx],dtype=torch.long)
         tl=torch.tensor([len(t) for t in tt],dtype=torch.long)
         x=nn.utils.rnn.pad_sequence(xx,batch_first=True).to(device,dtype=torch.float32)
-        y=nn.utils.rnn.pad_sequence(yy,batch_first=True).to(device)
+        y=nn.utils.rnn.pad_sequence(yy,batch_first=True).to(device) if yy[0] is not None else None
         labels_flat=torch.tensor([u for t in tt for u in t],dtype=torch.long,device=device)
         # Jitter rather than perturbing the underlying local feature cache.
         if training:
@@ -157,7 +171,7 @@ def train(root=ROOT, source=SOURCE, dest=DEST/"robust-ctc.pt", epochs=12, seed=9
             z=net(x)
         logits=net.ctc(z).float().log_softmax(-1)
         loss=criterion(logits.transpose(0,1),labels_flat,lengths,tl)
-        if training:
+        if training and y is not None:
             unit_logits=z[...,NV+NC:-4]
             loss=loss+.3*objective(z[...,:-1],y)+.15*character_aux(unit_logits,y,costs)
         if not torch.isfinite(loss):
@@ -178,7 +192,11 @@ def train(root=ROOT, source=SOURCE, dest=DEST/"robust-ctc.pt", epochs=12, seed=9
     best=math.inf;start=time.monotonic()
     for epoch in range(1,epochs+1):
         net.train(); cost=[]
-        for batch in batches(sets["train"],rng):
+        schedule = batches(sets["train"],rng)
+        if extra:
+            schedule.extend(extra)
+            rng.shuffle(schedule)
+        for batch in schedule:
             opt.zero_grad(set_to_none=True)
             loss=step(batch,True)
             loss.backward()
@@ -194,7 +212,7 @@ def train(root=ROOT, source=SOURCE, dest=DEST/"robust-ctc.pt", epochs=12, seed=9
                  epoch=epoch,parent_epoch=meta["epoch"],parent_sha256=sha256(source),
                  seed=seed,validation_unit_error=report["unit_error"],validation_character_error=best,
                  manifest=snapshot["manifest_sha256"],provenance=snapshot,
-                 training_method="context-jitter+character-risk"),out,first=first)
+                 training_method="context-jitter+character-risk" + ("+transcript-ctc" if extra else "") + ("+paired-foreground" if paired_cache is not None else "")),out,first=first)
         save_json(hist,history,first=epoch==1)
     return out
 

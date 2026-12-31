@@ -100,7 +100,21 @@ async function startRetry(indices){
   const id=state.job.id,seq=state.seq,file=state.previewFile,strategy=$("retryStrategy").value;
   state.retryPending=true;updateRetryButtons();
   try{
-    const job=await json("/jobs/"+id+"/retry-check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({indices,strategy})});
+    const spec=JSON.stringify({indices,strategy});
+    let job;
+    if(state.job.params.temporary_video){
+      if(!file){
+        notice("Hãy chọn lại video gốc để chạy lại câu CHECK.","error");
+        $("reattachPreview").click();
+        return;
+      }
+      const form=new FormData();
+      form.append("spec",spec);
+      form.append("media",file,file.name);
+      job=await json("/jobs/"+id+"/retry-check-video",{method:"POST",body:form});
+    }else{
+      job=await json("/jobs/"+id+"/retry-check",{method:"POST",headers:{"Content-Type":"application/json"},body:spec});
+    }
     if(file)state.files.set(job.id,file);
     upsertJob(job);
     if(seq===state.seq)await openJob(job.id,job);

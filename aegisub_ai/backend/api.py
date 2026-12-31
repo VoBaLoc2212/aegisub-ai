@@ -1,6 +1,7 @@
 """Authenticated loopback FastAPI backend for persistent Aegisub AI jobs."""
 
 import hmac
+import hashlib
 import json
 import os
 import secrets
@@ -19,7 +20,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from ..batch import MEDIA
 from .catalog import dataset_path, list_datasets, list_models, model_path
 from .manager import Manager, PROJECT
-from .store import Store
+from .store import Store, VIDEO_FILES
 from .studio import install_studio
 from .check_retry import MAX_RETRY_LINES, base_result, selected_checks, media_source, read_artifact, apply_candidates
 from .worker import digest
@@ -54,6 +55,7 @@ def get_token(root):
 
 
 def save_upload(upload, path, limit):
+    checksum = hashlib.sha256()
     copied = 0
     with path.open("xb") as f:
         while True:
@@ -63,9 +65,11 @@ def save_upload(upload, path, limit):
             copied += len(chunk)
             if copied > limit:
                 raise HTTPException(413, "Upload exceeds the configured size limit")
+            checksum.update(chunk)
             f.write(chunk)
     if not copied:
         raise HTTPException(422, "The uploaded file is empty")
+    return checksum.hexdigest()
 
 
 class TrainRequest(BaseModel):
@@ -133,7 +137,7 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
             length = request.headers.get("content-length")
             if length:
                 try:
-                    limit = MAX_MEDIA if request.url.path.endswith(("/karaoke/jobs", "/subtitles/jobs")) else MAX_ZIP
+                    limit = MAX_MEDIA if request.url.path.endswith(("/karaoke/jobs", "/subtitles/jobs", "/retry-check-video")) else MAX_ZIP
                     if request.url.path.endswith(("/retry-check", "/apply-retry")) and int(length) > 65536:
                         return JSONResponse({"detail": "Retry request is too large"}, status_code=413)
                     if int(length) > limit + 4 * 1024**2:
@@ -264,11 +268,22 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
 
     @router.post("/jobs/{job_id}/retry-check", status_code=202)
     def retry_check(job_id: str, spec: RetryCheckRequest):
+        return submit_retry(job_id, spec)
+
+    @router.post("/jobs/{job_id}/retry-check-video", status_code=202)
+    def retry_video(job_id: str, media: UploadFile = File(...), spec: str = Form(...)):
+        try:
+            parsed = RetryCheckRequest.model_validate_json(spec)
+        except ValueError:
+            raise HTTPException(422, "Invalid retry options") from None
+        return submit_retry(job_id, parsed, media)
+
+    def submit_retry(job_id, spec, upload=None):
         source = job_or_404(job_id)
         try:
             result = base_result(store, source)
             indices = selected_checks(result, spec.indices)
-            root_id, _ = media_source(store, source)
+            root_id = source["params"].get("media_source_id", source["id"])
             if spec.strategy == "recognize" and source["params"]["mode"] != "auto_romaji":
                 raise ValueError("Recognition retry requires an automatic Romaji job")
             if spec.strategy == "recognize" and source["params"].get("vocals"):
@@ -280,7 +295,21 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         params = {**source["params"], "source_job_id": job_id, "source_sha256": source_sha,
                   "media_source_id": root_id, "indices": indices, "strategy": spec.strategy,
                   "operation": "retry_check"}
-        return create_job("retry_check", params)
+        if upload is None:
+            try:
+                media_source(store, source)
+            except (ValueError, KeyError, OSError):
+                raise HTTPException(422, "Reattach the original video for CHECK retry") from None
+            return create_job("retry_check", params)
+        if not params.get("temporary_video") or params["media_file"] not in VIDEO_FILES:
+            raise HTTPException(422, "Expected a temporary video job")
+
+        def prepare_retry(path):
+            checksum = save_upload(upload, path / "inputs" / params["media_file"], MAX_MEDIA)
+            if checksum != params["media_sha256"]:
+                raise HTTPException(422, "Video does not match the original upload")
+
+        return create_job("retry_check", params, prepare_retry)
 
     @router.post("/jobs/{job_id}/apply-retry", status_code=202)
     def apply_retry(job_id: str, spec: ApplyRetryRequest):
@@ -291,7 +320,7 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         try:
             comparison = read_artifact(store, retry, "retry.json")
             result = base_result(store, source)
-            root_id, _ = media_source(store, source)
+            root_id = source["params"].get("media_source_id", source["id"])
             source_sha = digest(store.directory(source["id"]) / "artifacts" / "result.json")
             if comparison["source_sha256"] != source_sha or comparison["source_job_id"] != source["id"]:
                 raise ValueError("Original timing snapshot changed")
@@ -418,7 +447,9 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         }
         def prepare(path):
             media_path=path / "inputs" / params["media_file"]
-            save_upload(media, media_path, MAX_MEDIA)
+            checksum = save_upload(media, media_path, MAX_MEDIA)
+            if params["media_file"] in VIDEO_FILES:
+                params.update(temporary_video=True, media_sha256=checksum)
             params["media_size_bytes"]=media_path.stat().st_size
             if lyrics is not None:
                 (path / "inputs" / "lyrics.txt").write_text(lyrics, encoding="utf-8")

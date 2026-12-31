@@ -161,7 +161,15 @@ def generate_candidates(store, job_dir, params, progress):
     source = store.get(params["source_job_id"])
     result = base_result(store, source)
     indices = selected_checks(result, params["indices"])
-    _, media = media_source(store, source)
+    if params.get("temporary_video"):
+        from .store import VIDEO_FILES
+        if params["media_file"] not in VIDEO_FILES:
+            raise ValueError("Invalid video input")
+        media = job_dir / "inputs" / params["media_file"]
+        if digest(media) != source["params"]["media_sha256"]:
+            raise ValueError("Retry video changed")
+    else:
+        _, media = media_source(store, source)
     if digest(store.directory(source["id"]) / "artifacts" / "result.json") != params["source_sha256"]:
         raise ValueError("Original timing snapshot changed")
     strategy = params["strategy"]
