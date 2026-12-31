@@ -29,7 +29,7 @@ def duration_max(enter, index, penalties):
     return best[MIN_FRAMES:], ptr[MIN_FRAMES:]
 
 
-def align(scores, rows, minimum=4, prior=None):
+def align(scores, rows, minimum=4, prior=None, onset_scale=1.0):
     """Maximize acoustic and transition scores using prefix maxima over possible starts."""
     n = len(scores)
     count = sum(map(len, rows))
@@ -44,7 +44,7 @@ def align(scores, rows, minimum=4, prior=None):
     prev = np.full(n + 1, -np.inf)
     prev[0] = 0
     act, on, off = scores[:, -3:].T.clip(-5, 5)
-    begin = np.r_[on, on[-1]] * 1.35
+    begin = np.r_[on, on[-1]] * (1.35 * onset_scale)
     finish = np.r_[off, off[-1]] * 1.15
     unit = 0
     for row in rows:
@@ -81,10 +81,10 @@ def align(scores, rows, minimum=4, prior=None):
     return spans[::-1]
 
 
-def project(scores, rows, duration, tag="k", offset=0, prior=None):
+def project(scores, rows, duration, tag="k", offset=0, prior=None, onset_scale=1.0):
     from .review import unit_reasons
 
-    spans = iter(align(scores, rows, prior=prior))
+    spans = iter(align(scores, rows, prior=prior, onset_scale=onset_scale))
     lines = []
     for i, row in enumerate(rows):
         words = []

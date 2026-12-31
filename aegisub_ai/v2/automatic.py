@@ -168,7 +168,7 @@ def automatic_project(scores, segments, duration, tag="k"):
 
 def run_auto(
     path, track=0, tag="k", checkpoint=MODEL, size="small", device="cpu", vocals=False,
-    refine=True, lyrics_checkpoint=None, use_duration=True,
+    refine=True, lyrics_checkpoint=None, use_duration=True, use_onset=True,
 ):
     try:
         import torch
@@ -185,7 +185,8 @@ def run_auto(
     if not len(original) or np.max(np.abs(original)) < 1e-5:
         raise ValueError("Track đang im lặng. Hãy chọn track khác.")
     audio = decode(path, track, True) if vocals else original
-    scores = predict(model, features(original))
+    base = features(original)
+    scores = predict(model, base)
     whisper = transcriber(size, device)
     segments, _ = whisper.transcribe(
         audio,
@@ -204,10 +205,12 @@ def run_auto(
         try:
             from ..lyrics.refine import refine_audio
 
-            refined = refine_audio(result, scores, segments, original, tag, device, weights)
+            refined, hidden = refine_audio(result, scores, segments, original, tag, device, weights,
+                                           return_hidden=True)
             if use_duration:
                 from .duration import apply_installed
-                return apply_installed(refined, scores, tag, checkpoint, weights)
+                return apply_installed(refined, scores, tag, checkpoint, weights,
+                                       base=base, hidden=hidden, use_onset=use_onset)
             return refined
         except (ImportError, OSError, RuntimeError, ValueError) as exc:
             # An optional local checkpoint must not block the original workflow.

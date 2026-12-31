@@ -190,6 +190,8 @@ unit duration, low ASR confidence, uncertain reading and timing drift.
 Japanese-to-Romaji uncertainty is retained for supplied lyrics, and CTC
 recomputes the timing checks without erasing independent source warnings.
 
+The additional local dataset `onset-v1` has 90 training, 12 validation and 12 test songs. Its 18 reassigned songs were in the old training pool. Use fresh training for this dataset. The auxiliary detector is trained via the [onset CLI](ONSET.md). Generation records the detector in the result metadata when it runs.
+
 ## Train a model
 
 The existing curated dataset is available as `expanded` (108 training,

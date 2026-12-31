@@ -137,6 +137,8 @@ def generate_subtitles(job_dir, params, store):
                 size=params["size"], device=params["device"], vocals=params["vocals"],
                 refine=refine, lyrics_checkpoint=lyric_model,
             )
+            if result.get("onset_model", {}).get("status") == "applied":
+                checkpoints["onset"] = {"id": "onset-default", **result["onset_model"]}
             if result.get("duration_model", {}).get("status") == "applied":
                 checkpoints["duration"] = {"id": "duration-default", **result["duration_model"]}
             if result.get("refinement", {}).get("status") != "applied":
@@ -148,7 +150,7 @@ def generate_subtitles(job_dir, params, store):
             "source": mode,
             "language": "ja",
         }
-        for key in ("transcript", "skipped", "refinement", "duration_model"):
+        for key in ("transcript", "skipped", "refinement", "duration_model", "onset_model"):
             if key in result:
                 data[key] = result[key]
     status(job_dir, "exporting", 90)

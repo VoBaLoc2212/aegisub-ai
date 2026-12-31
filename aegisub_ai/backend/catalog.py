@@ -6,6 +6,7 @@ from .store import Store
 from .manager import PROJECT
 
 BUILTIN_DATASETS = {
+    "onset-v1": PROJECT / "outputs" / "onset-v1",
     "expanded": PROJECT / "outputs" / "expanded-v2",
     "pilot": PROJECT / "outputs" / "media-pairing-v2" / "pilot-local",
 }

@@ -40,6 +40,7 @@ def main():
                 )
                 p.add_argument("--device", choices=["cuda", "cpu"], default="cpu")
                 p.add_argument("--vocals", action="store_true")
+                p.add_argument("--no-onset", action="store_true")
                 p.add_argument("--no-duration", action="store_true")
                 p.add_argument("--no-lyrics-refinement", action="store_true")
             p.add_argument("--track", type=int, default=0)
@@ -79,6 +80,7 @@ def main():
                 vocals=args.vocals,
                 refine=not args.no_lyrics_refinement,
                 use_duration=not args.no_duration,
+                use_onset=not args.no_onset,
             )
             print("Segments skipped:", result["skipped"])
             print("Lyrics refinement:", result.get("refinement"))

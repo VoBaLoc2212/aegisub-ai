@@ -106,7 +106,7 @@ class Prior:
         return self.table.get(context(text, final), self.table[str(int(final))])
 
 
-def retime(result, scores, prior, tag="off"):
+def retime(result, scores, prior, tag="off", onset_scale=1.0):
     """Decode final text within its original ASR regions after all CTC decisions."""
     from ..ass import render
     from .align import project
@@ -119,7 +119,7 @@ def retime(result, scores, prior, tag="off"):
     lines = list(result["lines"])
     for (left, stop), indices in blocks.items():
         rows = [[w["text"] for w in lines[i]["words"]] for i in indices]
-        updated = project(scores[left:stop], rows, result["duration"], tag, 2*left, prior=prior)
+        updated = project(scores[left:stop], rows, result["duration"], tag, 2*left, prior=prior, onset_scale=onset_scale)
         for i, new in zip(indices, updated["lines"], strict=True):
             old = lines[i]
             source = result["transcript"][old["source_index"]]
@@ -135,7 +135,8 @@ def retime(result, scores, prior, tag="off"):
 DEPLOYED = Path("models/romaji-duration.json")
 
 
-def apply_installed(result, scores, tag, timing, lyrics, path=DEPLOYED):
+def apply_installed(result, scores, tag, timing, lyrics, path=DEPLOYED, *,
+                    base=None, hidden=None, use_onset=True):
     """Only use a duration model validated with this particular pair of checkpoints."""
     if not path.is_file():
         return result
@@ -144,9 +145,16 @@ def apply_installed(result, scores, tag, timing, lyrics, path=DEPLOYED):
         if model["timing"] != sha256(timing) or model["ctc"] != sha256(lyrics):
             return {**result, "duration_model": {"status": "incompatible"}}
         prior = Prior(model, model["weight"])
-        updated = retime(result, scores, prior, tag)
+        digest = sha256(path)
+        onset = path.with_name("romaji-onset.pt")
+        if use_onset and base is not None and hidden is not None and onset.is_file():
+            from .onset import refined_timing
+            updated = refined_timing(result, scores, tag, model, digest, base, hidden, onset)
+        else:
+            updated = retime(result, scores, prior, tag)
+        weight = updated.get("onset_model", {}).get("duration_weight", model["weight"])
         updated["duration_model"] = {"status": "applied", "version": VERSION,
-                                     "weight": model["weight"], "sha256": sha256(path)}
+                                     "weight": weight, "sha256": digest}
         return updated
     except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
         return {**result, "duration_model": {"status": "fallback", "reason": type(exc).__name__}}

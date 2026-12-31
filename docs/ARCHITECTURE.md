@@ -109,6 +109,8 @@ CTC text is aligned once more within the original ASR regions. Shared
 review rules retain independent warnings and recompute timing flags.
 The result records the duration model hash and weight.
 
+The optional [onset detector](ONSET.md) reuses the Small hidden states and Base log-Mel features to refine boundary scores within that final duration pass. It preserves the text already chosen by CTC.
+
 ### Multilingual recognition
 
 The generic ASR path recognizes the sung language and returns word

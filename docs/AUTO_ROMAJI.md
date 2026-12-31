@@ -19,6 +19,8 @@ The optional [duration model](DURATION.md) runs automatically with a matching
 installed timing and CTC pair after successful refinement. The review panel
 indicates when this extra timing pass is active.
 
+A compatible [onset detector](ONSET.md) runs during the final timing pass. Use `--no-onset` with the auto CLI for the previous duration-only decoder.
+
 ## Create and review a track
 
 1. Run `start.bat` on Windows or `python app.py` from the project root.

@@ -132,7 +132,7 @@ def refine_result(result, scores, segments, hidden, net, vocab, tag="k"):
     }
 
 
-def refine_audio(result, scores, segments, audio, tag="k", device="cpu", weights=WEIGHTS):
+def refine_audio(result, scores, segments, audio, tag="k", device="cpu", weights=WEIGHTS, *, return_hidden=False):
     """Extract the same penultimate Whisper Small features used for training."""
     device = (
         "cuda" if device == "cuda" and torch.cuda.is_available() else "cpu"
@@ -143,4 +143,5 @@ def refine_audio(result, scores, segments, audio, tag="k", device="cpu", weights
     del extractor
     if device == "cuda":
         torch.cuda.empty_cache()
-    return refine_result(result, scores, segments, hidden, net, meta["vocab"], tag)
+    refined = refine_result(result, scores, segments, hidden, net, meta["vocab"], tag)
+    return (refined, hidden) if return_hidden else refined
