@@ -75,7 +75,9 @@ details{margin:16px 0}summary{cursor:pointer;font-weight:600}.wide{width:100%}.l
 <button class="link" id="reset">Khôi phục quy tắc mặc định</button>
 </details>
 </div>
-<label>Hiệu ứng karaoke<select id="tag"><option value="kf">Quét màu từng từ (\kf)</option><option value="k">Đổi màu từng từ (\k)</option><option value="off">Chỉ căn từng câu</option></select></label>
+<label>Xuất phụ đề<select id="karaokeEnabled"><option value="false" selected>ASS thường · chỉ timing từng câu</option><option value="true">ASS karaoke · highlight từng âm</option></select></label>
+<label id="karaokeStyle" hidden>Hiệu ứng karaoke<select id="tag"><option value="kf">Quét màu từng âm (\kf)</option><option value="k">Đổi màu từng âm (\k)</option></select></label>
+<p class="sub">Có thể bật hoặc tắt karaoke sau khi đã căn timing, không cần chạy lại AI.</p>
 <button class="primary wide" id="run">Nhận diện và tạo timing</button>
 <p class="sub">Lần đầu cần Internet để tải mô hình. Giữ cửa sổ dòng lệnh mở trong khi sử dụng.</p>
 <button class="link wide" id="demo">Thử với dữ liệu mẫu</button>
@@ -154,6 +156,12 @@ $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('hover')}
 $('drop').ondragleave=()=>$('drop').classList.remove('hover')
 $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('hover');selectFile(e.dataTransfer.files[0])}
 function span(text,cls=''){const el=document.createElement('span');el.className=cls;el.textContent=text;return el}
+function exportTag(){return $('karaokeEnabled').value==='true'?$('tag').value:'off'}
+function updateKaraokeUI(){
+ const enabled=$('karaokeEnabled').value==='true'
+ $('karaokeStyle').hidden=!enabled
+ $('saveAss').textContent=enabled?'Tải karaoke .ass':'Tải phụ đề thường .ass'
+}
 function show(i,t){
  if(!result||i<0)return
  const line=result.lines[i]
@@ -164,7 +172,7 @@ function show(i,t){
   }
   active=i
  }
- const parts=line.words.map(w=>span(w.text,($('tag').value!=='off' && !w.plain && t>=w.start)?'lit':''))
+ const parts=line.words.map(w=>span(w.text,(exportTag()!=='off' && !w.plain && t>=w.start)?'lit':''))
  $('caption').replaceChildren(...parts)
 }
 function seek(i){
@@ -189,7 +197,15 @@ audio.onpause=()=>{if(!audio.paused)return;stopAt=null}
 async function refresh(){
  if(!data)return
  clearOutput()
- result=aligned?{lines:aligned.lines,ass:aligned.versions[$('tag').value]}:await post('/export',{data,model:profile,gap:Math.round(+$('gap').value/10),chars:+$('chars').value,tag:$('tag').value},true)
+ const tag=exportTag()
+ if(aligned){
+  if(!aligned.versions[tag]){
+   const exported=await post('/render/ass',{lines:aligned.lines,karaoke:tag!=='off',tag:tag==='off'?'kf':tag},true)
+   aligned.versions[tag]=exported.ass
+  }
+  result={lines:aligned.lines,ass:aligned.versions[tag]}
+ }else{result=await post('/export',{data,model:profile,gap:Math.round(+$('gap').value/10),chars:+$('chars').value,tag},true)}
+ updateKaraokeUI()
  const lines=result.lines
  $('summary').textContent=lines.length+' câu  ·  '+lines.filter(l=>l.review).length+' cần kiểm tra'
  $('inspect').textContent=audio.hidden?'Dữ liệu minh họa, không có âm thanh':'Chọn câu để nghe lại'
@@ -204,7 +220,7 @@ async function refresh(){
  })
  if(aligned?.transcript){
   $('autoResult').hidden=false
-  $('autoStats').textContent=data.words.length+' đơn vị karaoke · '+aligned.skipped+' đoạn nhận diện bị bỏ qua. Kiểm tra cả những câu không có nhãn CHECK.'
+  $('autoStats').textContent=data.words.length+' đơn vị timing · '+aligned.skipped+' đoạn nhận diện bị bỏ qua. Kiểm tra cả những câu không có nhãn CHECK.'
   if(aligned.refinement?.status==='applied')$('autoStats').textContent+=' · Fine-tune: '+aligned.refinement.corrected_lines+' câu được căn lại.'
   else if(aligned.refinement?.status==='fallback')$('autoStats').textContent+=' · Fine-tune không khả dụng; dùng Whisper gốc.'
   for(const part of aligned.transcript){
@@ -219,7 +235,8 @@ function changeMode(){
  const romaji=$('mode').value==='romaji',auto=$('mode').value==='auto-ja'
  $('romaji').hidden=!romaji;$('asr').hidden=romaji||auto;$('automatic').hidden=!auto
  $('tag').value=(romaji||auto)?'k':'kf'
- $('run').textContent=auto?'Tạo karaoke Romaji tự động':romaji?'Căn âm và tạo timing':'Nhận diện và tạo timing'
+ $('run').textContent=auto?'Nhận diện và căn timing Romaji':romaji?'Căn âm và tạo timing':'Nhận diện và tạo timing'
+ updateKaraokeUI()
  statusMsg();clearOutput();data=null;aligned=null
 }
 $('mode').onchange=changeMode
@@ -239,6 +256,7 @@ $('run').onclick=()=>work($('mode').value==='auto-ja'?'Đang nhận diện tiế
  if($('mode').value==='auto-ja'){
   form.append('track',$('track').value)
   form.append('device',$('jaDevice').value);form.append('size',$('jaSize').value);form.append('vocals',$('jaVocals').value);form.append('refine',$('jaRefine').value)
+  form.append('timing_only','true')
   aligned=await post('/v2/auto',form)
   data={format:'aegisub-words-1',duration:aligned.duration,words:aligned.lines.flatMap(l=>l.words),source:'auto-romaji-v2',language:'ja',transcript:aligned.transcript,skipped:aligned.skipped}
   return refresh()
@@ -246,6 +264,7 @@ $('run').onclick=()=>work($('mode').value==='auto-ja'?'Đang nhận diện tiế
  if($('mode').value==='romaji'){
   if(!$('lyrics').value.trim())throw Error('Hãy nhập lời Romaji.')
   form.append('lyrics',$('lyrics').value);form.append('track',$('track').value)
+  form.append('timing_only','true')
   aligned=await post('/v2/align',form)
   data={format:'aegisub-words-1',duration:aligned.duration,words:aligned.lines.flatMap(l=>l.words),source:'romaji-v2'}
   return refresh()
@@ -258,7 +277,10 @@ $('demo').onclick=()=>work('Đang mở mẫu…',async()=>{
  $('fileText').textContent='＋ Chọn hoặc thả audio, video'
  data=await (await fetch('/demo')).json();await refresh()
 })
-for(const k of ['gap','chars','tag'])$(k).onchange=()=>work('Đang chia câu…',refresh)
+for(const k of ['gap','chars'])$(k).onchange=()=>work('Đang chia câu…',refresh)
+$('tag').onchange=()=>work('Đang xuất karaoke…',refresh)
+$('karaokeEnabled').onchange=()=>{updateKaraokeUI();return work('Đang đổi kiểu xuất…',refresh)}
+updateKaraokeUI()
 function setProfile(p,name){
  profile=p;$('profileText').textContent=p?'Đang dùng '+name:'Đang dùng quy tắc mặc định.'
  return refresh()
@@ -281,7 +303,7 @@ function download(name,text){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/octet-stream'}))
  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
-$('saveAss').onclick=()=>download(base+'.ass','\ufeff'+result.ass)
+$('saveAss').onclick=()=>download(base+(exportTag()==='off'?'.ass':'.karaoke.ass'),'\ufeff'+result.ass)
 $('saveWords').onclick=()=>download(base+'.words.json',JSON.stringify(data,null,2))
 $('saveModel').onclick=()=>download('timing.profile.json',JSON.stringify(trained,null,2))
 </script>

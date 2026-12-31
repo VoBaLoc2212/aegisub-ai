@@ -1,153 +1,293 @@
 # Aegisub AI architecture
 
-[README](../README.md) · [User guide](USAGE.md) · [Data and evaluation](DATA.md) · [Job backend](BACKEND.md)
+[README](../README.md) · [End-to-end workflow](WORKFLOW.md) · [Backend API](BACKEND.md) · [User guide](USAGE.md) · [Data and evaluation](DATA.md) · [Current project status](PROJECT_STATUS.md)
 
-## Deployment
+## 1. System overview
 
-Aegisub AI runs on one computer. The browser connects to FastAPI on a randomly assigned port at `127.0.0.1`. The command-line interface and batch trainer call the Python modules directly. JSON files carry results between runs, so the application needs neither a database nor a remote transcription service. Installing dependencies and downloading missing models require network access.
-
-```mermaid
-flowchart TD
-    UI["index.html"] --> API["app.py · FastAPI"]
-    CLI["python -m aegisub_ai"] --> ASR["recognize.py"]
-    API --> ASR
-    ASR -->|Optional separation| UVR["vocals.py"]
-    UVR -->|Isolated vocals| W["Whisper"]
-    ASR -->|Original mix| W
-    W --> D["Word timings"]
-    D --> P["pipeline.py"]
-    API -->|Export saved timings| P
-    CLI -->|Reflow saved timings| P
-    P --> T["timing.py"]
-    T --> L["Timed lines"]
-    L --> A["ass.py"]
-    A --> S["Karaoke ASS"]
-```
-
-## Asynchronous job backend
-
-The optional authenticated local FastAPI service uses SQLite for its persistent queue and isolated worker subprocesses for dataset preparation, training and karaoke generation. Training outputs are versioned by job ID; generation selects exact checkpoint IDs and reports hashes. The shared compute lock serializes backend jobs and desktop inference. See [backend architecture and API](BACKEND.md).
-
-## Automatic Japanese karaoke
-
-The [automatic workflow](AUTO_ROMAJI.md) uses the same v2 checkpoint as manual alignment. The FastAPI handler accepts the media, track and recognition settings. The CLI calls the same Python function.
+Aegisub AI is a local AI-assisted subtitle timing system. Timing generation
+and karaoke presentation are separate responsibilities: the model produces
+a reusable timeline, and the exporter optionally applies karaoke tags.
+The user can create an ordinary ASS or a karaoke ASS without rerunning
+recognition or alignment merely to change the output type.
 
 ```mermaid
 flowchart TD
-    A["Selected audio track"] --> B["Original mix"]
-    A --> C["Optional vocal separation"]
-    B --> D["Japanese Whisper transcription"]
-    C --> D
-    D --> E["Sudachi readings and Romaji units"]
-    B --> F["Whisper Base encoder and trained timing network"]
-    F --> G["Local alignment windows"]
-    E --> G
-    G --> H["Timed units and review flags"]
-    H --> I["ASS export"]
-    H --> J["Transcript and correction view"]
+    UI["Desktop browser · index.html"] --> DA["app.py · local FastAPI"]
+    CLIENT["Frontend or API client"] --> BE["Backend FastAPI /api/v1"]
+    CLI["CLI and batch tools"] --> CORE["Shared AI core"]
+    DA --> CORE
+    BE --> DB["SQLite job queue"]
+    DB --> WORKER["Isolated AI worker"]
+    WORKER --> CORE
+    WORKER --> TRAIN["Dataset and model training"]
+    TRAIN --> REG["Model registry"]
+    REG --> CORE
+    CORE --> TL["Canonical timed lines and units"]
+    TL --> PLAIN["Plain ASS renderer"]
+    TL -->|User enables karaoke| KARA["Optional karaoke renderer"]
+    TL --> JSON["Structured timing and review data"]
+    PLAIN --> ART["ASS / JSON artifacts"]
+    KARA --> ART
+    JSON --> ART
+    ART --> UI
+    ART --> BE
 ```
 
-The browser selects one recognition source. Vocal separation does not replace the original mix used to estimate boundaries. The dictionary is loaded on demand. A separate tokenizer handles each request. Automatic phrases are aligned in bounded groups so a missed verse has limited influence on later phrases.
+### Deployment
 
-## Supervised Romaji alignment
-
-The [v2 guide](ROMAJI.md) covers data preparation, evaluation and the pilot results. Both modes share FFmpeg decoding, the local upload lock and the ASS renderer. The v2 route preserves supplied line breaks and bypasses the word regrouping pipeline.
-
-```mermaid
-flowchart TD
-    A["Media"] --> B["16 kHz mono PCM"]
-    B --> C["Frozen Whisper Base and log Mel features"]
-    C --> D["Temporal convolution network"]
-    E["Manual karaoke spans"] --> F["Frame targets"]
-    F --> G["Supervised training"]
-    C --> G
-    G --> H["Best validation checkpoint"]
-    H --> D
-    D --> I["Monotone alignment"]
-    J["Romaji units and optional line ranges"] --> I
-    I --> K["ASS events and review flags"]
-```
-
-| Module in `aegisub_ai/v2` | Responsibility |
+| Component | Role |
 |---|---|
-| `dataset.py` | Validate a curated CSV, decode recordings and write a new dataset |
-| `features.py` | Check audio identity and group isolation, cache the 592 input channels |
-| `units.py` | Preserve display text and derive initial and vowel categories |
-| `network.py` | Generate frame labels, train and load the temporal classifier |
-| `align.py` | Score ordered unit spans with optional pauses, honor supplied windows and mark drafts for review |
-| `evaluate.py` | Compare full-song, fixed-line and uniform timings by unit index |
+| `start.bat` / `app.py` | Interactive desktop UI and synchronous local endpoints on a random loopback port |
+| `backend.bat` / `aegisub_ai.backend` | Authenticated, versioned REST API on a configurable loopback port (8765 by default) |
+| `outputs/backend/jobs.sqlite3` | Persistent job metadata, queue and status |
+| `outputs/backend/jobs/<id>/` | Private inputs, progress, logs and completed artifacts |
+| `models/` | Existing installed local checkpoints |
+| `outputs/expanded-v2/` | Prepared, group-isolated local dataset |
+| `aegisub_ai/` | Shared inference, training, alignment and export logic |
 
-## Module responsibilities
+The desktop UI does not require the job server to be running. Both surfaces
+use the same core models and a shared cross-process compute lock so one
+project does not start simultaneous desktop/GPU jobs. Direct CLI processes
+are independent; operators should avoid running competing CLI training or
+CUDA inference jobs concurrently.
 
-| Module | Inputs and outputs | Responsibilities |
-|---|---|---|
-| [app.py](../app.py) and [index.html](../index.html) | User files and settings → preview and downloads | Serve the page, restrict accepted hosts, check the process token, manage temporary uploads, and deliver results. |
-| [CLI entry point](../aegisub_ai/__main__.py) | Arguments and paths → files or console output | Dispatch `time`, `reflow`, `train`, `eval`, and `audit`. Reject existing output paths. |
-| [pipeline.py](../aegisub_ai/pipeline.py) | Word timings, settings, and optional profile → lines and ASS | Share export logic between the browser and CLI. Resolve local model directories before falling back to a model name. |
-| [recognize.py](../aegisub_ai/recognize.py) | Media → word timings | Select the audio track with FFmpeg, preserve the initial track delay, calculate root mean square energy, and request word timestamps from faster-whisper. |
-| [vocals.py](../aegisub_ai/vocals.py) | 44.1 kHz stereo → 16 kHz mono | Verify UVR weights, process 45-second blocks with up to two seconds of context on each side, and discard the margins. |
-| [timing.py](../aegisub_ai/timing.py) | Word timings → grouped lines | Validate time order, compute features, select line breaks, and constrain boundary shifts. |
-| [ass.py](../aegisub_ai/ass.py) | ASS → reference intervals, or timed lines → ASS | Filter by style, validate intervals, handle Unicode text, escape control characters, and generate karaoke tags. |
-| [learn.py](../aegisub_ai/learn.py) | Word timings and reference subtitles → profile or metrics | Assign labels, fit weights, and calculate line-level F1. |
-| [train_batch.py](../train_batch.py) and [batch.py](../aegisub_ai/batch.py) | Paired files → report, cache, and profile | Collect options, discover pairs, detect duplicates, reuse cached recognition results, and coordinate training and evaluation. |
+Media, lyrics, labels, model weights, cache files and personal output remain
+on the owner's machine. Dependency and pretrained model downloads may
+require Internet access, but the system does not fetch songs or lyrics.
 
-## Recognition and export
+## 2. Inference pipeline
+
+```mermaid
+flowchart TD
+    INPUT["Audio / video"] --> PCM["FFmpeg track selection; 16 kHz PCM"]
+    LYR["Optional supplied lyrics"] --> HAS{"Lyrics provided?"}
+    PCM --> HAS
+    HAS -->|Yes| NORMAL["Preserve Romaji units / convert Japanese readings"]
+    HAS -->|No, Japanese| JP["Whisper Japanese ASR"]
+    HAS -->|No, other language| ASR["Multilingual Whisper word timestamps"]
+    PCM --> FEATURES["Original mix acoustic features"]
+    JP --> SUDACHI["Sudachi → Romaji"]
+    NORMAL --> ALIGN["V2 monotone acoustic alignment"]
+    SUDACHI --> ALIGN
+    FEATURES --> ALIGN
+    ALIGN --> REFINE{"Optional CTC refinement for Auto Romaji?"}
+    REFINE -->|On and supported| CTC["Conservative proposals and realignment"]
+    REFINE -->|Off| DATA["Timed lines, units and CHECK"]
+    CTC --> DATA
+    ASR --> GROUP["Line grouping / optional timing profile"]
+    GROUP --> DATA
+    DATA --> EXPORT{"Output selection"}
+    EXPORT -->|Plain, default| ASS["subtitles.ass"]
+    EXPORT -->|Karaoke enabled| KASS["karaoke.ass · k or kf"]
+    DATA --> SAVED["result.json / words.json"]
+    SAVED -->|Render later, no new inference| EXPORT
+```
+
+### Supplied lyrics (Romaji / Japanese)
+
+The `align_romaji` path uses the user's lyrics rather than asking Whisper to
+guess them. It preserves phrase order, uses explicit `|` unit boundaries
+when supplied, and supports optional line time anchors. The backend can
+normalize Japanese lines using Sudachi before aligning them. The timing
+model extracts frozen Whisper Base encoder and log-Mel features from the
+original mix, predicts acoustic activity and unit boundaries, and performs
+monotone alignment with optional pauses. For accuracy, the decoder
+retains unit-level timing even when the requested output is plain subtitles.
+
+### Automatic Japanese-to-Romaji
+
+The `auto_romaji` path performs Japanese ASR, converts readings to Romaji,
+and aligns candidate phrases in bounded windows. Optional vocal separation
+is used for recognition, not as a replacement for the original mix in
+timing inference. When enabled with Whisper Small and the original mix,
+the locally fine-tuned CTC checkpoint proposes conservative changes to
+uncertain lines and invokes the same aligner again. It does not suppress
+the original uncertainty checks.
+
+### Multilingual recognition
+
+The generic ASR path recognizes the sung language and returns word
+timestamps. A grouping engine and optional learned line-timing profile
+select phrase boundaries. It is a different workflow from supervised
+Romaji forced alignment; arbitrary-language supplied-lyrics alignment
+is not currently implemented.
+
+## 3. Canonical timing and independent render step
+
+All inference paths produce a list of timed lines. Each line includes
+`start`, `end`, `text`, `words`, `review`, and a display label. The units
+inside `words` carry their own start/end centiseconds, displayed text and
+confidence/availability indicators. The timeline uses 0.01-second units.
+
+The output layer in `aegisub_ai/subtitle_export.py` accepts those timed
+lines; it has no audio decoder, model loader or training dependency.
+
+| Output | Rendering behavior |
+|---|---|
+| Plain ASS | Line start/end and text with no karaoke timing tags |
+| Karaoke ASS `k` | Discrete unit highlights using saved unit timing |
+| Karaoke ASS `kf` | Sweeping highlights using saved unit timing |
+
+The `CHECK` Actor field remains available in both output modes. If
+individual timestamps are unavailable, the existing ASS renderer keeps
+plain text for that line. Empty karaoke duration tags preserve pauses.
+Selecting a different export type does not change the model, the line
+boundaries, or the stored timing data.
+
+The desktop UI starts with ordinary subtitles, exposes a separate karaoke
+selector, and can switch output modes after alignment. Its V2 requests ask
+for timing-only output and use `POST /render/ass` on the existing timeline
+when a user enables karaoke. The backend's primary
+`POST /api/v1/subtitles/jobs` likewise defaults to ordinary ASS; the
+legacy `/karaoke/jobs` endpoint remains supported. A completed job retains
+`result.json`, so `GET /api/v1/jobs/{id}/render` can render either output
+without creating another AI job.
+
+See [workflow](WORKFLOW.md) and [API contract](BACKEND.md) for usage.
+
+## 4. Training architecture
+
+```mermaid
+flowchart TD
+    PAIR["User media + manually timed ASS"] --> PREP["Validate synchronization, tags, group split"]
+    PREP --> PCM["PCM recordings + labels.jsonl"]
+    PCM --> M["manifest.json; unique hashes"]
+    M --> CACHE["Cached acoustic features"]
+    CACHE --> TV2["Timing V2 training / resume"]
+    CACHE --> ASR["Lyrics acoustic training"]
+    ASR --> CTC["CTC sequence training / resume"]
+    TV2 --> VAL["Validation checkpoint selection"]
+    CTC --> VAL
+    VAL --> TEST["Held-out evaluation"]
+    TEST --> CAND["Separate candidate model and metrics"]
+    CAND --> SELECT["Explicit model selection for generation"]
+```
+
+### Timing V2
+
+The network learns frame-level activity, onset, offset and phonetic
+categories from clean karaoke spans. Frozen Whisper Base and log-Mel
+features provide 592 input channels at 20 ms frame intervals. The
+temporal convolutional network predicts boundary evidence. Training
+can start fresh or resume a compatible timing checkpoint on its source
+dataset. Full-song inference receives the supplied Romaji and phrase
+breaks, but no manual reference timestamps unless explicitly provided.
+
+### Lyrics recognition
+
+The acoustic stage uses a pinned Whisper Small encoder revision and
+supervises the last audio block plus the Romaji multi-task classifier.
+The sequence stage resumes that checkpoint, adds CTC blank supervision,
+and selects the best candidate using validation sequence error. A
+compatible sequence checkpoint can be resumed with the same dataset.
+The candidate complements Japanese Whisper recognition; it is not a
+replacement for the Japanese decoder and does not change the installed
+timing checkpoint.
+
+### Dataset and model safety
+
+Dataset preparation verifies train/validation/test separation by
+song group and SHA-256 audio identity. Training uses only train examples
+for gradient updates; validation selects checkpoints; test remains
+separate. A resume operation checks the source checkpoint's dataset
+and test leakage. Trained job checkpoints are stored under their own
+job IDs, with source/checkpoint/dataset hashes in the metadata. The
+working production files are never overwritten by a training job.
+
+The older line-timing profile trainer remains available independently
+for generic ASR data; it learns line breaks and offsets rather than unit
+boundaries. Its F1 metric is not a syllable-timing metric.
+
+## 5. Backend service
+
+The versioned service uses FastAPI, an authenticated loopback API, a
+SQLite queue and one isolated compute subprocess at a time. Submission
+returns a job ID immediately after upload validation; the client polls
+for status and downloads artifacts after success. Queued jobs survive a
+restart, interrupted running jobs become failed or cancelled, and
+partial output is not downloadable.
+
+```mermaid
+stateDiagram-v2
+    [*] --> queued
+    queued --> running
+    queued --> cancelled
+    running --> succeeded
+    running --> failed
+    running --> cancelled
+    succeeded --> [*]
+    failed --> [*]
+    cancelled --> [*]
+```
+
+Generation records checkpoint IDs and hashes. Dataset preparation,
+training and subtitle creation are individual job types. Rendering a
+saved completed timing job is a lightweight HTTP operation, outside
+the GPU queue. The service is not a multi-user remote deployment; do
+not expose it on the Internet without an appropriate security layer.
+
+## 6. Module responsibilities
+
+| Module | Responsibility |
+|---|---|
+| `app.py`, `index.html` | Desktop UI, process-token protection, preview, timing-only request and optional rendering controls |
+| `aegisub_ai/backend/api.py` | Authentication, upload validation, job and catalog endpoints, on-demand renderer |
+| `backend/store.py`, `backend/manager.py` | Persistent state, worker lifecycle, cancellation and shared compute lock |
+| `backend/worker.py`, `backend/catalog.py`, `backend/dataset_upload.py` | Workload orchestration, checkpoint/dataset resolution and safe labeled-data preparation |
+| `recognize.py`, `vocals.py` | FFmpeg decoding, multilingual ASR and optional vocal separation |
+| `timing.py`, `pipeline.py`, `learn.py` | Generic line grouping, reusable timings and historical profile learning |
+| `v2/dataset.py`, `v2/features.py`, `v2/network.py` | Prepared manifests, acoustic cache, timing model training and resume |
+| `v2/units.py`, `v2/japanese.py`, `v2/align.py`, `v2/automatic.py` | Romaji unit parsing, Japanese readings, alignment and automatic Japanese workflow |
+| `lyrics/encoder.py`, `lyrics/model.py`, `lyrics/train.py`, `lyrics/sequence_train.py` | Acoustic and CTC recognition training |
+| `lyrics/refine.py` | Conservative automatic Romaji correction proposals |
+| `subtitle_export.py`, `ass.py` | Independent plain/karaoke renderer, timing tags, escaping and ASS validation |
+| `v2/evaluate.py`, `lyrics/evaluate.py` | Held-out timing and automatic-recognition evaluation |
+| `__main__.py`, `v2/__main__.py`, `train_batch.py` | Local command-line and batch entry points |
+
+## 7. Desktop API and workflow
 
 ```mermaid
 sequenceDiagram
     participant U as Browser
-    participant S as FastAPI
-    participant R as Recognition
-    participant P as Timing and ASS export
-    U->>S: POST /read with media and settings
-    S->>R: Pass temporary file, track and model
-    R-->>S: Word timestamps in 10 ms units
-    S-->>U: Return JSON after temporary file cleanup
-    U->>S: POST /export with timestamps and optional profile
-    S->>P: Validate timings, group words and generate tags
-    P-->>S: Timed lines and ASS text
-    S-->>U: Return preview and subtitle data
-    Note over U,S: Changing the pause threshold or karaoke mode only repeats /export
+    participant S as Desktop FastAPI
+    participant T as AI timing core
+    participant E as ASS exporter
+    U->>S: POST /v2/align or /v2/auto, timing_only=true
+    S->>T: Media, lyrics or ASR settings
+    T-->>S: Timed lines and units
+    S-->>U: Timing JSON + plain ASS
+    U->>S: POST /render/ass, karaoke=true, tag=kf
+    S->>E: Saved timed lines
+    E-->>U: Karaoke ASS, same line timing
+    Note over U,E: No audio decode, recognition or alignment in the render step
 ```
 
-Each web process caches the most recently used Whisper model. A lock serializes recognition requests within that process. CLI and batch jobs run independently and can compete for system or GPU memory. The decoder holds the full PCM stream in memory. Test a short clip before processing a long video on a machine with limited RAM.
+| Endpoint | Request / response |
+|---|---|
+| `GET /`, `GET /demo` | UI page / simulated words for local preview |
+| `POST /read` | Media and ASR settings → generic word timings |
+| `POST /export` | Generic timings and line settings → grouped lines and requested ASS |
+| `POST /v2/align` | Media and supplied Romaji → V2 timings; `timing_only=true` returns only the plain ASS variant |
+| `POST /v2/auto` | Media and Japanese ASR settings → V2 timings and optional refinement; `timing_only=true` returns only plain ASS |
+| `POST /render/ass` | Timed lines, karaoke boolean and k/kf tag → ASS without AI inference |
+| `POST /train` | Matching word JSON and ASS → legacy line-timing profile |
 
-### Local HTTP API
+The desktop POST endpoints require the process token in `X-Aegisub`;
+the persistent backend uses a separate `X-Aegisub-Key`. The desktop
+worker holds media temporarily, while the persistent backend retains
+private artifacts in the job storage directory.
 
-| Endpoint | Request | Response |
-|---|---|---|
-| `GET /` | No body | HTML containing the process token |
-| `GET /demo` | No body | Simulated word timings |
-| `POST /read` | Multipart form with `media`, `language`, `size`, `device`, `vocals`, `track`, and `prompt` | An `aegisub-words-1` document |
-| `POST /export` | JSON with `data`, optional `model`, `tag`, `gap`, and `chars` | An object containing `lines` and `ass` |
-| `POST /train` | Multipart `files` field with matching `.words.json` and `.ass` files | An `aegisub-break-1` profile |
+## 8. Constraints and extension points
 
-The browser supplies the `X-Aegisub` header for every POST request. An invalid host or token returns HTTP 403. FastAPI returns 422 for request validation errors. The middleware converts processing exceptions into HTTP 400 responses with an `error` field. This local API has no multi-user authentication.
-
-## Batch training and cache reuse
-
-```mermaid
-flowchart TD
-    D["Training and test folders"] --> V{"Valid pair?"}
-    V -->|No| S["Log the reason in skipped"]
-    V -->|Yes| C{"Cached timings?"}
-    C -->|No| R["Run Whisper"]
-    R --> W["Word timings"]
-    C -->|Yes| W
-    W --> T{"Which split?"}
-    T -->|Training| L["Assign labels and fit the profile"]
-    L --> P["timing.profile.json"]
-    T -->|Test| E["Compare default and trained results"]
-    P --> E
-    E --> B["Write evaluation to report.json"]
-```
-
-Each run writes to a separate directory. The cache key incorporates the SHA-256 digest of the media, the recognition settings, and the cache format version. Editing an ASS file leaves cached word timings valid. Replacing model weights at the same path requires clearing the affected cache.
-
-The trainer processes training pairs before test pairs. For byte-identical media, the first accepted copy takes precedence. Alternate encodings and different recordings of the same song require manual split management. When a pair fails validation, the trainer records the reason and continues with other pairs. If the training split contains too few labels, the run records an error and produces no new profile.
-
-## Extending the system
-
-- **Recognition backend.** Return the [word timing schema](DATA.md#word-timings) from a replacement recognizer. Change the cache version if timestamp generation changes.
-- **Profile features.** If the feature count or order changes, increment the profile format version and add compatibility tests. Reusing weights in a different order can silently change line break scores.
-- **Syllable alignment.** Learning from karaoke tags would require syllable labels, alignment between lyrics and vocals, and a separate measure of timestamp error. The current line-level F1 score cannot measure syllable accuracy.
+- Supported input depends on FFmpeg decoding, selected track and model
+  compatibility. Very long recordings may need to be split.
+- The current supervised alignment is specialized for Japanese/Romaji.
+  Lyrics and recordings must match the sung version.
+- Karaoke is an output option, not a separate model or a prerequisite
+  for ordinary subtitle timing.
+- Keep cache keys, checkpoint versions, word schemas and audio identities
+  consistent when changing features or models.
+- Evaluate transcription and alignment separately on new held-out songs;
+  keep the `CHECK` review signal rather than masking uncertain results.
+- A remote or multi-user deployment would require authentication, quotas,
+  stronger storage controls and worker scheduling beyond the local API.

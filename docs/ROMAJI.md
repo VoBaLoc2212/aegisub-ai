@@ -6,7 +6,7 @@ V2 estimates when the supplied Romaji units are sung. It learns from manually ti
 
 ## Use the local model
 
-Open `start.bat`, select the recording, choose **V2** and check the zero-based audio track number. Paste every sung line, including repeated choruses. The channel, intro length and edits must match the recording. Start alignment, replay each line and download the ASS file.
+Open `start.bat`, select the recording, choose **V2** and check the zero-based audio track number. Paste every sung line, including repeated choruses. The channel, intro length and edits must match the recording. Start alignment, replay each line and download the ordinary ASS. Enable karaoke separately for unit highlights; switching output type reuses the same timings.
 
 Choose one of these formats per song. A pipe marks a unit boundary and disappears on export. Keep spaces where they should appear in the displayed words.
 
@@ -15,7 +15,7 @@ ka|ra|o|ke
 mi|ra|i
 ```
 
-When you know the line timings, supply the start and end in ASS time on every line. The aligner preserves these windows and inserts empty karaoke tags for pauses.
+When you know the line timings, supply the start and end in ASS time on every line. The aligner preserves these windows. When karaoke is enabled, the exporter inserts empty karaoke tags for pauses; ordinary ASS keeps the same windows without tags.
 
 ```text
 0:00:01.00 --> 0:00:03.00 ka|ra|o|ke

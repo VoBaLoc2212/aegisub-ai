@@ -72,6 +72,49 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(self.client.post(f"/api/v1/jobs/{job['id']}/cancel", headers=HEADERS).json()["status"], "cancelled")
         self.assertEqual(self.client.get(f"/api/v1/jobs/{job['id']}/artifacts", headers=HEADERS).status_code, 409)
 
+    def test_subtitle_jobs_default_plain_and_explicit_karaoke(self):
+        common = {"media": ("song.wav", b"media")}
+        r = self.client.post("/api/v1/subtitles/jobs", headers=HEADERS, files=common,
+                             data={"lyrics":"ka|na"})
+        self.assertEqual(r.status_code, 202, r.text)
+        self.assertEqual(r.json()["kind"], "subtitles")
+        self.assertFalse(r.json()["params"]["karaoke"])
+        self.assertEqual(r.json()["params"]["tag"], "off")
+        enabled = self.client.post("/api/v1/subtitles/jobs", headers=HEADERS, files=common,
+                                   data={"lyrics":"ka|na","karaoke":"true","tag":"kf"}).json()
+        self.assertTrue(enabled["params"]["karaoke"])
+        self.assertEqual(enabled["params"]["tag"], "kf")
+        legacy = self.client.post("/api/v1/karaoke/jobs", headers=HEADERS, files=common,
+                                  data={"lyrics":"ka|na"}).json()
+        self.assertTrue(legacy["params"]["karaoke"])
+        off = self.client.post("/api/v1/karaoke/jobs", headers=HEADERS, files=common,
+                               data={"lyrics":"ka|na","tag":"off"}).json()
+        self.assertFalse(off["params"]["karaoke"])
+
+    def test_render_completed_timing_without_new_job(self):
+        from aegisub_ai.ass import references
+        store = self.app.state.store
+        jid, path = store.allocate()
+        store.enqueue(jid, "subtitles", {})
+        store.claim()
+        self.assertEqual(self.client.get(f"/api/v1/jobs/{jid}/render", headers=HEADERS).status_code,409)
+        line = {"start":10,"end":60,"text":"kana","review":True,"words":[
+            {"start":10,"end":30,"text":"ka","plain":False},
+            {"start":30,"end":60,"text":"na","plain":False}]}
+        (path/"artifacts"/"result.json").write_text(json.dumps({"lines":[line]}),encoding="utf-8")
+        (path/"result_manifest.json").write_text(json.dumps({"artifacts":[
+            {"name":"result.json","media_type":"application/json","size_bytes":1}]}),encoding="utf-8")
+        store.finish(jid,"succeeded")
+        a = self.client.get(f"/api/v1/jobs/{jid}/render", headers=HEADERS)
+        b = self.client.get(f"/api/v1/jobs/{jid}/render?karaoke=true&tag=kf", headers=HEADERS)
+        self.assertEqual(a.status_code,200);self.assertEqual(b.status_code,200)
+        self.assertNotIn(r"\k",a.text)
+        self.assertIn(r"{\kf20}ka",b.text)
+        self.assertEqual(references(a.text),references(b.text))
+        self.assertIn("CHECK",a.text);self.assertIn("CHECK",b.text)
+        self.assertEqual(len(store.list()),1)
+        self.assertEqual(sorted(p.name for p in (path/"artifacts").iterdir()),["result.json"])
+
     def test_karaoke_validation(self):
         p = "/api/v1/karaoke/jobs"
         self.assertEqual(self.client.post(p, headers=HEADERS, files={"media":("bad.exe",b"x")}).status_code, 422)

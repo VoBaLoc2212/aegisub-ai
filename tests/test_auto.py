@@ -100,6 +100,25 @@ class AutoTests(unittest.TestCase):
             )
             self.assertEqual(set(res.json()["versions"]), {"k", "kf", "off"})
 
+    def test_timing_only_then_render_karaoke_without_recognition(self):
+        client = TestClient(app.app, base_url="http://localhost")
+        header = {"X-Aegisub": app.TOKEN}
+        original = automatic_project(scores(), [segment("あいうえお",0.4,2.4)],1200,"off")
+        with patch("aegisub_ai.v2.automatic.run_auto",return_value=original) as backend:
+            response = client.post("/v2/auto",headers=header,files={"media":("file.wav",b"test")},
+                                   data={"timing_only":"true"})
+            self.assertEqual(response.status_code,200,response.text[:200])
+            saved=response.json()
+            self.assertEqual(set(saved["versions"]),{"off"})
+            self.assertEqual(backend.call_args.kwargs["tag"],"off")
+            self.assertNotIn(r"\k",saved["versions"]["off"])
+            rendered = client.post("/render/ass",headers=header,
+                                   json={"lines":saved["lines"],"karaoke":True,"tag":"kf"})
+            self.assertEqual(rendered.status_code,200,rendered.text[:200])
+            self.assertIn(r"\kf",rendered.json()["ass"])
+            self.assertEqual(references(saved["versions"]["off"]),references(rendered.json()["ass"]))
+            self.assertEqual(backend.call_count,1)
+
     @unittest.skipUnless(importlib.util.find_spec("torch"), "requires v2")
     def test_vocals_for_asr_only(self):
         mix = np.ones(192000, dtype="f")

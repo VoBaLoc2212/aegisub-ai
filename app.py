@@ -78,11 +78,14 @@ def read(
         )
 
 
-def karaoke_versions(result):
+def karaoke_versions(result, timing_only=False):
     from aegisub_ai.ass import render
 
-    result["versions"] = {tag: render(result["lines"], tag) for tag in ("kf", "off")}
-    result["versions"]["k"] = result.pop("ass")
+    result["versions"] = {"off": render(result["lines"], "off")}
+    if not timing_only:
+        result["versions"]["kf"] = render(result["lines"], "kf")
+        result["versions"]["k"] = result["ass"]
+    result.pop("ass")
     return result
 
 
@@ -94,6 +97,7 @@ def automatic_romaji(
     device: Literal["cpu", "cuda"] = Form("cpu"),
     vocals: bool = Form(False),
     refine: bool = Form(True),
+    timing_only: bool = Form(False),
 ):
     from aegisub_ai.v2.automatic import run_auto
 
@@ -101,9 +105,10 @@ def automatic_romaji(
         path = Path(folder) / "input.media"
         with path.open("wb") as f:
             shutil.copyfileobj(media.file, f)
-        return karaoke_versions(
-            run_auto(path, track=track, size=size, device=device, vocals=vocals, refine=refine)
-        )
+        options = {"track": track, "size": size, "device": device, "vocals": vocals, "refine": refine}
+        if timing_only:
+            options["tag"] = "off"
+        return karaoke_versions(run_auto(path, **options), timing_only)
 
 
 @app.post("/v2/align")
@@ -111,6 +116,7 @@ def align_romaji(
     media: UploadFile,
     lyrics: str = Form(min_length=1, max_length=30000),
     track: int = Form(0, ge=0),
+    timing_only: bool = Form(False),
 ):
     from aegisub_ai.v2.align import run
 
@@ -118,7 +124,21 @@ def align_romaji(
         path = Path(folder) / "input.media"
         with path.open("wb") as f:
             shutil.copyfileobj(media.file, f)
-        return karaoke_versions(run(path, lyrics, track))
+        result = run(path, lyrics, track, tag="off") if timing_only else run(path, lyrics, track)
+        return karaoke_versions(result, timing_only)
+
+
+class RenderRequest(BaseModel):
+    lines: list[dict] = Field(min_length=1, max_length=10000)
+    karaoke: bool = False
+    tag: Literal["k", "kf"] = "kf"
+
+
+@app.post("/render/ass")
+def render_timed_ass(config: RenderRequest):
+    from aegisub_ai.subtitle_export import render_ass
+
+    return {"ass": render_ass(config.lines, karaoke=config.karaoke, tag=config.tag)}
 
 
 class Settings(BaseModel):

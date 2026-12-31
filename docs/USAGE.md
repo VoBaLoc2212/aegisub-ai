@@ -44,9 +44,9 @@ The application displays Vietnamese labels. The first tab handles timing and the
 1. Drag an audio or video file into the source panel. Common formats include MP3, WAV, FLAC, M4A, MP4, and MKV. The available formats depend on the installed FFmpeg decoder.
 2. Select the language being sung. Start with Whisper `small` on CPU. Use `tiny` for a quick test. NVIDIA CUDA requires compatible GPU drivers and CTranslate2 libraries.
 3. Choose the original mix first. If the backing track overwhelms the vocals, try the second source option, UVR. Separation runs on CPU and adds processing time. The preview always plays the original recording. A keyword prompt can help with names and unusual words, but it cannot force the recording to align with supplied lyrics.
-4. Choose `\kf` for a color sweep, `\k` for an instant change, or the third option for line timing only. Start recognition. The first use of each model requires an internet connection to download its weights. No API key is needed.
+4. Keep **ordinary ASS** for line timing or enable karaoke, then select `\kf` for a color sweep or `\k` for an instant change. Start recognition. The first use of each model requires an internet connection to download its weights. No API key is needed.
 5. Click any line to replay it. Orange segments and `CHECK` flags identify lines worth reviewing. The browser highlights words at their start times. Preview the actual color sweep in Aegisub or a player with libass support.
-6. Adjust the karaoke mode, character limit, pause threshold, or timing profile without rerunning Whisper. The default settings force a break at 650 ms of silence between words and limit lines to 44 characters and 7 seconds. A single long word or a segment with no individual timestamps stays intact.
+6. Enable or disable karaoke, change its tag, or adjust the character limit, pause threshold or timing profile without rerunning Whisper. V2 reuses the saved timeline for output-only changes. The default settings force a break at 650 ms of silence between words and limit lines to 44 characters and 7 seconds. A single long word or a segment with no individual timestamps stays intact.
 7. Download both files. Open the ASS file and the matching recording in Aegisub. Check the Actor column, long notes, introductions, and repeated choruses. Keep the `.words.json` file for training or regrouping lines.
 
 ## Train from recordings and manually timed ASS files
@@ -120,7 +120,7 @@ python -m unittest discover -s tests -v
 | No audio or the wrong voice | Verify that the selected track exists and contains the vocals. The first track is 0. |
 | Browser playback fails | The browser may lack a codec that FFmpeg can decode. Open the exported ASS and original recording in Aegisub. |
 | Missing or incorrect words | Listen for rapid delivery, sustained notes, harmonies, and loud backing tracks. Try UVR or a different recognition model. Whisper may also transcribe dialogue or invent words during instrumental passages. |
-| A line has no karaoke tags | If individual timestamps are unavailable, the exporter retains the line timing and marks the Actor field `CHECK`. One recognized unit can span multiple syllables, especially in Japanese, Korean, or Chinese. |
+| A line has no karaoke tags | Ordinary ASS deliberately has no karaoke tags. With karaoke enabled, if individual timestamps are unavailable the exporter still retains line timing. Review CHECK lines; one recognized unit can span multiple syllables. |
 | GPU initialization fails | Switch to CPU and check CUDA compatibility before retrying on the GPU. |
 | A model download fails | Check connectivity. For offline use, place a complete CTranslate2 model in `models/small/` and choose `small`. Other sizes follow the same convention. The CLI also accepts a model directory through `--model`. |
 | A long video exhausts memory | The application decodes the full audio stream in memory and needs temporary storage. Try a short excerpt first. |

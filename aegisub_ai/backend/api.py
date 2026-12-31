@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -120,7 +120,7 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
             length = request.headers.get("content-length")
             if length:
                 try:
-                    limit = MAX_MEDIA if request.url.path.endswith("/karaoke/jobs") else MAX_ZIP
+                    limit = MAX_MEDIA if request.url.path.endswith(("/karaoke/jobs", "/subtitles/jobs")) else MAX_ZIP
                     if int(length) > limit + 4 * 1024**2:
                         return JSONResponse({"detail": "Request exceeds upload limit"}, status_code=413)
                 except ValueError:
@@ -170,7 +170,7 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
     def jobs(
         limit: int = Query(50, ge=1, le=200),
         offset: int = Query(0, ge=0),
-        kind: Literal["karaoke", "train", "prepare_dataset"] | None = None,
+        kind: Literal["subtitles", "karaoke", "train", "prepare_dataset"] | None = None,
         status: Literal["queued", "running", "succeeded", "failed", "cancelled"] | None = None,
     ):
         return {"items": [store.metadata(j) for j in store.list(limit, offset, kind, status)]}
@@ -214,6 +214,28 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         if not item or path.parent != base.resolve() or not path.is_file():
             raise HTTPException(404, "Artifact not found")
         return FileResponse(path, media_type=item["media_type"], filename=name)
+
+    @router.get("/jobs/{job_id}/render")
+    def render_completed(job_id: str, karaoke: bool = Query(False), tag: Literal["k", "kf"] = Query("kf")):
+        """Render an existing completed timing job without running AI again."""
+        from ..subtitle_export import render_ass
+
+        value = store.metadata(job_or_404(job_id))
+        if value["kind"] not in ("subtitles", "karaoke"):
+            raise HTTPException(422, "Job does not contain subtitle timings")
+        if value["status"] != "succeeded" or not value["result"]:
+            raise HTTPException(409, "Timing job is not complete")
+        if not any(a["name"] == "result.json" for a in value["result"]["artifacts"]):
+            raise HTTPException(409, "Saved timing data is unavailable")
+        path = store.directory(job_id) / "artifacts" / "result.json"
+        try:
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            ass = render_ass(saved["lines"], karaoke=karaoke, tag=tag)
+        except (OSError, ValueError, TypeError, KeyError):
+            raise HTTPException(409, "Saved timing data is invalid or unavailable") from None
+        name = f"karaoke-{tag}.ass" if karaoke else "subtitles.ass"
+        return Response(ass.encode("utf-8-sig"), media_type="text/plain",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
     @router.get("/datasets")
     def datasets():
@@ -261,8 +283,10 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
             raise HTTPException(422, "lyrics_acoustic starts from the pinned base encoder; omit source_model")
         return create_job("train", params)
 
-    @router.post("/karaoke/jobs", status_code=202)
-    def karaoke(
+    @router.post("/subtitles/jobs", status_code=202)
+    @router.post("/karaoke/jobs", status_code=202, deprecated=True)
+    def create_subtitles(
+        request: Request,
         media: UploadFile = File(...),
         lyrics: str | None = Form(None, max_length=MAX_LYRICS),
         lyrics_file: UploadFile | None = File(None),
@@ -274,6 +298,7 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         device: Literal["cpu", "cuda"] = Form("cpu"),
         vocals: bool = Form(False),
         refine: bool = Form(True),
+        karaoke: bool | None = Form(None),
         tag: Literal["k", "kf", "off"] = Form("k"),
         timing_model: str = Form("timing-default", max_length=64),
         lyrics_model: str = Form("lyrics-default", max_length=64),
@@ -305,17 +330,20 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
                 raise HTTPException(422, "Automatic Romaji requires base, small, medium or large-v3")
             if mode == "auto_romaji" and refine and lyrics_model != "lyrics-default":
                 ensure_model(lyrics_model, {"lyrics_ctc"})
+        legacy = request.url.path.endswith("/karaoke/jobs")
+        karaoke_enabled = (legacy if karaoke is None else karaoke) and tag != "off"
         params = {
             "media_file": "media" + suffix, "mode": mode, "lyrics_format": lyrics_format,
             "language": language, "track": track, "size": size, "device": device,
-            "vocals": vocals, "refine": refine, "tag": tag,
+            "vocals": vocals, "refine": refine, "karaoke": karaoke_enabled,
+            "tag": tag if karaoke_enabled else "off",
             "timing_model": timing_model, "lyrics_model": lyrics_model,
         }
         def prepare(path):
             save_upload(media, path / "inputs" / params["media_file"], MAX_MEDIA)
             if lyrics is not None:
                 (path / "inputs" / "lyrics.txt").write_text(lyrics, encoding="utf-8")
-        return create_job("karaoke", params, prepare)
+        return create_job("karaoke" if legacy else "subtitles", params, prepare)
 
     app.include_router(router)
     return app

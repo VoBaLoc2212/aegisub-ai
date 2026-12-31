@@ -23,6 +23,10 @@ Replace `Romaji` with the relevant style, or omit the option to use all dialogue
 
 The command exits with code 0 when at least one pair passes and there are no issues. It exits with code 1 for an empty folder or any reported issue. The audit does not run recognition. Listen to the beginning and end of each recording to catch differences in intro length or playback speed. Keep each song entirely in one split.
 
+## Output mode and reusable timeline
+
+Plain ASS and karaoke ASS are rendered from the same line and unit timing. Ordinary ASS contains no karaoke tags. The backend keeps the complete structured timeline in `result.json` and the reusable unit timing in `words.json`; its `export` metadata describes whether karaoke was enabled. A completed timeline can be rendered again without recognition or alignment. Training references still require the manually timed labels described below. See [workflow](WORKFLOW.md).
+
 ## Word timings
 
 Internal timestamps are integers in centiseconds. One unit is 10 ms. Each interval includes its start and excludes its end. This example represents a word that begins at 1.00 seconds and ends at 1.29 seconds in a 2.40-second recording.

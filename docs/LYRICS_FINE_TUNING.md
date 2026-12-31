@@ -24,7 +24,7 @@ python -m aegisub_ai.v2 auto song.wav --size small --device cuda -o outputs/song
 python -m aegisub_ai.v2 auto song.wav --size small --no-lyrics-refinement -o outputs/song.baseline.ass
 ```
 
-The original Japanese transcript remains visible for inspection. Direct Romaji
+The original Japanese transcript remains visible for inspection. Recognition refinement and karaoke presentation are independent; ordinary ASS is the default and karaoke can be enabled from the saved timeline. See [workflow](WORKFLOW.md). Direct Romaji
 corrections may use different unit grouping and spacing. Always listen to the
 export before publication, including unflagged lines.
 

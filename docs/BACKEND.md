@@ -1,9 +1,9 @@
 # Aegisub AI job backend
 
-[README](../README.md) · [Architecture](ARCHITECTURE.md) · [Romaji timing](ROMAJI.md) · [Lyrics fine-tuning](LYRICS_FINE_TUNING.md)
+[README](../README.md) · [Architecture](ARCHITECTURE.md) · [Workflow](WORKFLOW.md) · [Current status](PROJECT_STATUS.md) · [Romaji timing](ROMAJI.md) · [Lyrics fine-tuning](LYRICS_FINE_TUNING.md)
 
 The backend exposes a stable, authenticated REST API for training, model
-selection and generating Aegisub karaoke from a media recording with or
+selection and generating ordinary Aegisub subtitles or optional karaoke from a media recording with or
 without a supplied transcript. Long operations run in an isolated subprocess
 instead of occupying an HTTP request. The existing desktop UI and CLI still
 work; they use the same AI implementation.
@@ -18,12 +18,13 @@ flowchart LR
     DB --> WORKER["Single compute worker"]
     WORKER --> PREP["Validate and prepare datasets"]
     WORKER --> TRAIN["Train timing / acoustic / CTC"]
-    WORKER --> GEN["Media + lyrics or ASR → karaoke"]
+    WORKER --> GEN["Media + lyrics or ASR → timed lines"]
+    GEN --> EXPORT["Plain ASS / optional karaoke"]
     PREP --> REG["Dataset registry"]
     TRAIN --> MODELS["Candidate model registry"]
     REG --> TRAIN
     MODELS --> GEN
-    GEN --> STORAGE
+    EXPORT --> STORAGE
     TRAIN --> STORAGE
     STORAGE --> API
 ```
@@ -77,13 +78,15 @@ The default storage root is `outputs/backend`, and `--root` selects another priv
 | POST /api/v1/datasets/jobs | Upload and prepare a labeled dataset ZIP |
 | GET /api/v1/models | List compatible local and job-trained models |
 | POST /api/v1/training/jobs | Train an isolated candidate checkpoint |
-| POST /api/v1/karaoke/jobs | Generate ASS from uploaded audio/video and optional lyrics |
+| POST /api/v1/subtitles/jobs | Generate timed ASS, with optional karaoke |
+| POST /api/v1/karaoke/jobs | Legacy alias; karaoke enabled by default for compatibility |
 | GET /api/v1/jobs | Paginated job list, filter by kind or status |
 | GET /api/v1/jobs/{id} | Status, progress, parameters and result summary |
 | GET /api/v1/jobs/{id}/log | Tail of the worker log |
 | POST /api/v1/jobs/{id}/cancel | Request cancellation |
 | GET /api/v1/jobs/{id}/artifacts | List completed downloadable files |
 | GET /api/v1/jobs/{id}/artifacts/{name} | Download a completed file |
+| GET /api/v1/jobs/{id}/render | Render plain ASS or karaoke from saved timing without AI |
 
 Submission returns HTTP **202 Accepted** and a job ID. Poll the job rather
 than waiting on the upload request. The lifecycle is:
@@ -101,9 +104,9 @@ marked failed (or cancelled if cancellation had been requested), not silently
 resumed; queued jobs are recovered. Submit a new job to retry. A failed or
 cancelled job cannot expose a partial artifact through the API.
 
-## Generate Aegisub karaoke
+## Generate Aegisub subtitles (karaoke optional)
 
-Submit multipart form data to `POST /api/v1/karaoke/jobs`.
+Submit multipart form data to `POST /api/v1/subtitles/jobs`. Ordinary subtitles are the default. The legacy `/api/v1/karaoke/jobs` alias remains available and defaults to karaoke for backward compatibility.
 
 | Field | Description |
 |---|---|
@@ -120,7 +123,8 @@ Submit multipart form data to `POST /api/v1/karaoke/jobs`.
 | vocals | Use optional vocal separation for recognition |
 | refine | Enable CTC refinement where supported |
 | language | Recognition language for multilingual mode |
-| tag | k, kf or off |
+| karaoke | Optional boolean; false by default on the new subtitle route |
+| tag | k or kf when karaoke is enabled; off forces ordinary ASS |
 
 When lyrics are supplied, `auto` uses the supervised Romaji alignment path;
 it is not an ASR request. Explicit Romaji units separated by `|` are preserved,
@@ -134,30 +138,46 @@ Example using PowerShell and the generated key:
 
 ```powershell
 $key = (Get-Content outputs/backend/api-key.txt -Raw).Trim()
-curl.exe -H "X-Aegisub-Key: $key" -F "media=@song.mp4" -F "lyrics_file=@romaji.txt" -F "tag=kf" http://127.0.0.1:8765/api/v1/karaoke/jobs
+curl.exe -H "X-Aegisub-Key: $key" -F "media=@song.mp4" -F "lyrics_file=@romaji.txt" http://127.0.0.1:8765/api/v1/subtitles/jobs
 ```
+
+Enable karaoke explicitly by adding `-F "karaoke=true"` with `tag=k` or `tag=kf`. The default plain export keeps the same unit timing internally, so karaoke can be added later without reprocessing the recording.
 
 For audio-only automatic Japanese recognition:
 
 ```powershell
-curl.exe -H "X-Aegisub-Key: $key" -F "media=@song.wav" -F "mode=auto_romaji" -F "device=cuda" -F "size=small" http://127.0.0.1:8765/api/v1/karaoke/jobs
+curl.exe -H "X-Aegisub-Key: $key" -F "media=@song.wav" -F "mode=auto_romaji" -F "device=cuda" -F "size=small" -F "karaoke=true" -F "tag=kf" http://127.0.0.1:8765/api/v1/subtitles/jobs
 ```
 
 A successful job exports:
 
 | Artifact | Content |
 |---|---|
-| karaoke.ass | Primary ASS with requested karaoke tag |
-| karaoke-k.ass | Instant syllable highlights |
-| karaoke-kf.ass | Sweeping syllable highlights |
-| lines.ass | Line timings without karaoke tags |
+| subtitles.ass | Ordinary ASS (always generated; primary when karaoke is off) |
+| lines.ass | Backward-compatible alias for ordinary ASS |
+| karaoke.ass | Primary karaoke ASS, only when enabled |
+| karaoke-k.ass / karaoke-kf.ass | Both karaoke styles, only when enabled |
 | lyrics.txt | Generated/aligned Romaji or recognized text |
 | words.json | Timed units and recognition metadata |
-| result.json | Structured lines, timings and checkpoint identities |
+| result.json | Structured lines, timing data, export selection and checkpoint identities |
 
 The job summary reports line count, duration, unit count, CHECK count,
-refinement results, and checkpoint IDs and SHA-256 hashes. Review the ASS
-while playing the source audio before publication.
+refinement results, checkpoint IDs and SHA-256 hashes, and an `export` object containing `karaoke_enabled`, `karaoke_tag` and `primary_artifact`. Review the ASS while playing the source audio before publication.
+
+### Render karaoke after timing
+
+A successful plain subtitle job does not include karaoke files. The saved
+line and unit timing remains available. Render it on demand:
+
+```powershell
+$id = "<completed-subtitle-job-id>"
+curl.exe -H "X-Aegisub-Key: $key" "http://127.0.0.1:8765/api/v1/jobs/$id/render?karaoke=true&tag=kf" -o karaoke.ass
+curl.exe -H "X-Aegisub-Key: $key" "http://127.0.0.1:8765/api/v1/jobs/$id/render?karaoke=false" -o subtitles.ass
+```
+
+This endpoint returns ASS bytes directly from saved timing data. It does
+not create a job, run FFmpeg, load a model or alter the original artifacts.
+The line start/end times and CHECK flags remain unchanged.
 
 ## Train a model
 
@@ -236,7 +256,7 @@ Invoke-RestMethod -Headers $headers -Uri "http://127.0.0.1:8765/api/v1/jobs/$id/
 Invoke-WebRequest -Headers $headers -Uri "http://127.0.0.1:8765/api/v1/jobs/$id/artifacts/model.pt" -OutFile candidate.pt
 ```
 
-For a karaoke job, substitute the job ID and `karaoke.ass`.
+For a subtitle job, substitute its ID and `subtitles.ass` (or use the `export.primary_artifact` returned by the job). A karaoke-enabled job also publishes `karaoke.ass`.
 
 ## Operational limits and privacy
 

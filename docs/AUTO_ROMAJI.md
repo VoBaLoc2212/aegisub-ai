@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Timing model](ROMAJI.md) · [Architecture](ARCHITECTURE.md) · [Lyrics fine-tuning](LYRICS_FINE_TUNING.md)
 
-Start with an audio or video file containing Japanese vocals. The automatic mode recognizes the words, generates Romaji, finds karaoke boundaries and exports an editable Aegisub track. It requires no transcript, ASS input or lyrics lookup.
+Start with an audio or video file containing Japanese vocals. The automatic mode recognizes the words, generates Romaji and estimates timed units for an editable Aegisub track. Karaoke is optional; ordinary ASS is the desktop and new backend default. It requires no transcript, ASS input or lyrics lookup.
 
 ## Set up a new machine
 
@@ -20,7 +20,7 @@ Place a trusted local v2 timing checkpoint at `models/romaji-v2.pt` or [train a 
 1. Run `start.bat` on Windows or `python app.py` from the project root.
 2. Choose an audio or video file. In the mode selector, choose the v2 option with the arrow pointing to Romaji. Select the audio track, starting at zero.
 3. Start with multilingual Whisper Small and the original mix. The CPU option works without CUDA. For NVIDIA recognition, use compatible CUDA and cuDNN libraries. The Windows launcher also checks for the local CUDA runtime under `.tools/torch-cu128/torch/lib`.
-4. Choose `\k` for discrete highlights, `\kf` for sweeps, or line timing alone. Start the run. For quiet vocals, try UVR separation and compare the words.
+4. Keep ordinary ASS, or enable karaoke and choose `\k` for discrete highlights or `\kf` for sweeps. Start the run. You can change the output type after timing without rerunning AI. For quiet vocals, try UVR separation and compare the words.
 5. Click a line to replay it. Expand the Japanese transcript to see which recognition segments supplied each numbered line. The counter reports discarded segments. Check every chorus and the beginning and end of the song, including lines without a review flag.
 6. Download the ASS file and open it with the original recording in Aegisub. The Romaji text download is plain text. The words JSON includes timed units, Japanese recognition segments and zero-based output row indices. To correct the draft, use the edit action. It transfers the recognized units to the manual editor with pipe separators and keeps the selected recording. Save the draft before switching modes. A manual rerun can change line times.
 

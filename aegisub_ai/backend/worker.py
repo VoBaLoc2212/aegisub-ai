@@ -80,14 +80,15 @@ def normalize_lyrics(text, fmt):
     return "\n".join(out)
 
 
-def karaoke(job_dir, params, store):
-    from ..ass import render
+def generate_subtitles(job_dir, params, store):
+    from ..subtitle_export import variants
     from ..pipeline import export_project, resolve_model
 
     artifacts = job_dir / "artifacts"
     media = job_dir / "inputs" / params["media_file"]
     mode = params["mode"]
     tag = params["tag"]
+    karaoke_enabled = params.get("karaoke", tag != "off")
     checkpoints = {}
     status(job_dir, "recognition_or_alignment", 10, mode)
     if mode == "multilingual":
@@ -97,7 +98,7 @@ def karaoke(job_dir, params, store):
             media, resolve_model(params["size"]), params["language"],
             params["device"], params["track"], "", params["vocals"]
         )
-        result = export_project(data, tag=tag)
+        result = export_project(data, tag="off")
         result["duration"] = data["duration"]
     else:
         _, timing = model_path(store, params["timing_model"], {"timing_v2"})
@@ -109,7 +110,7 @@ def karaoke(job_dir, params, store):
                 (job_dir / "inputs" / "lyrics.txt").read_text(encoding="utf-8"),
                 params["lyrics_format"],
             )
-            result = run(media, lyrics, track=params["track"], tag=tag, checkpoint=timing)
+            result = run(media, lyrics, track=params["track"], tag="off", checkpoint=timing)
         else:
             from ..v2.automatic import run_auto
 
@@ -124,7 +125,7 @@ def karaoke(job_dir, params, store):
                         raise
                     refine = False
             result = run_auto(
-                media, track=params["track"], tag=tag, checkpoint=timing,
+                media, track=params["track"], tag="off", checkpoint=timing,
                 size=params["size"], device=params["device"], vocals=params["vocals"],
                 refine=refine, lyrics_checkpoint=lyric_model,
             )
@@ -142,13 +143,11 @@ def karaoke(job_dir, params, store):
                 data[key] = result[key]
     status(job_dir, "exporting", 90)
     outputs = []
-    for t, name in [("k", "karaoke-k.ass"), ("kf", "karaoke-kf.ass"), ("off", "lines.ass")]:
+    files, export_info = variants(result["lines"], karaoke=karaoke_enabled, tag=tag)
+    for name, ass in files.items():
         path = artifacts / name
-        path.write_text(render(result["lines"], t), encoding="utf-8-sig")
+        path.write_text(ass, encoding="utf-8-sig")
         outputs.append(artifact(path, "text/plain"))
-    primary = artifacts / "karaoke.ass"
-    primary.write_text(result["ass"], encoding="utf-8-sig")
-    outputs.append(artifact(primary, "text/plain"))
     path = artifacts / "lyrics.txt"
     path.write_text("\n".join(line["text"] for line in result["lines"]), encoding="utf-8")
     outputs.append(artifact(path, "text/plain"))
@@ -156,7 +155,7 @@ def karaoke(job_dir, params, store):
     atomic_json(path, data)
     outputs.append(artifact(path, "application/json"))
     path = artifacts / "result.json"
-    atomic_json(path, {**{k: v for k, v in result.items() if k != "ass"}, "checkpoints": checkpoints})
+    atomic_json(path, {**{k: v for k, v in result.items() if k != "ass"}, "checkpoints": checkpoints, "export": export_info})
     outputs.append(artifact(path, "application/json"))
     return {
         "mode": mode, "lines": len(result["lines"]),
@@ -164,6 +163,7 @@ def karaoke(job_dir, params, store):
         "check_lines": sum(bool(line["review"]) for line in result["lines"]),
         "refinement": result.get("refinement"),
         "checkpoints": checkpoints,
+        "export": export_info,
         "artifacts": outputs,
     }
 
@@ -252,8 +252,8 @@ def execute(path):
     if config["id"] != job_dir.name:
         raise ValueError("Invalid job configuration")
     status(job_dir, "starting", 1)
-    if config["kind"] == "karaoke":
-        result = karaoke(job_dir, config["params"], store)
+    if config["kind"] in ("subtitles", "karaoke"):
+        result = generate_subtitles(job_dir, config["params"], store)
     elif config["kind"] == "train":
         result = train(job_dir, config["params"], store)
     elif config["kind"] == "prepare_dataset":

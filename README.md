@@ -1,13 +1,13 @@
 # Aegisub AI
 
-Create an editable karaoke subtitle track from an audio or video file. Aegisub AI estimates word timings, groups words into lyric lines, and exports an Advanced SubStation Alpha (ASS) file. You can also train a timing profile from songs you have already timed by hand.
+Create an editable subtitle track from an audio or video file, with optional karaoke highlighting. Aegisub AI estimates word timings, groups words into lyric lines, and exports an Advanced SubStation Alpha (ASS) file. You can also train a timing profile from songs you have already timed by hand.
 
-[Automatic Japanese karaoke](docs/AUTO_ROMAJI.md) · [Lyrics fine-tuning](docs/LYRICS_FINE_TUNING.md) · [Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md) · [Backend API](docs/BACKEND.md)
+[Automatic Japanese karaoke](docs/AUTO_ROMAJI.md) · [Lyrics fine-tuning](docs/LYRICS_FINE_TUNING.md) · [Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md) · [Backend API](docs/BACKEND.md) · [End-to-end workflow](docs/WORKFLOW.md) · [Current project status](docs/PROJECT_STATUS.md)
 
 | What you have | Where to start | What you get |
 |---|---|---|
-| A Japanese recording and a trained v2 checkpoint | Select the automatic Japanese-to-Romaji mode | Romaji karaoke, a Japanese transcript for review and editable timings |
-| A recording, Romaji lyrics and a trained v2 model | Choose **V2** in the browser | One ASS event per supplied line, with karaoke units and pauses |
+| A Japanese recording and a trained v2 checkpoint | Select the automatic Japanese-to-Romaji mode | Romaji subtitles or karaoke, a Japanese transcript for review and editable timings |
+| A recording, Romaji lyrics and a trained v2 model | Choose **V2** in the browser | One ASS event per supplied line; ordinary subtitles or optional karaoke |
 | A song or video | Run `start.bat`, select the file, and start recognition | An editable `.ass` file and a `.words.json` file with word timings |
 | Original recordings and manually timed subtitles | Match the filenames and run `train.bat` | A timing profile and a training report |
 | Saved word timings and corrected subtitles | Open the training tab and select both files | A new profile without running recognition again |
@@ -46,7 +46,11 @@ All Python commands below assume that you are using the project environment. On 
 
 Run `backend.bat` (Windows) or `python -m aegisub_ai.backend` from the project environment. The authenticated REST API and Swagger console listen on loopback at `http://127.0.0.1:8765/docs`. Upload recordings and optional lyrics, prepare labeled datasets, train or resume isolated checkpoints, monitor jobs, and download ASS or model artifacts. See the [backend guide](docs/BACKEND.md) for authentication and request examples.
 
-## Create Romaji karaoke from media alone
+## Select subtitle or karaoke output
+
+The timing engine produces reusable line and unit timestamps independently of the output type. The desktop UI defaults to **ordinary ASS**; enable karaoke only when you need it. Select `k` or `kf` after timing, without rerunning AI. The backend's `POST /api/v1/subtitles/jobs` uses the same default and can render karaoke later from the completed timing job. See the [workflow](docs/WORKFLOW.md) and [API guide](docs/BACKEND.md).
+
+## Create Romaji subtitles from media alone
 
 With the [v2 dependencies and local timing model](docs/AUTO_ROMAJI.md) installed, open the mode selector and choose the option with the arrow pointing to Romaji. Select a Japanese song, keep the original mix and start the run. Whisper transcribes the recording, Sudachi supplies readings and the trained timing model places karaoke boundaries. The app can show the Japanese transcript alongside the generated Romaji. No lyrics file is needed. With a verified local lyrics checkpoint, enable [personal Romaji refinement](docs/LYRICS_FINE_TUNING.md) for Whisper Small on the original mix.
 
@@ -60,7 +64,7 @@ This optional mode needs PyTorch and a locally trained `models/romaji-v2.pt`. Th
 
 1. Choose the language being sung and the audio track. Track numbering starts at 0. Start with the `small` model on CPU.
 2. Try the original mix first. If the backing track masks the singer, enable UVR vocal separation and compare the results.
-3. Choose `\kf` for a color sweep, `\k` for an instant color change, or line timing only. Start recognition. The first run downloads the selected model. No API key is required.
+3. Keep ordinary ASS for line timing, or enable karaoke and choose `\kf` for a color sweep or `\k` for an instant color change. You can switch later without rerunning AI. Start recognition. The first run downloads the selected model. No API key is required.
 4. Click a line to replay it. The **Actor** column in Aegisub marks uncertain lines with `CHECK`. Review the other lines too, especially long notes and overlapping vocals.
 5. Download both files. Open the ASS file with the original recording in Aegisub. Keep the word timings for training or regrouping lines later.
 
@@ -101,7 +105,9 @@ flowchart TD
     A["Audio or video"] --> B["FFmpeg and optional UVR"]
     B --> C["Whisper word timings"]
     C --> D["Group words and adjust line boundaries"]
-    D --> E["Karaoke ASS"]
+    D --> E["Timed lines and units"]
+    E --> F["Ordinary ASS"]
+    E -->|Optional| K["Karaoke ASS"]
     E --> F["Edit in Aegisub"]
     F --> G["Train on corrected boundaries"]
     C --> G
