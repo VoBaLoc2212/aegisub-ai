@@ -12,3 +12,13 @@ This experiment prepares a reproducible local corpus from 100 distinct source AM
 The research driver `outputs/train100-v1/train.py` fits timing/onset/duration on the timing subcorpus and CTC on all 100 pairs, disabling the auxiliary frame objective for recognition-only clips. It checks checkpoint lineage and freezes the validation choice before any held-out comparison. Run only from the workspace with the staged CUDA runtime: `workspace.bat --cuda -- -m outputs.train100-v1.train`. Candidate output paths are exclusive; for a new run choose a fresh candidate directory.
 
 All corpus artifacts, source ASS, media, text, and checkpoints remain private and ignored by Git.
+
+## Experiment result
+
+The 99-pair timing retrain (18 epochs per head) and 100-pair CTC continuation (six epochs) completed on local CUDA. The timing baseline has 5,676/5,920 reference onsets within 100 ms and 99 CHECK lines. New control + old onset yields 5,684 and 97 CHECK, but fails the prespecified 0.2 percentage-point minimum onset gain; retraining both yields 5,695 and 113 CHECK, failing the review gate. No timing test selection or production update.
+
+With known source phrase windows, the CTC candidate reduces unit errors from 1,570 to 1,536 / 5,920 validation (26.52% to 25.95%) and 1,833 to 1,801 / 6,800 test (26.96% to 26.49%). The recognition-only example participates only in the CTC loss. All test samples are from unchanged held-out groups.
+
+Full automatic cached replay selects the validation-only configuration delta 0.12, probability 0.35, max edit 0.40, flagged lines only. On validation it reduces character errors 3,177 to 3,151 / 11,786 and improves joint text/onset matches within 100 ms 4,292 to 4,309. On the frozen test, joint matches improve 4,963 to 4,970 and CHECK is unchanged at 279, but character errors rise 3,400 to 3,407 / 13,670 (CER 24.87% to 24.92%). **Do not promote** the candidate: isolated recognition improves, but end-to-end accuracy does not satisfy the release gate.
+
+Private metrics and checkpoints: `outputs/train100-v1/candidates/`, including `ctc-validation.json`, `validation.json`, and `full-pipeline/{validation,test}.json`. The deployed nine model assets and Studio defaults remain unchanged.
