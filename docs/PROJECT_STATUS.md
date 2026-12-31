@@ -228,3 +228,18 @@ review markers:
 The existing system is usable for its intended Japanese/Romaji workflow.
 It should still be treated as an AI-assisted draft generator whose
 results must be reviewed against the actual recording.
+
+## 9. Current experimental training track (1 January 2027)
+
+The earlier sections are historical milestones, not the latest test
+summary. The [100-pair corpus](TRAIN100_CORPUS.md) contains 96 distinct
+training groups, 99 timing-supervised pairs and one transcript-only
+recording, with the existing 12 validation and 12 test groups.
+
+The [Singing V3 timing/calibration preview](SINGING_TIMING_V2.md) achieved
+18.01% CER and 176/584 CHECK (30.14%) on the fixed 12-test regression,
+with 5,070/6,800 correct text/onset matches within 100 ms.
+[Training Pipeline V4](TRAINING_V4.md) consolidates the data audit,
+augmentation, multi-head training and frozen evaluation lifecycle.
+Its results and promotion decision are recorded separately. Stable Studio
+and the deployed nine release assets are unchanged.
