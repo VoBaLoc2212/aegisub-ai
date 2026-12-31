@@ -10,7 +10,7 @@ or JavaScript package installation/build. The earlier lightweight
 
 ## Launch on Windows
 
-From the repository root:
+From a fresh clone, first run [setup.bat](SETUP.md) with authorized private model access. From the repository root:
 
 ```powershell
 .\studio.bat
@@ -113,10 +113,11 @@ sources. It must never be exposed as a public Internet service.
 
 ### Docker
 
-The alternative [Compose deployment](DOCKER.md) uses a CPU-only
-local container, a loopback-published port, a read-only model mount,
-an isolated private network and persistent workspace output/cache
-mounts. The browser's CUDA option is disabled in container mode.
+The alternative [Compose deployment](DOCKER.md) separates an Nginx
+frontend and CPU-only backend on a private internal network. Only the
+frontend publishes a loopback port; only the backend mounts local
+models, dataset and persistent outputs/cache. The browser's CUDA
+option is disabled in container mode.
 
 `docker compose config --quiet` validates the supplied configuration.
 An actual Docker image build and startup requires approval for Docker's

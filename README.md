@@ -2,7 +2,7 @@
 
 Create an editable subtitle track from an audio or video file, with optional karaoke highlighting. Aegisub AI estimates word timings, groups words into lyric lines, and exports an Advanced SubStation Alpha (ASS) file. You can also train a timing profile from songs you have already timed by hand.
 
-[Studio frontend](docs/FRONTEND.md) · [Selective CHECK retry](docs/CHECK_RETRY.md) · [Docker Compose](docs/DOCKER.md) · [Strict local workspace](docs/WORKSPACE.md) · [Priority quality report](docs/PRIORITY.md) · [VAD, recovery and confidence](docs/QUALITY.md) · [Onset detection](docs/ONSET.md) · [Duration model](docs/DURATION.md) · [Automatic Japanese karaoke](docs/AUTO_ROMAJI.md) · [Lyrics fine-tuning](docs/LYRICS_FINE_TUNING.md) · [Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md) · [Backend API](docs/BACKEND.md) · [End-to-end workflow](docs/WORKFLOW.md) · [Current project status](docs/PROJECT_STATUS.md)
+[Fresh-clone setup](docs/SETUP.md) · [Studio frontend](docs/FRONTEND.md) · [Selective CHECK retry](docs/CHECK_RETRY.md) · [Docker Compose](docs/DOCKER.md) · [Strict local workspace](docs/WORKSPACE.md) · [Priority quality report](docs/PRIORITY.md) · [VAD, recovery and confidence](docs/QUALITY.md) · [Onset detection](docs/ONSET.md) · [Duration model](docs/DURATION.md) · [Automatic Japanese karaoke](docs/AUTO_ROMAJI.md) · [Lyrics fine-tuning](docs/LYRICS_FINE_TUNING.md) · [Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md) · [Backend API](docs/BACKEND.md) · [End-to-end workflow](docs/WORKFLOW.md) · [Current project status](docs/PROJECT_STATUS.md)
 
 | What you have | Where to start | What you get |
 |---|---|---|
@@ -15,17 +15,20 @@ Create an editable subtitle track from an audio or video file, with optional kar
 
 ## Aegisub AI Studio
 
-On Windows, launch `studio.bat` after staging the local dependencies and models.
+On Windows, run `setup.bat` after cloning to install dependencies, download
+the authorized private model release and stage public Whisper assets.
+Then launch `studio.bat`. See [fresh-clone setup](docs/SETUP.md)
+for required private model-repository access.
 The persistent frontend opens at `http://127.0.0.1:8765/studio`. Import media,
 paste or import lyrics, monitor AI jobs, review line/unit timing, and download
 ordinary ASS or optional karaoke. See the [Studio guide](docs/FRONTEND.md).
-The [Docker Compose alternative](docs/DOCKER.md) is CPU-only.
+The [Docker Compose alternative](docs/DOCKER.md) separates the frontend and CPU-only AI backend.
 
 ## Install and run
 
 ### Windows
 
-Use 64-bit Python 3.12 with `venv` and `pip`. If you already have a local copy, double-click **start.bat** in the project folder. Otherwise, run these commands in PowerShell.
+For Studio, use the [fresh-clone setup](docs/SETUP.md) above. For the older basic recognition desktop UI, use 64-bit Python 3.12 with `venv` and `pip`; double-click **start.bat** or run these commands in PowerShell.
 
 ```powershell
 git clone https://github.com/VoBaLoc2212/aegisub-ai.git

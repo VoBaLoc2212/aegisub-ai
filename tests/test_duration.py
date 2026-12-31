@@ -41,6 +41,9 @@ class RegressionTests(unittest.TestCase):
         self.assertEqual(json.loads(history.read_text()), [1])
         with self.assertRaises(ValueError):
             history_target(path, path)
+        alias = path.parent / "sub" / ".." / path.name
+        with self.assertRaises(ValueError):
+            history_target(path, alias)
 
     def test_validation_cannot_score_training_song(self):
         data = fixture(self.root)

@@ -42,7 +42,8 @@ flowchart TD
 | `start.bat` / `app.py` | Interactive desktop UI and synchronous local endpoints on a random loopback port |
 | `backend.bat` / `aegisub_ai.backend` | Authenticated, versioned REST API on a configurable loopback port (8765 by default) |
 | `studio.bat` / `frontend/` | Persistent same-origin Studio served by the backend at /studio; strict workspace/offline launcher |
-| `compose.yaml` | Optional CPU-only local container with persistent workspace mounts; see [Docker deployment](DOCKER.md) |
+| `setup.bat` / `setup-assets.json` | Fresh-clone bootstrap with pinned private deployed models and public pretrained caches; see [Setup](SETUP.md) |
+| `compose.yaml` | Separate Nginx frontend and CPU-only AI backend; private network and backend-only persistent workspace mounts; see [Docker deployment](DOCKER.md) |
 | `outputs/backend/jobs.sqlite3` | Persistent job metadata, queue and status |
 | `outputs/backend/jobs/<id>/` | Private inputs, progress, logs and completed artifacts |
 | `models/` | Existing installed local checkpoints |

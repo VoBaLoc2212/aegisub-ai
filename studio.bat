@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
-    echo Run start.bat once to prepare the local Python environment.
+    echo Run setup.bat first to install Studio dependencies and models.
     pause
     exit /b 1
 )

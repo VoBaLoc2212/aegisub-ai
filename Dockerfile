@@ -1,7 +1,18 @@
 # syntax=docker/dockerfile:1
-# CPU-only local deployment. Build downloads the base image and packages;
-# a Docker build is an explicit owner operation (never part of inference).
-FROM python:3.12-slim
+# Build downloads base images and packages only during an explicit owner build.
+# The frontend has no ML libraries, media, or access to persistent job storage.
+FROM nginx:1.28-alpine AS frontend
+COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY --chown=101:101 frontend/studio.css frontend/studio.js /srv/studio/
+USER 101:101
+EXPOSE 8080
+# Bypass the stock root-oriented entrypoint; our config is already complete.
+ENTRYPOINT ["nginx", "-c", "/etc/nginx/nginx.conf"]
+CMD ["-g", "daemon off;"]
+
+# CPU-only local AI service. The HTML shell is kept here solely to bootstrap
+# the local API key and container flag using the existing trusted-host logic.
+FROM python:3.12-slim AS backend
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -22,14 +33,13 @@ RUN python -m pip install --no-cache-dir --index-url https://download.pytorch.or
     && python -m pip install --no-cache-dir -r requirements-v2.txt
 
 COPY aegisub_ai ./aegisub_ai
-COPY frontend ./frontend
+COPY frontend/index.html ./frontend/index.html
 
 # Host-workspace bind mounts replace these directories at runtime.
 RUN mkdir -p /workspace/models /workspace/outputs /workspace/dataset \
-    && useradd --uid 1000 --create-home --shell /usr/sbin/nologin studio \
+    && useradd --uid 1000 --user-group --create-home --shell /usr/sbin/nologin studio \
     && chown -R studio:studio /workspace/outputs
 
 USER studio
 EXPOSE 8765
-
 CMD ["python", "-m", "aegisub_ai.backend", "--host", "0.0.0.0", "--port", "8765", "--root", "/workspace/outputs/docker-backend"]

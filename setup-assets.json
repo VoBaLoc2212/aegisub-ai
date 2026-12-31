@@ -1,0 +1,104 @@
+{
+  "models": {
+    "romaji-asr.pt": {
+      "sha256": "e8c527a5bd2bb1b6e7f6811bc0ff7fda8813b41964c11859667e0156fba664dd",
+      "size": 31017950
+    },
+    "romaji-confidence-phrase-end.json": {
+      "sha256": "8f44d358a806b45e63e13ffa22ecde69e5897d72b63e579634323d9ada02e93a",
+      "size": 2430
+    },
+    "romaji-confidence.json": {
+      "sha256": "a5092b598c6b0c0d87f9c7590c4bc44ec09171f7d0136e300408b7aa263e7b55",
+      "size": 3379
+    },
+    "romaji-duration.json": {
+      "sha256": "c155ebf6efc2d23f22393749fb4591bb6a7e5ee2f0f40066a71295c7528ed040",
+      "size": 5253
+    },
+    "romaji-onset.pt": {
+      "sha256": "430329cd0b23020c7a57314d6b12797e76521b14a670270549bf9c71b2e7ca36",
+      "size": 1813018
+    },
+    "romaji-phrase-end.json": {
+      "sha256": "031457affce66dd96c97914160a5fb8a7c1495d6869dbd543145c9c603cc1f97",
+      "size": 764
+    },
+    "romaji-recovery.json": {
+      "sha256": "4a9133a3ad37cd778350bd806114221c84e95a0adce80ed28ff3712329154721",
+      "size": 1711
+    },
+    "romaji-v2.pt": {
+      "sha256": "65dd807385a2f4d0cf49de5aa7536a45274f0bb796d49b2ca3b63dd4cb67d72e",
+      "size": 1185902
+    },
+    "romaji-vad.pt": {
+      "sha256": "76783e1e5b5d84972d881ece17f358ef95fd123f845a884894198748bbc4c9c1",
+      "size": 278341
+    }
+  },
+  "release": {
+    "asset": "aegisub-ai-models-v1.0.0.zip",
+    "repo": "VoBaLoc2212/aegisub-ai-models",
+    "sha256": "be57a9b2af992c5b3c7929e94c3c5cbaf86d29d4adeb1a4f6a803ee58ac8dc57",
+    "size": 34311333,
+    "tag": "models-v1.0.0"
+  },
+  "version": 1,
+  "whisper": [
+    {
+      "files": {
+        "config.json": {
+          "sha256": "56a6d8110d311f19c8f0471e562832c7527f146b567275bfca59fcf7c184da9a",
+          "size": 2309
+        },
+        "model.bin": {
+          "sha256": "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9",
+          "size": 145217532
+        },
+        "tokenizer.json": {
+          "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab",
+          "size": 2203239
+        },
+        "vocabulary.txt": {
+          "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913",
+          "size": 459861
+        }
+      },
+      "repo": "Systran/faster-whisper-base",
+      "revision": "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66"
+    },
+    {
+      "files": {
+        "config.json": {
+          "sha256": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828",
+          "size": 2370
+        },
+        "model.bin": {
+          "sha256": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+          "size": 483546902
+        },
+        "tokenizer.json": {
+          "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab",
+          "size": 2203239
+        },
+        "vocabulary.txt": {
+          "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913",
+          "size": 459861
+        }
+      },
+      "repo": "Systran/faster-whisper-small",
+      "revision": "536b0662742c02347bc0e980a01041f333bce120"
+    },
+    {
+      "files": {
+        "model.safetensors": {
+          "sha256": "1d7734884874f1a1513ed9aa760a4f8e97aaa02fd6d93a3a85d27b2ae9ca596b",
+          "size": 966995080
+        }
+      },
+      "repo": "openai/whisper-small",
+      "revision": "973afd24965f72e36ca33b3055d56a652f456b4d"
+    }
+  ]
+}

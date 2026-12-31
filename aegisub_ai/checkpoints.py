@@ -110,10 +110,11 @@ def evaluation_split(rows, split, *sources):
 
 
 def history_target(output, requested=None):
-    target = validate_candidate(requested or output.with_suffix(".history.json"))
+    output = Path(output).resolve()
+    target = Path(requested or output.with_suffix(".history.json")).resolve()
     if target == output:
         raise ValueError("History and checkpoint must use distinct paths")
-    return target
+    return validate_candidate(target)
 
 
 def save_json(data, path, *, first=True):

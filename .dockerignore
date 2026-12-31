@@ -9,6 +9,8 @@
 !aegisub_ai/**
 !frontend/
 !frontend/**
+!docker/
+!docker/nginx.conf
 
 # Reject accidental private artifacts even inside a source directory.
 **/__pycache__/

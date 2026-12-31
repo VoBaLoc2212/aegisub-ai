@@ -1,16 +1,49 @@
 name: aegisub-ai
 
 services:
-  studio:
-    image: aegisub-ai-studio:local
+  frontend:
+    image: aegisub-ai-frontend:local
     pull_policy: never
     build:
       context: .
       dockerfile: Dockerfile
-    # The container listens on all its own interfaces, but the host publishes
-    # the port only to loopback. Never replace 127.0.0.1 with 0.0.0.0.
+      target: frontend
+    # Only the frontend publishes a host port; the AI backend is unpublished.
     ports:
-      - "127.0.0.1:${AEGISUB_PORT:-8765}:8765"
+      - "127.0.0.1:${AEGISUB_PORT:-8765}:8080"
+    networks:
+      - studio-private
+    depends_on:
+      backend:
+        condition: service_healthy
+    init: true
+    read_only: true
+    user: "101:101"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Nginx PID/temporary directories only: bounded memory, no host data mount.
+    tmpfs:
+      - /tmp/nginx:rw,noexec,nosuid,nodev,size=64m,uid=101,gid=101,mode=0700
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    stop_grace_period: 15s
+
+  backend:
+    image: aegisub-ai-backend:local
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: backend
+    # Backend listens only inside the isolated Compose network. No ports.
+    expose:
+      - "8765"
     # No external gateway is needed: all media and model weights are local.
     networks:
       - studio-private
@@ -20,6 +53,7 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    user: "1000:1000"
     environment:
       AEGISUB_STUDIO_CONTAINER: "1"
       HF_HUB_OFFLINE: "1"

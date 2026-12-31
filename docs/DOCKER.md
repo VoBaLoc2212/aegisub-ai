@@ -2,13 +2,42 @@
 
 ## Scope
 
-The Compose deployment runs the same FastAPI queue/worker and the Studio
-frontend in **one CPU-only container**. It is an alternative to the existing
-Windows launchers, not a new training pipeline, hosted service, or replacement
-for local checkpoints. The image contains application source, frontend assets,
-FFmpeg, and Python dependencies only. User media, source ASS, datasets,
+The Compose deployment separates Studio and the CPU AI backend into
+**two independently built containers**:
+
+```text
+Browser: http://127.0.0.1:8765/studio
+                   |
+                   v
+ frontend (Nginx :8080; static CSS/JS + same-origin proxy)
+                   |
+          internal Docker network
+                   |
+                   v
+ backend (FastAPI :8765; API + jobs + AI worker)
+                   |
+              local bind mounts
+        models/ dataset/ outputs/
+```
+
+Only the frontend publishes a host port, bound to IPv4 loopback. The backend
+has no published port and is reachable only from the Compose network. The
+frontend serves the two Studio CSS/JS assets directly, while `/studio` (the
+HTML shell containing the local key bootstrap), `/api/v1` and `/docs`
+plus readiness endpoints are proxied to the backend on the same origin.
+Studio requires no CORS configuration, public API endpoint, CDN, or browser-side
+backend URL. FastAPI Swagger retains its existing documentation asset behavior. The proxy rejects non-loopback Host headers and removes
+client-supplied forwarded headers; the existing API-key and trusted-host
+checks remain enforced. Media uploads and artifact downloads are streamed.
+
+The frontend image contains only Nginx, the proxy configuration, and static
+assets. The backend image contains Python, FastAPI, AI dependencies, FFmpeg,
+application source, and the HTML shell. Both are non-root and read-only;
+the frontend has no project data mounts and uses only a bounded in-memory
+tmpfs for Nginx PID/temporary directories. User media, source ASS, datasets,
 checkpoints, outputs, private keys, and Hugging Face caches are not baked into
-the image.
+either image. This is an alternative to the Windows launchers, not a remote
+training or hosted inference service.
 
 The build context is the repository root. Docker maintains image layers,
 container metadata and daemon storage independently of that context (on Windows,
@@ -25,16 +54,18 @@ image has been built or a container started.
 - The `models/`, `dataset/`, and `outputs/` directories already exist in the
   workspace. Bind mounts fail rather than creating a missing host directory.
 - Existing trained checkpoints in `models/` and any required staged pretrained
-  snapshots under `outputs/workspace-cache/huggingface/hub/`.
-- For image setup only, access to the official Python base image, OS package
-  repositories, PyPI and PyTorch CPU package index, or an already-prepared local
-  image. The running service does not need internet access.
+  snapshots under `outputs/workspace-cache/huggingface/hub/`. Use the
+  [fresh-clone setup](SETUP.md) with authorized private model access to stage them.
+- For image setup only, access to the official Nginx and Python base images, OS package
+  repositories, PyPI and PyTorch CPU package index, or already-prepared local
+  images. The running service does not need internet access.
 
 From the repository root, inspect the configuration without downloading,
 building, or starting an image:
 
 ```powershell
 docker compose config --quiet
+docker compose config --services
 ```
 
 Only after explicitly approving Docker's host storage and initial dependency
@@ -48,11 +79,14 @@ docker compose ps
 
 Open [Aegisub-AI Studio](http://127.0.0.1:8765/studio) or
 [Swagger API](http://127.0.0.1:8765/docs).
-Compose uses `pull_policy: never` for the local application image, so startup does
-not silently pull a remote image. The host port is published **only** to `127.0.0.1`. Do not expose it to a LAN,
-the internet, or an untrusted reverse proxy. The container's explicit
-`--host 0.0.0.0` allows Docker's host-port forwarding within its private
-network; it does not change the ordinary Windows backend's loopback default.
+Compose uses `pull_policy: never` for both local application images
+(`aegisub-ai-frontend:local` and `aegisub-ai-backend:local`), so startup does
+not silently pull a remote image. The frontend waits for the backend's
+`/ready` health check and has a health check on the same proxied route. Only
+the frontend host port is published to `127.0.0.1`. Do not expose it to a
+LAN, the internet, or an untrusted reverse proxy. The backend's explicit
+`--host 0.0.0.0` is solely for communication on the private Compose network;
+it does not change the ordinary Windows backend's loopback default.
 
 If port 8765 is in use, set a different local port before starting:
 
@@ -67,6 +101,8 @@ different OS-level file-lock mechanisms may not serialize them reliably.
 
 ## Persistent workspace paths
 
+Only the backend receives these mounts. The frontend receives none.
+
 | Host directory (relative to repository) | Container | Access |
 |---|---|---|
 | `models/` | `/workspace/models` | read-only |
@@ -79,7 +115,7 @@ The SQLite queue and job data are separated from the existing Windows backend's
 `outputs/backend/` directory; successfully generated output files remain local
 and are retained when the Docker container stops. Docker's image root is
 read-only at runtime and the service runs as an unprivileged container user.
-The frontend and API use the same loopback origin. The local API key is stored
+The frontend and API use the same loopback origin behind Nginx. The local API key is stored
 at `outputs/docker-backend/api-key.txt`; never paste it into public logs,
 commit it or embed it in the image.
 
@@ -89,7 +125,7 @@ mount, or change the container to privileged mode.
 
 ## Offline inference
 
-The running service uses a private internal bridge and sets
+Both running services share a private internal bridge. The backend sets
 `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`, and local Hub, Torch, temporary
 and package cache paths. Ensure the exact needed model snapshots have been
 staged in the workspace before starting offline inference.
@@ -112,18 +148,22 @@ to remote computation.
 ## Maintenance
 
 ```powershell
-docker compose logs --tail=100 studio
+docker compose logs --tail=100 frontend backend
 docker compose stop
 docker compose down
 ```
 
 These commands apply only when the owner has authorized a running Docker
-deployment. Do not use commands that remove or purge the workspace's
+deployment. Rebuild only the frontend after CSS/JS changes with
+`docker compose build frontend`; backend or HTML-shell changes require a
+backend rebuild. Restart the updated service only after its build succeeds.
+Do not use commands that remove or purge the workspace's
 persistent files or Docker data without a separate explicit request.
 
 ## Verification scope
 
-Compose configuration was statically validated with the installed Compose CLI.
-No Docker engine image pull, build, container startup, or real inference run
-is claimed here. Windows local backend tests and Studio frontend tests are
+Compose configuration, service/image separation, restrictive proxy routes,
+mounts, and security settings were statically validated with the installed
+Compose CLI and local configuration unit tests. No Docker engine image pull, build, container startup, or
+real inference run is claimed here. Windows local backend tests and Studio frontend tests are
 separate from Docker runtime verification.
