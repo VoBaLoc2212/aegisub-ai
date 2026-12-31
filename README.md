@@ -2,10 +2,11 @@
 
 Create an editable karaoke subtitle track from an audio or video file. Aegisub AI estimates word timings, groups words into lyric lines, and exports an Advanced SubStation Alpha (ASS) file. You can also train a timing profile from songs you have already timed by hand.
 
-[Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md)
+[Automatic Japanese karaoke](docs/AUTO_ROMAJI.md) · [Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md)
 
 | What you have | Where to start | What you get |
 |---|---|---|
+| A Japanese recording and a trained v2 checkpoint | Select the automatic Japanese-to-Romaji mode | Romaji karaoke, a Japanese transcript for review and editable timings |
 | A recording, Romaji lyrics and a trained v2 model | Choose **V2** in the browser | One ASS event per supplied line, with karaoke units and pauses |
 | A song or video | Run `start.bat`, select the file, and start recognition | An editable `.ass` file and a `.words.json` file with word timings |
 | Original recordings and manually timed subtitles | Match the filenames and run `train.bat` | A timing profile and a training report |
@@ -41,11 +42,15 @@ python app.py
 
 All Python commands below assume that you are using the project environment. On Windows, you can replace `python` with `.\.venv\Scripts\python.exe`.
 
-## Align Romaji lyrics with v2
+## Create Romaji karaoke from media alone
+
+With the [v2 dependencies and local timing model](docs/AUTO_ROMAJI.md) installed, open the mode selector and choose the option with the arrow pointing to Romaji. Select a Japanese song, keep the original mix and start the run. Whisper transcribes the recording, Sudachi supplies readings and the trained timing model places karaoke boundaries. The app can show the Japanese transcript alongside the generated Romaji. No lyrics file is needed.
+
+## Align supplied Romaji lyrics with v2
 
 Select **V2** in the mode selector, choose the original mix, and paste the entire song in performance order. Use one line per phrase. Use pipes to mark exact units, for example `ka|ra|o|ke`. The model predicts timestamps for the supplied text. If you know each line's time range, you can constrain the alignment to that range. Download the ASS file and check it against the recording.
 
-This optional mode needs PyTorch and a locally trained `models/romaji-v2.pt`. The repository excludes the personal checkpoint and training songs. See [training, evaluation and input formats](docs/ROMAJI.md) for a fresh installation. The automatic recognition mode below works independently.
+This optional mode needs PyTorch and a locally trained `models/romaji-v2.pt`. The repository excludes the personal checkpoint and training songs. See [training, evaluation and input formats](docs/ROMAJI.md) for a fresh installation. General multilingual recognition works independently.
 
 ## Time your first song
 

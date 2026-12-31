@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Architecture](ARCHITECTURE.md)
 
-V2 estimates when the supplied Romaji units are sung. It learns from manually timed karaoke tags and the corresponding audio. You provide the words, their order and the line breaks. For an unknown song without lyrics, use automatic recognition in the main application.
+V2 estimates when the supplied Romaji units are sung. It learns from manually timed karaoke tags and the corresponding audio. You provide the words, their order and the line breaks. For a Japanese recording without a lyrics file, use [automatic Romaji karaoke](AUTO_ROMAJI.md).
 
 ## Use the local model
 
@@ -35,7 +35,7 @@ python -m pip install -r requirements-v2.txt
 python -m aegisub_ai.v2 align recording.mp4 lyrics.txt --track 0 --tag k -o outputs/draft.ass
 ```
 
-Use UTF-8 text. The CLI refuses to overwrite an existing ASS file. The default checkpoint is `models/romaji-v2.pt`. Supply `--model` to use another trusted local checkpoint. The UI always reads the default path. V2 uses CPU and the original mix. The device, ASR language, UVR and phrasing controls belong to automatic recognition.
+Use UTF-8 text. The CLI refuses to overwrite an existing ASS file. The default checkpoint is `models/romaji-v2.pt`. Supply `--model` to use another trusted local checkpoint. The UI always reads the default path. Manual Romaji alignment uses CPU and the original mix. The device, ASR language, UVR and phrasing controls belong to automatic recognition.
 
 ## Prepare new training songs
 

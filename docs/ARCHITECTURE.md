@@ -24,6 +24,27 @@ flowchart TD
     A --> S["Karaoke ASS"]
 ```
 
+## Automatic Japanese karaoke
+
+The [automatic workflow](AUTO_ROMAJI.md) uses the same v2 checkpoint as manual alignment. The FastAPI handler accepts the media, track and recognition settings. The CLI calls the same Python function.
+
+```mermaid
+flowchart TD
+    A["Selected audio track"] --> B["Original mix"]
+    A --> C["Optional vocal separation"]
+    B --> D["Japanese Whisper transcription"]
+    C --> D
+    D --> E["Sudachi readings and Romaji units"]
+    B --> F["Whisper Base encoder and trained timing network"]
+    F --> G["Local alignment windows"]
+    E --> G
+    G --> H["Timed units and review flags"]
+    H --> I["ASS export"]
+    H --> J["Transcript and correction view"]
+```
+
+The browser selects one recognition source. Vocal separation does not replace the original mix used to estimate boundaries. The dictionary is loaded on demand. A separate tokenizer handles each request. Automatic phrases are aligned in bounded groups so a missed verse has limited influence on later phrases.
+
 ## Supervised Romaji alignment
 
 The [v2 guide](ROMAJI.md) covers data preparation, evaluation and the pilot results. Both modes share FFmpeg decoding, the local upload lock and the ASS renderer. The v2 route preserves supplied line breaks and bypasses the word regrouping pipeline.

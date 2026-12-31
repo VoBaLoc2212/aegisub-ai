@@ -41,8 +41,17 @@ details{margin:16px 0}summary{cursor:pointer;font-weight:600}.wide{width:100%}.l
 <h2>Nguồn âm thanh</h2>
 <label id="drop" class="btn drop" for="media"><span id="fileText">＋ Chọn hoặc thả audio, video</span><small>MP3, WAV, FLAC, MP4, MKV và nhiều định dạng khác</small></label>
 <input id="media" type="file" accept="audio/*,video/*,.mkv,.flac,.m4a,.webm,.opus" hidden>
-<label>Chế độ<select id="mode"><option value="asr">Tự nhận diện lời hát</option><option value="romaji">V2 · Căn lời Romaji có sẵn</option></select></label>
+<label>Chế độ<select id="mode"><option value="asr">Tự nhận diện lời hát</option><option value="auto-ja">V2 · Tự động Nhật → Romaji</option><option value="romaji">V2 · Căn lời Romaji có sẵn</option></select></label>
 <label>Track âm thanh (từ 0)<input type="number" id="track" min="0" value="0"></label>
+<div id="automatic" hidden>
+<p class="sub">Chỉ cần audio hoặc video. Whisper nhận diện tiếng Nhật, từ điển chuyển sang Romaji, rồi mô hình V2 căn từng âm trên bản phối gốc.</p>
+<div class="pair">
+<label>Whisper<select id="jaSize"><option>base</option><option selected>small</option><option>medium</option><option>large-v3</option></select></label>
+<label>Nhận diện trên<select id="jaDevice"><option value="cpu">CPU</option><option value="cuda">NVIDIA CUDA</option></select></label>
+</div>
+<label>Nguồn nhận diện<select id="jaVocals"><option value="false">Bản phối gốc</option><option value="true">Tách giọng hát (UVR)</option></select></label>
+<p class="sub">Nếu lời bị nhạc lấn át, thử tách giọng. Hãy nghe lại các câu có tên riêng hoặc lời tiếng Anh.</p>
+</div>
 <div id="romaji" hidden>
 <label>Lời Romaji<textarea id="lyrics" rows="7" maxlength="30000" spellcheck="false" placeholder="ka|ra|o|ke&#10;mi|ra|i"></textarea></label>
 <p class="sub">Dán đủ lời theo thứ tự, mỗi câu một dòng. Dùng dấu | để chỉ rõ từng âm, hoặc để AI tự tách. Giữ cả những câu lặp lại.</p>
@@ -77,6 +86,11 @@ details{margin:16px 0}summary{cursor:pointer;font-weight:600}.wide{width:100%}.l
 <div id="segments" hidden></div>
 <div class="row"><h3>Danh sách câu</h3><small id="inspect">Mốc đầu và cuối theo giờ, phút, giây</small></div>
 <div id="list"></div>
+<div id="autoResult" hidden>
+<p class="sub" id="autoStats"></p>
+<details><summary>Đối chiếu lời tiếng Nhật</summary><div id="japanese" lang="ja"></div></details>
+<div class="actions"><button id="romajiText">Tải Romaji .txt</button><button id="correct">Sửa lời và căn lại</button></div>
+</div>
 <p class="sub" id="note">Các dòng cần nghe lại sẽ có nhãn CHECK trong cột Actor của Aegisub.</p>
 <div class="actions"><button class="primary" disabled id="saveAss">Tải phụ đề .ass</button><button disabled id="saveWords">Tải dữ liệu .words.json</button></div>
 </div>
@@ -115,12 +129,13 @@ async function post(path,body,json=false){
 async function work(msg,fn){
  if(busy)return
  busy=true;statusMsg(msg)
- const controls=[...document.querySelectorAll('input,select,textarea,#run,#demo,#fit,#apply,#reset,#tab1,#tab2')]
+ const controls=[...document.querySelectorAll('input,select,textarea,#correct,#romajiText,#run,#demo,#fit,#apply,#reset,#tab1,#tab2')]
  const old=controls.map(c=>c.disabled);controls.forEach(c=>c.disabled=true)
  try{await fn();statusMsg()}catch(e){statusMsg(e.message,true)}
  finally{busy=false;controls.forEach((c,i)=>c.disabled=old[i]);$('apply').disabled=!trained}
 }
 function clearOutput(){
+ $('autoResult').hidden=true;$('japanese').replaceChildren()
  audio.pause();active=-1;stopAt=null;result=null
  $('list').replaceChildren();$('segments').replaceChildren();$('segments').hidden=true
  $('caption').textContent='Chưa có lời hát';$('hint').textContent='Chọn tệp và chạy nhận diện.'
@@ -186,20 +201,45 @@ async function refresh(){
   s.style.left=(100*l.start/data.duration)+'%';s.style.width=(100*(l.end-l.start)/data.duration)+'%'
   $('list').append(b);$('segments').append(s)
  })
+ if(aligned?.transcript){
+  $('autoResult').hidden=false
+  $('autoStats').textContent=data.words.length+' đơn vị karaoke · '+aligned.skipped+' đoạn nhận diện bị bỏ qua. Kiểm tra cả những câu không có nhãn CHECK.'
+  for(const part of aligned.transcript){
+   const row=document.createElement('p');row.className='sub'
+   row.textContent=(part.rows.length?part.rows.map(i=>i+1).join(', '):'Bỏ qua')+' · '+part.japanese
+   $('japanese').append(row)
+  }
+ }
  show(0,lines[0].start);$('saveWords').disabled=$('saveAss').disabled=false
 }
 function changeMode(){
- const romaji=$('mode').value==='romaji'
- $('romaji').hidden=!romaji;$('asr').hidden=romaji
- $('tag').value=romaji?'k':'kf'
- $('run').textContent=romaji?'Căn âm và tạo timing':'Nhận diện và tạo timing'
+ const romaji=$('mode').value==='romaji',auto=$('mode').value==='auto-ja'
+ $('romaji').hidden=!romaji;$('asr').hidden=romaji||auto;$('automatic').hidden=!auto
+ $('tag').value=(romaji||auto)?'k':'kf'
+ $('run').textContent=auto?'Tạo karaoke Romaji tự động':romaji?'Căn âm và tạo timing':'Nhận diện và tạo timing'
  statusMsg();clearOutput();data=null;aligned=null
 }
 $('mode').onchange=changeMode
-$('run').onclick=()=>work($('mode').value==='romaji'?'Đang căn từng âm theo bản nhạc…':'Đang nhận diện… Lần đầu tải mô hình có thể mất vài phút.',async()=>{
+function unitText(){
+ return result.lines.map(l=>l.words.map(w=>w.text).join('|')).join('\n')
+}
+$('romajiText').onclick=()=>download(base+'.romaji.txt',result.lines.map(l=>l.text).join('\n'))
+$('correct').onclick=()=>{
+ const text=unitText(),tag=$('tag').value
+ $('mode').value='romaji';changeMode();$('lyrics').value=text;$('tag').value=tag
+ $('lyrics').focus()
+}
+$('run').onclick=()=>work($('mode').value==='auto-ja'?'Đang nhận diện tiếng Nhật và căn Romaji… Quá trình này có thể mất vài phút.':$('mode').value==='romaji'?'Đang căn từng âm theo bản nhạc…':'Đang nhận diện… Lần đầu tải mô hình có thể mất vài phút.',async()=>{
  if(!file)throw Error('Hãy chọn một tệp audio hoặc video.')
  const form=new FormData();form.append('media',file)
  clearOutput();data=null;aligned=null
+ if($('mode').value==='auto-ja'){
+  form.append('track',$('track').value)
+  form.append('device',$('jaDevice').value);form.append('size',$('jaSize').value);form.append('vocals',$('jaVocals').value)
+  aligned=await post('/v2/auto',form)
+  data={format:'aegisub-words-1',duration:aligned.duration,words:aligned.lines.flatMap(l=>l.words),source:'auto-romaji-v2',language:'ja',transcript:aligned.transcript,skipped:aligned.skipped}
+  return refresh()
+ }
  if($('mode').value==='romaji'){
   if(!$('lyrics').value.trim())throw Error('Hãy nhập lời Romaji.')
   form.append('lyrics',$('lyrics').value);form.append('track',$('track').value)

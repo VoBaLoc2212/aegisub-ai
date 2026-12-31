@@ -15,6 +15,7 @@ if exist ".venv\ready-v1" goto run
 if errorlevel 1 goto fail
 echo ok> ".venv\ready-v1"
 :run
+if exist ".tools\torch-cu128\torch\lib\cublas64_12.dll" set "PATH=%CD%\.tools\torch-cu128\torch\lib;%PATH%"
 ".venv\Scripts\python.exe" app.py
 if errorlevel 1 goto fail
 exit /b 0

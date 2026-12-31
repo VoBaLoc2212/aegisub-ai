@@ -77,25 +77,46 @@ def read(
         )
 
 
+def karaoke_versions(result):
+    from aegisub_ai.ass import render
+
+    result["versions"] = {tag: render(result["lines"], tag) for tag in ("kf", "off")}
+    result["versions"]["k"] = result.pop("ass")
+    return result
+
+
+@app.post("/v2/auto")
+def automatic_romaji(
+    media: UploadFile,
+    track: int = Form(0, ge=0),
+    size: Literal["base", "small", "medium", "large-v3"] = Form("small"),
+    device: Literal["cpu", "cuda"] = Form("cpu"),
+    vocals: bool = Form(False),
+):
+    from aegisub_ai.v2.automatic import run_auto
+
+    with LOCK, TemporaryDirectory() as folder:
+        path = Path(folder) / "input.media"
+        with path.open("wb") as f:
+            shutil.copyfileobj(media.file, f)
+        return karaoke_versions(
+            run_auto(path, track=track, size=size, device=device, vocals=vocals)
+        )
+
+
 @app.post("/v2/align")
 def align_romaji(
     media: UploadFile,
     lyrics: str = Form(min_length=1, max_length=30000),
     track: int = Form(0, ge=0),
 ):
-    from aegisub_ai.ass import render
     from aegisub_ai.v2.align import run
 
     with LOCK, TemporaryDirectory() as folder:
         path = Path(folder) / "input.media"
         with path.open("wb") as f:
             shutil.copyfileobj(media.file, f)
-        result = run(path, lyrics, track)
-        result["versions"] = {
-            tag: render(result["lines"], tag) for tag in ("kf", "off")
-        }
-        result["versions"]["k"] = result.pop("ass")
-        return result
+        return karaoke_versions(run(path, lyrics, track))
 
 
 class Settings(BaseModel):

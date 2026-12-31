@@ -12,9 +12,9 @@ def main():
     build_parser = sub.add_parser("prepare")
     build_parser.add_argument("pairs", type=Path)
     build_parser.add_argument("--output", type=Path, required=True)
-    for name in ("cache", "train", "evaluate", "align"):
+    for name in ("cache", "train", "evaluate", "align", "auto"):
         p = sub.add_parser(name)
-        if name != "align":
+        if name not in ("align", "auto"):
             p.add_argument("--root", type=Path, default=PILOT)
         if name != "cache":
             p.add_argument("--model", type=Path, default=MODEL)
@@ -26,9 +26,18 @@ def main():
                 "--split", choices=["validation", "test"], default="validation"
             )
             p.add_argument("--dest", type=Path, default=Path("outputs/v2"))
-        if name == "align":
+        if name in ("align", "auto"):
             p.add_argument("media", type=Path)
-            p.add_argument("lyrics", type=Path)
+            if name == "align":
+                p.add_argument("lyrics", type=Path)
+            else:
+                p.add_argument(
+                    "--size",
+                    choices=["base", "small", "medium", "large-v3"],
+                    default="small",
+                )
+                p.add_argument("--device", choices=["cuda", "cpu"], default="cpu")
+                p.add_argument("--vocals", action="store_true")
             p.add_argument("--track", type=int, default=0)
             p.add_argument("--tag", choices=["k", "kf", "off"], default="k")
             p.add_argument("-o", "--output", type=Path, required=True)
@@ -52,13 +61,27 @@ def main():
 
         if args.output.suffix.lower() != ".ass" or args.output.exists():
             parser.error("Choose a new .ass output path")
-        result = run(
-            args.media,
-            args.lyrics.read_text(encoding="utf-8-sig"),
-            args.track,
-            args.tag,
-            args.model,
-        )
+        if args.cmd == "auto":
+            from .automatic import run_auto
+
+            result = run_auto(
+                args.media,
+                track=args.track,
+                tag=args.tag,
+                checkpoint=args.model,
+                size=args.size,
+                device=args.device,
+                vocals=args.vocals,
+            )
+            print("Segments skipped:", result["skipped"])
+        else:
+            result = run(
+                args.media,
+                args.lyrics.read_text(encoding="utf-8-sig"),
+                args.track,
+                args.tag,
+                args.model,
+            )
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("x", encoding="utf-8-sig") as f:
             f.write(result["ass"])
