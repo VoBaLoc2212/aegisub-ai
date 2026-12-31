@@ -49,8 +49,72 @@ def cache_view(r, cache_dir):
     return torch.from_numpy(mem),sha256(path)
 
 
-def collect(parent):
+def cohort_selection(rows,snapshot,extra,cohort):
+    """A profile must select only verified train IDs, never held-out IDs."""
+    timed={str(r["id"]) for r in rows if r["split"]=="train"}
+    weak=str(extra["id"])
+    full=timed|{weak}
+    if cohort is None:
+        return full,None
+    from .v4_cohort import read_cohort
+    selected,meta=read_cohort(inside(PROJECT,cohort),rows,snapshot,extra)
+    selected={str(i) for i in selected}
+    if not selected or not selected<=full:
+        raise ValueError("Cohort includes unavailable or held-out train IDs")
+    if (set(map(str,meta["selected_ids"]))!=selected
+            or set(map(str,meta["timing_ids"]))!=selected&timed
+            or set(map(str,meta["recognition_only_ids"]))!=selected&{weak}
+            or meta["source_manifest_sha256"]!=snapshot["manifest_sha256"]):
+        raise ValueError("Cohort profile identity mismatch")
+    return selected,dict(meta,full_source_train_ids=sorted(full),
+                         excluded_train_ids=sorted(full-selected))
+
+
+def clips_for_stage(clips,stage):
+    if stage=="A":
+        return [p for p in clips if p.ids]
+    if stage=="B":
+        return [p for p in clips if p.y is not None]
+    if stage=="C":
+        return [p for p in clips if p.ids or p.y is not None]
+    raise ValueError("Unknown training stage")
+
+
+def cohort_optimization(parts,rows,extra_identity,cohort_info,stages):
+    """Record actual optimization separately from all prior parent exposure."""
+    selected=set(cohort_info["selected_ids"])
+    actual={p.row for p in parts["train"] if p.ids or p.y is not None}
+    if actual!=selected:
+        raise ValueError("Selected cohort rows do not match usable optimization clips")
+    timed={str(r["id"]):r for r in rows if r["split"]=="train"}
+    identities=[]
+    for row_id in sorted(actual):
+        if row_id in timed:
+            r=timed[row_id]
+            identities.append(dict(id=row_id,audio=r["sha256"],group=str(r["group"]),
+                                   supervision="timing_and_recognition"))
+        else:
+            if row_id not in cohort_info["recognition_only_ids"]:
+                raise ValueError("Unknown optimization row")
+            identities.append(dict(id=row_id,audio=extra_identity["audio"],group=extra_identity["group"],
+                                   supervision="recognition_only"))
+    by_stage={}
+    for stage,_,_ in stages:
+        clips=clips_for_stage(parts["train"],stage)
+        counts=Counter(p.row for p in clips)
+        if not clips:
+            raise ValueError("Selected cohort has no optimization clips for stage "+stage)
+        by_stage[stage]=dict(train_ids=sorted(counts),clips=len(clips),
+                             clips_per_row=dict(sorted(counts.items())))
+    return dict(profile=cohort_info["profile"],selection_sha256=cohort_info["selection_sha256"],
+                train_ids=sorted(actual),train_pairs=len(actual),source_identities=identities,
+                groups=sorted({r["group"] for r in identities}),
+                stages=by_stage,exposure_policy="full-parent-and-verified-corpus-not-unseen")
+
+
+def collect(parent,cohort=None):
     rows,snapshot,extra=load_corpus(parent=parent)
+    selected,cohort_info=cohort_selection(rows,snapshot,extra,cohort)
     parts={"train":[],"validation":[]}
     identities=[]
     omitted={k:{"clips":0,"characters":0} for k in parts}
@@ -62,6 +126,10 @@ def collect(parent):
         if len(x)!=len(fg) or abs(len(x)-float(r["audio_seconds"])*50)>2:
             raise ValueError(f"Clock mismatch for {r['id']}")
         identities.append(dict(id=str(r["id"]),split=r["split"],mixed=h,foreground=hfg))
+        # The full development feature identity remains immutable even when
+        # a train row is not optimized. Validation always builds the same clips.
+        if r["split"]=="train" and str(r["id"]) not in selected:
+            continue
         ls=labels(r,label_digest(snapshot,r))
         y=timing_targets(ls,len(x))
         if r["split"]=="train":
@@ -94,22 +162,30 @@ def collect(parent):
         raise ValueError("Transcript-only clock mismatch")
     identities.append(dict(id=str(extra["id"]),split="train",mixed=h,foreground=hfg))
     n_extra=0
-    for s in transcripts.read_text(encoding="utf8").splitlines():
-        row=json.loads(s)
-        a=max(0,row["clip_start_cs"]//2)
-        b=min(len(x),(row["clip_end_cs"]+1)//2)
-        ids=encode_text(row["units"])
-        if not ids or b-a<minimum_frames(ids):
-            omitted["train"]["clips"]+=2
-            omitted["train"]["characters"]+=2*len(ids)
-            continue
-        for view in (x,fg):
-            parts["train"].append(Clip(view,None,ids,a,b,a,b,str(extra["id"])))
-            n_extra+=1
-    if not n_extra or not all(parts.values()):
+    use_weak=str(extra["id"]) in selected
+    if use_weak:
+        for s in transcripts.read_text(encoding="utf8").splitlines():
+            row=json.loads(s)
+            a=max(0,row["clip_start_cs"]//2)
+            b=min(len(x),(row["clip_end_cs"]+1)//2)
+            ids=encode_text(row["units"])
+            if not ids or b-a<minimum_frames(ids):
+                omitted["train"]["clips"]+=2
+                omitted["train"]["characters"]+=2*len(ids)
+                continue
+            for view in (x,fg):
+                parts["train"].append(Clip(view,None,ids,a,b,a,b,str(extra["id"])))
+                n_extra+=1
+    if (use_weak and not n_extra) or not all(parts.values()):
         raise ValueError("Missing training data")
     extra_identity=dict(audio=sha256(wav),group=str(extra["group"]),transcript=sha256(transcripts))
-    return parts, rows, snapshot, extra_identity, identities, omitted, n_extra
+    result=(parts,rows,snapshot,extra_identity,identities,omitted,n_extra)
+    if cohort_info is not None:
+        actual={p.row for p in parts["train"] if p.ids or p.y is not None}
+        if actual!=selected:
+            raise ValueError("Selected cohort includes a row without usable optimization clips")
+        return (*result,cohort_info)
+    return result
 
 
 def crop(item,rng=None):
@@ -412,7 +488,7 @@ def sequence_rank_loss(logits,lengths,positive,negative):
 
 
 def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
-          batch_size=24,resume=None,hard_mining=False,sequence_ranking=False):
+          batch_size=24,resume=None,hard_mining=False,sequence_ranking=False,cohort=None):
     out=inside(PROJECT,output)
     if not out.is_relative_to(PROJECT/"outputs") or out.exists():
         raise ValueError("Select an unused experiment directory under outputs/")
@@ -434,7 +510,10 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
     rng=np.random.default_rng(seed)
     parent_path=inside(PROJECT,PARENT)
     pm=torch.load(parent_path,map_location="cpu",weights_only=True)
-    parts,rows,snapshot,extra,feature_id,omitted,n_extra=collect(pm)
+    # Preserve the original no-cohort collect API for existing callers.
+    collected=collect(pm) if cohort is None else collect(pm,cohort=cohort)
+    parts,rows,snapshot,extra,feature_id,omitted,n_extra=collected[:7]
+    cohort_info=collected[7] if cohort is not None else None
     metadata=dict(version=VERSION,base=REVISION,alphabet=CHARS,seed=seed,
                   parent_sha256=sha256(parent_path),provenance=snapshot,
                   manifest=snapshot["manifest_sha256"],recognition_only=extra,
@@ -452,9 +531,20 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
                 raise ValueError(f"Resume provenance mismatch: {k}")
         metadata["resume_sha256"]=sha256(source)
         metadata["resume_from_stage"]=old.get("stage")
+        if cohort_info is not None and old.get("optimization") is not None:
+            metadata["resume_optimization"]=old["optimization"]
         stages=[("C",epochs_c,.00012)]
     else:
         net=SingingV4().initialize(parent_path).to(device)
+    if cohort_info is not None:
+        # "used"/"groups"/feature_sha256 and provenance remain full verified
+        # source exposure as the initialized V3/previous V4 models already
+        # saw those train pairs. The cohort is not a new blind partition.
+        metadata["cohort"]={k:v for k,v in cohort_info.items()
+                            if k not in ("full_source_train_ids","excluded_train_ids")}
+        metadata["optimization"]=dict(cohort_optimization(parts,rows,extra,cohort_info,stages),
+                                      full_source_train_ids=cohort_info["full_source_train_ids"],
+                                      excluded_train_ids=cohort_info["excluded_train_ids"])
     curriculum=None
     curriculum_log=[]
     rank_plan=None
@@ -566,7 +656,7 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
         net.set_stage(stage)
         opt=torch.optim.AdamW([p for p in net.parameters() if p.requires_grad],lr=lr,weight_decay=.01)
         schedule=torch.optim.lr_scheduler.CosineAnnealingLR(opt,epochs,eta_min=lr*.15)
-        tr=[p for p in parts["train"] if (p.y is not None if stage=="B" else bool(p.ids) if stage=="A" else bool(p.ids) or p.y is not None)]
+        tr=clips_for_stage(parts["train"],stage)
         best=math.inf
         path=out/("stage_"+stage.lower()+".pt")
         for epoch in range(1,epochs+1):
@@ -654,6 +744,7 @@ if __name__=="__main__":
     p.add_argument("--resume",type=Path)
     p.add_argument("--hard-mining",action="store_true",help="Score train-only using frozen resume parent; add bounded hard examples")
     p.add_argument("--sequence-ranking",action="store_true",help="Rank correct CTC sequence above actual frozen parent wrong hypotheses on bounded trusted train clips")
+    p.add_argument("--cohort",type=Path,help="Verified train-only cohort profile; retain full parent exposure and fixed validation/test")
     a=p.parse_args()
     with ComputeLock():
-        train(a.output,a.epochs_a,a.epochs_b,a.epochs_c,a.seed,a.device,a.batch_size,a.resume,a.hard_mining,a.sequence_ranking)
+        train(a.output,a.epochs_a,a.epochs_b,a.epochs_c,a.seed,a.device,a.batch_size,a.resume,a.hard_mining,a.sequence_ranking,a.cohort)
