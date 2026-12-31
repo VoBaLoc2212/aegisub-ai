@@ -267,8 +267,152 @@ def hard_mining_epoch(plan, extras, epoch):
                 groups_added=len({plan["groups"][i] for i in extras}))
 
 
+# Train-only sequence ranking settings fixed before evaluation. No extra
+# examples are sampled: at most 20% of the ordinary clips receive ranking.
+RANK_FRACTION=.20
+RANK_GROUP_CAP=.45
+RANK_MARGIN=.15
+RANK_CAP=2.
+RANK_WEIGHT=.25
+
+
+def trusted_timing(item):
+    return (item.y is not None and item.b>item.a and
+            float(item.y[item.a:item.b,5].max())>=.999)
+
+
+def greedy_ids(logits):
+    """The actual CTC best-path hypothesis, collapsed without new text."""
+    path=logits.argmax(-1).tolist()
+    return [v for i,v in enumerate(path) if v!=BLANK and (i==0 or v!=path[i-1])]
+
+
+@torch.inference_mode()
+def mine_sequence_negatives(net, clips, device, batch_size=24):
+    """Run the frozen compatible parent on TRAIN clips only.
+
+    A negative is a distinct, nonempty, feasible *actual* parent greedy
+    sequence on the same immutable original/foreground feature crop. Lower
+    timing-weight and transcript-only clips are never sent for negative mining.
+    """
+    net.eval()
+    negatives=[None]*len(clips)
+    order=sorted((i for i,q in enumerate(clips) if q.ids and trusted_timing(q)),
+                 key=lambda i:clips[i].b-clips[i].a)
+    for start in range(0,len(order),batch_size):
+        ids=order[start:start+batch_size]
+        windows=[crop(clips[i]) for i in ids]
+        x=nn.utils.rnn.pad_sequence([w[0] for w in windows],batch_first=True).to(device,dtype=torch.float32)
+        with torch.autocast(device_type=device,dtype=torch.bfloat16,enabled=device=="cuda"):
+            pred=net(x)["char_logits"].float().cpu()
+        for k,(i,(xx,_,target)) in enumerate(zip(ids,windows,strict=True)):
+            hypothesis=greedy_ids(pred[k,:len(xx)])
+            if (hypothesis and hypothesis!=target and
+                len(xx)>=max(minimum_frames(target),minimum_frames(hypothesis))):
+                reference="".join(CHARS[c] for c in target)
+                predicted="".join(CHARS[c] for c in hypothesis)
+                negatives[i]=dict(ids=hypothesis,cer=cer_distance(reference,predicted)/len(reference))
+    return negatives,len(order)
+
+
+def sequence_ranking_plan(clips, negatives, groups, seed):
+    """Select a deterministic bounded subset using only mined train errors."""
+    if len(clips)!=len(negatives):
+        raise ValueError("Clip/negative mismatch")
+    eligible=[]
+    group_ids=[str(groups[q.row]) for q in clips]
+    for i,(q,n) in enumerate(zip(clips,negatives,strict=True)):
+        if n is None:
+            continue
+        ids=n["ids"]
+        if not trusted_timing(q) or not q.ids or not ids or ids==q.ids:
+            raise ValueError("Invalid or untrusted sequence negative")
+        if any(not isinstance(v,int) or not 0<=v<BLANK for v in ids):
+            raise ValueError("Invalid negative alphabet")
+        if min(q.hi,q.b+6)-max(q.lo,q.a-6)<max(minimum_frames(ids),minimum_frames(q.ids)):
+            raise ValueError("Infeasible sequence negative")
+        if not math.isfinite(n["cer"]) or n["cer"]<=0:
+            raise ValueError("Invalid negative CER")
+        reference="".join(CHARS[c] for c in q.ids)
+        predicted="".join(CHARS[c] for c in ids)
+        if not math.isclose(n["cer"],cer_distance(reference,predicted)/len(reference),abs_tol=1.e-9):
+            raise ValueError("Negative CER mismatch")
+        eligible.append(i)
+    if not eligible:
+        raise ValueError("No feasible trusted training sequence negatives")
+    counts=Counter(group_ids[i] for i in eligible)
+    cap={g:max(1,math.ceil(RANK_GROUP_CAP*n)) for g,n in counts.items()}
+    group_median=float(np.median(list(counts.values())))
+    rng=np.random.default_rng(np.random.SeedSequence([seed,58310]))
+    weights=np.asarray([.35+min(negatives[i]["cer"],1.5)+
+                        .25*min(1.,math.sqrt(group_median/counts[group_ids[i]]))
+                        for i in eligible])
+    keys=-np.log(np.maximum(rng.random(len(eligible)),1.e-12))/weights
+    target=max(1,int(len(clips)*RANK_FRACTION)) if len(clips)>=5 else 0
+    if not target:
+        raise ValueError("Too few training clips for bounded ranking")
+    selected=[]
+    used=Counter()
+    for pos in np.argsort(keys,kind="stable"):
+        if len(selected)>=target:
+            break
+        i=eligible[int(pos)]; g=group_ids[i]
+        if used[g]>=cap[g]:
+            continue
+        selected.append(dict(index=i,negative_ids=negatives[i]["ids"],
+                             cer=negatives[i]["cer"],group=g))
+        used[g]+=1
+    return dict(entries=selected,base_clips=len(clips),eligible_pairs=len(eligible),
+                selected_pairs=len(selected),selected_fraction=len(selected)/len(clips),
+                groups_selected=len(used),mean_selected_parent_cer=float(np.mean([e["cer"] for e in selected])))
+
+
+def sequence_rank_loss(logits,lengths,positive,negative):
+    """Bounded hinge on normalized per-character CTC sequence NLL.
+
+    For a feasible selected clip, require NLL(positive)/chars + margin
+    <= NLL(parent negative)/chars. This rewards the correct sequence and
+    penalizes the frozen wrong one on exactly the same augmented features.
+    Ordinary CTC/timing losses remain unchanged. An infeasible pair after
+    time warp is skipped, never assigned a synthetic transcript/timestamp.
+    """
+    if len(positive)!=len(negative) or len(positive)!=logits.shape[0] or len(lengths)!=len(positive):
+        raise ValueError("Invalid sequence ranking batch")
+    eligible=[]
+    for i,(p,n) in enumerate(zip(positive,negative,strict=True)):
+        if n is None:
+            continue
+        if not p or not n or p==n:
+            raise ValueError("Invalid sequence ranking pair")
+        if any(not 0<=v<BLANK for v in list(p)+list(n)):
+            raise ValueError("Invalid sequence ranking alphabet")
+        if int(lengths[i])<max(minimum_frames(p),minimum_frames(n)):
+            continue
+        eligible.append(i)
+    if not eligible:
+        return logits.sum()*0.,0
+    logp=logits[eligible].float().log_softmax(-1).transpose(0,1)
+    input_lengths=lengths[eligible].to(dtype=torch.long,device="cpu")
+    def nll(items):
+        target=torch.tensor([v for ix in eligible for v in items[ix]],
+                            dtype=torch.long,device=logits.device)
+        sizes=torch.tensor([len(items[ix]) for ix in eligible],dtype=torch.long)
+        cost=nn.functional.ctc_loss(logp,target,input_lengths,sizes,
+                                    blank=BLANK,reduction="none",zero_infinity=False)
+        return cost/sizes.to(logits.device)
+    p=nll(positive)
+    n=nll(negative)
+    if not (torch.isfinite(p).all() and torch.isfinite(n).all()):
+        raise ValueError("Nonfinite sequence ranking CTC score")
+    raw=torch.relu(RANK_MARGIN+p-n)
+    bounded=RANK_CAP*torch.tanh(raw/RANK_CAP)
+    # Divide by all ordinary clips, not merely selected clips, to constrain
+    # the auxiliary gradient even in batches with very few ranked pairs.
+    return bounded.sum()/len(positive),len(eligible)
+
+
 def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
-          batch_size=24,resume=None,hard_mining=False):
+          batch_size=24,resume=None,hard_mining=False,sequence_ranking=False):
     out=inside(PROJECT,output)
     if not out.is_relative_to(PROJECT/"outputs") or out.exists():
         raise ValueError("Select an unused experiment directory under outputs/")
@@ -278,6 +422,10 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
         raise ValueError("Positive epochs and valid batch size required")
     if hard_mining and not resume:
         raise ValueError("--hard-mining requires a compatible frozen V4 --resume checkpoint")
+    if sequence_ranking and not resume:
+        raise ValueError("--sequence-ranking requires a compatible frozen V4 --resume checkpoint")
+    if hard_mining and sequence_ranking:
+        raise ValueError("Hard mining and sequence ranking are separate controlled experiments")
     torch.manual_seed(seed)
     torch.set_num_threads(4)
     if device=="cuda":
@@ -309,6 +457,30 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
         net=SingingV4().initialize(parent_path).to(device)
     curriculum=None
     curriculum_log=[]
+    rank_plan=None
+    rank_by_clip={}
+    if sequence_ranking:
+        base_train=[p for p in parts["train"] if p.ids or p.y is not None]
+        groups={str(r["id"]):str(r["group"]) for r in rows if r["split"]=="train"}
+        for p in base_train:
+            if p.row not in groups:
+                if p.y is not None:
+                    raise ValueError("Unknown timed training row")
+                groups[p.row]=extra["group"]
+        negatives,scored=mine_sequence_negatives(net,base_train,device,batch_size)
+        rank_plan=sequence_ranking_plan(base_train,negatives,groups,seed)
+        rank_by_clip={id(base_train[e["index"]]):e["negative_ids"] for e in rank_plan["entries"]}
+        digest=hashlib.sha256(json.dumps(rank_plan,separators=(",",":"),sort_keys=True).encode("utf8")).hexdigest()
+        metadata["sequence_ranking"]=dict(policy="actual-frozen-parent-ctc-sequence-margin-v1",
+            scoring_checkpoint=metadata["resume_sha256"],plan_sha256=digest,
+            train_clips=rank_plan["base_clips"],scored_clips=scored,
+            eligible_pairs=rank_plan["eligible_pairs"],selected_pairs=rank_plan["selected_pairs"],
+            selected_fraction=rank_plan["selected_fraction"],cap_fraction=RANK_FRACTION,
+            group_pair_cap=RANK_GROUP_CAP,margin=RANK_MARGIN,loss_cap=RANK_CAP,
+            auxiliary_weight=RANK_WEIGHT,uncertain_timing_mined=False,
+            transcript_only_mined=False,extra_training_clips=0,
+            mean_selected_parent_cer=rank_plan["mean_selected_parent_cer"])
+        print("SEQUENCE_RANKING",metadata["sequence_ranking"],flush=True)
     if hard_mining:
         # Resume metadata was verified against the precise corpus and feature
         # caches before the parent is evaluated. Only TRAIN clips are scored.
@@ -334,6 +506,10 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
     out.mkdir(parents=True,exist_ok=False)
     if curriculum is not None:
         save_json(curriculum,out/"hard_mining_plan.json")
+    if rank_plan is not None:
+        # The token IDs are private derived audio hypotheses; only this
+        # ignored experiment directory contains them, never the source repo.
+        save_json(rank_plan,out/"sequence_ranking_plan.json")
     summary=dict({k:v for k,v in metadata.items() if k not in ("used","groups")},
                  source_clips={k:len(v) for k,v in parts.items()},
                  transcript_only_clips=n_extra,ctc_omitted=omitted,
@@ -366,10 +542,18 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
             ctc=logits.sum()*0.
         tloss,components=timing_loss(got,y)
         value=ctc if stage=="A" else tloss if stage=="B" else ctc+.45*tloss
+        ranking_count=0
+        ranking_cost=0.
+        if training and rank_plan is not None:
+            if stage!="C":
+                raise ValueError("Sequence ranking requires resumed Stage C")
+            rank,ranking_count=sequence_rank_loss(logits,lengths,tt,[rank_by_clip.get(id(q)) for q in batch])
+            value=value+RANK_WEIGHT*rank
+            ranking_cost=float(rank.detach())*len(batch)
         if not torch.isfinite(value):
             raise ValueError("Nonfinite training loss")
         if training:
-            return value
+            return value,ranking_count,ranking_cost
         predictions=logits.detach().cpu()
         errs=sum(cer_distance("".join(CHARS[c] for c in tt[i]),greedy_text(predictions[i,:int(lengths[i])])) for i in indices)
         nchars=sum(len(tt[i]) for i in indices)
@@ -393,6 +577,8 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
                 for name in ("reduce","local","adapter","head_norm","char"):
                     getattr(net,name).eval()
             costs=[]
+            epoch_rank_count=0
+            epoch_rank_cost=0.
             epoch_train=tr
             epoch_curriculum=None
             if curriculum is not None:
@@ -407,7 +593,9 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
                 save_json(curriculum_log,out/"hard_mining_epochs.json",first=epoch==1)
             for batch in batches(epoch_train,rng,batch_size):
                 opt.zero_grad(set_to_none=True)
-                loss=step(batch,stage,True)
+                loss,rank_count,rank_cost=step(batch,stage,True)
+                epoch_rank_count+=rank_count
+                epoch_rank_cost+=rank_cost
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(net.parameters(),1.)
                 opt.step();costs.append(float(loss.detach()))
@@ -425,6 +613,11 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
                       validation=agg,score=score,elapsed=round(time.monotonic()-start,2))
             if epoch_curriculum is not None:
                 item["hard_mining"]=epoch_curriculum
+            if rank_plan is not None:
+                item["sequence_ranking"]=dict(selected_pairs=rank_plan["selected_pairs"],
+                    applied_pairs=epoch_rank_count,
+                    skipped_after_augmentation=rank_plan["selected_pairs"]-epoch_rank_count,
+                    mean_bounded_pair_loss=epoch_rank_cost/max(1,epoch_rank_count))
             history.append(item);print(item,flush=True)
             if score<best:
                 payload={**metadata,"stage":stage,"epoch":epoch,"validation":agg,"score":score,
@@ -460,6 +653,7 @@ if __name__=="__main__":
     p.add_argument("--batch-size",type=int,default=24)
     p.add_argument("--resume",type=Path)
     p.add_argument("--hard-mining",action="store_true",help="Score train-only using frozen resume parent; add bounded hard examples")
+    p.add_argument("--sequence-ranking",action="store_true",help="Rank correct CTC sequence above actual frozen parent wrong hypotheses on bounded trusted train clips")
     a=p.parse_args()
     with ComputeLock():
-        train(a.output,a.epochs_a,a.epochs_b,a.epochs_c,a.seed,a.device,a.batch_size,a.resume,a.hard_mining)
+        train(a.output,a.epochs_a,a.epochs_b,a.epochs_c,a.seed,a.device,a.batch_size,a.resume,a.hard_mining,a.sequence_ranking)
