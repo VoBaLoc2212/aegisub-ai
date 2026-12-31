@@ -13,7 +13,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.security import APIKeyHeader
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from ..batch import MEDIA
@@ -21,6 +21,8 @@ from .catalog import dataset_path, list_datasets, list_models, model_path
 from .manager import Manager, PROJECT
 from .store import Store
 from .studio import install_studio
+from .check_retry import MAX_RETRY_LINES, base_result, selected_checks, media_source, read_artifact, apply_candidates
+from .worker import digest
 
 DEFAULT_ROOT = PROJECT / "outputs" / "backend"
 MAX_MEDIA = 2 * 1024**3
@@ -77,6 +79,15 @@ class TrainRequest(BaseModel):
     allow_legacy_source: bool = False
 
 
+class RetryCheckRequest(BaseModel):
+    indices: list[StrictInt] | None = Field(None, min_length=1, max_length=MAX_RETRY_LINES)
+    strategy: Literal["realign", "recognize"] = "realign"
+
+
+class ApplyRetryRequest(BaseModel):
+    indices: list[StrictInt] = Field(..., min_length=1, max_length=MAX_RETRY_LINES)
+
+
 def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_hosts=None, manager=None):
     root = Path(root).resolve()
     if root.is_relative_to(PROJECT) and not root.is_relative_to(PROJECT / "outputs"):
@@ -123,6 +134,8 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
             if length:
                 try:
                     limit = MAX_MEDIA if request.url.path.endswith(("/karaoke/jobs", "/subtitles/jobs")) else MAX_ZIP
+                    if request.url.path.endswith(("/retry-check", "/apply-retry")) and int(length) > 65536:
+                        return JSONResponse({"detail": "Retry request is too large"}, status_code=413)
                     if int(length) > limit + 4 * 1024**2:
                         return JSONResponse({"detail": "Request exceeds upload limit"}, status_code=413)
                 except ValueError:
@@ -182,7 +195,7 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
     def jobs(
         limit: int = Query(50, ge=1, le=200),
         offset: int = Query(0, ge=0),
-        kind: Literal["subtitles", "karaoke", "train", "prepare_dataset"] | None = None,
+        kind: Literal["subtitles", "karaoke", "train", "prepare_dataset", "retry_check"] | None = None,
         status: Literal["queued", "running", "succeeded", "failed", "cancelled"] | None = None,
     ):
         return {"items": [store.metadata(j) for j in store.list(limit, offset, kind, status)]}
@@ -248,6 +261,48 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         name = f"karaoke-{tag}.ass" if karaoke else "subtitles.ass"
         return Response(ass.encode("utf-8-sig"), media_type="text/plain",
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    @router.post("/jobs/{job_id}/retry-check", status_code=202)
+    def retry_check(job_id: str, spec: RetryCheckRequest):
+        source = job_or_404(job_id)
+        try:
+            result = base_result(store, source)
+            indices = selected_checks(result, spec.indices)
+            root_id, _ = media_source(store, source)
+            if spec.strategy == "recognize" and source["params"]["mode"] != "auto_romaji":
+                raise ValueError("Recognition retry requires an automatic Romaji job")
+            if spec.strategy == "recognize" and source["params"].get("vocals"):
+                raise ValueError("Recognition retry does not support vocal separation; use realign")
+            source_sha = digest(store.directory(job_id) / "artifacts" / "result.json")
+        except (ValueError, KeyError, OSError, TypeError) as exc:
+            raise HTTPException(422, str(exc) if isinstance(exc, ValueError) else "Original timing or media is unavailable") from None
+        ensure_model(source["params"]["timing_model"], {"timing_v2"})
+        params = {**source["params"], "source_job_id": job_id, "source_sha256": source_sha,
+                  "media_source_id": root_id, "indices": indices, "strategy": spec.strategy,
+                  "operation": "retry_check"}
+        return create_job("retry_check", params)
+
+    @router.post("/jobs/{job_id}/apply-retry", status_code=202)
+    def apply_retry(job_id: str, spec: ApplyRetryRequest):
+        retry = job_or_404(job_id)
+        if retry["kind"] != "retry_check":
+            raise HTTPException(422, "A completed CHECK retry is required")
+        source = job_or_404(retry["params"]["source_job_id"])
+        try:
+            comparison = read_artifact(store, retry, "retry.json")
+            result = base_result(store, source)
+            root_id, _ = media_source(store, source)
+            source_sha = digest(store.directory(source["id"]) / "artifacts" / "result.json")
+            if comparison["source_sha256"] != source_sha or comparison["source_job_id"] != source["id"]:
+                raise ValueError("Original timing snapshot changed")
+            apply_candidates(result, comparison, spec.indices)
+            retry_sha = digest(store.directory(job_id) / "artifacts" / "retry.json")
+        except (ValueError, KeyError, OSError, TypeError, IndexError) as exc:
+            raise HTTPException(422, str(exc) if isinstance(exc, ValueError) else "Invalid saved candidates") from None
+        params = {**source["params"], "operation": "apply_retry", "source_job_id": source["id"],
+                  "media_source_id": root_id, "source_sha256": source_sha,
+                  "retry_job_id": job_id, "retry_sha256": retry_sha, "indices": sorted(spec.indices)}
+        return create_job("subtitles", params)
 
     @router.get("/datasets")
     def datasets():

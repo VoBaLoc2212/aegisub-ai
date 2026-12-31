@@ -18,3 +18,13 @@
 .preview-caption.plain-caption{color:#ffe849}
 .karaoke-preview-controls .track-warning{flex-basis:100%;color:#ffd291}
 @media(max-width:620px){.preview-caption{font-size:15px;left:6px;right:6px;padding:5px 7px}.karaoke-preview-controls select{flex-basis:100%}}
+
+.retry-toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;padding:12px;margin:8px 0 13px;border:1px solid #4b5367;border-radius:10px;background:#202b40}
+.retry-toolbar>div{flex:1;min-width:180px}.retry-toolbar b,.retry-toolbar small{display:block}.retry-toolbar b{font-size:14px;color:#f8d39d}.retry-toolbar small{font-size:11px;color:var(--muted);margin-top:4px}.retry-toolbar label{font-size:11px;color:var(--muted)}.retry-toolbar select{margin-top:4px;min-width:175px;width:auto;font-size:12px}.retry-toolbar button,.retry-actions button{white-space:normal;font-size:12px;padding:9px 10px}
+.retry-comparison{border:1px solid #3a4d69;border-radius:11px;padding:14px;margin:10px 0 16px;background:#172133}.retry-comparison h3{margin:0;font-size:18px}.retry-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.retry-card{border:1px solid #34455f;border-radius:9px;margin-top:9px;padding:11px;background:#202b3d}.retry-card-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.retry-card-header label{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700}.retry-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}.retry-option{background:#141d2d;border:1px solid #35435c;padding:10px;border-radius:8px;min-width:0}.retry-option.candidate{border-color:#6279ac}.retry-option h4{margin:0 0 6px;font-size:12px;color:#bbcaea}.retry-option p{overflow-wrap:anywhere;margin:5px 0;font-size:12px}.retry-option .retry-lyrics{font-size:15px;color:#eef4ff;font-weight:700}.retry-option .quiet{font-size:11px;margin-top:4px}.retry-option .units{margin:6px 0}.retry-option .unit{font-size:10px}.retry-unavailable{color:#ffd291;font-size:12px;padding:9px}
+@media(max-width:620px){.retry-pair{grid-template-columns:1fr}.retry-toolbar>div,.retry-toolbar>label{flex-basis:100%}.retry-toolbar select{width:100%}.retry-toolbar button{flex:1}}
+
+.result-grid:has(#exportCard[hidden]){grid-template-columns:minmax(0,1fr)}
+.workspace,.sidebar,.retry-toolbar,.retry-comparison{min-width:0}
+.retry-toolbar>*{max-width:100%}
+@media(max-width:620px){.app,.main-grid,.result-grid{grid-template-columns:minmax(0,1fr)}.retry-toolbar>div,.retry-toolbar>label,.retry-toolbar select,.retry-toolbar button{min-width:0}.retry-actions button{max-width:100%}}

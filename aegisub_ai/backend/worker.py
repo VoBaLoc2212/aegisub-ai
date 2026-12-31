@@ -85,7 +85,6 @@ def normalize_lyrics(text, fmt, *, return_review=False):
 
 
 def generate_subtitles(job_dir, params, store):
-    from ..subtitle_export import variants
     from ..pipeline import export_project, resolve_model
 
     artifacts = job_dir / "artifacts"
@@ -162,6 +161,14 @@ def generate_subtitles(job_dir, params, store):
         for key in ("transcript", "skipped", "refinement", "duration_model", "onset_model", "vad", "recovery", "phrase_end", "confidence_model"):
             if key in result:
                 data[key] = result[key]
+    return write_subtitles(job_dir, params, result, data, checkpoints)
+
+
+def write_subtitles(job_dir, params, result, data, checkpoints):
+    from ..subtitle_export import variants
+    artifacts = job_dir / "artifacts"
+    mode, tag = params["mode"], params["tag"]
+    karaoke_enabled = params.get("karaoke", tag != "off")
     status(job_dir, "exporting", 90)
     outputs = []
     files, export_info = variants(result["lines"], karaoke=karaoke_enabled, tag=tag)
@@ -190,6 +197,47 @@ def generate_subtitles(job_dir, params, store):
         "export": export_info,
         "artifacts": outputs,
     }
+
+
+def retry_checks(job_dir, params, store):
+    from .check_retry import generate_candidates
+    comparison = generate_candidates(store, job_dir, params, lambda *args: status(job_dir, *args))
+    path = job_dir / "artifacts" / "retry.json"
+    atomic_json(path, comparison)
+    available = sum(c["candidate"] is not None for c in comparison["candidates"])
+    return {"source_job_id": comparison["source_job_id"], "strategy": comparison["strategy"],
+            "requested": len(comparison["candidates"]), "available": available,
+            "artifacts": [artifact(path, "application/json")]}
+
+
+def apply_retry(job_dir, params, store):
+    from .check_retry import apply_candidates, base_result, read_artifact
+    source = store.get(params["source_job_id"])
+    retry = store.get(params["retry_job_id"])
+    if not source or not retry or retry["kind"] != "retry_check":
+        raise ValueError("Retry source unavailable")
+    if digest(store.directory(source["id"]) / "artifacts" / "result.json") != params["source_sha256"]:
+        raise ValueError("Original timing snapshot changed")
+    if digest(store.directory(retry["id"]) / "artifacts" / "retry.json") != params["retry_sha256"]:
+        raise ValueError("Comparison snapshot changed")
+    comparison = read_artifact(store, retry, "retry.json")
+    if comparison["source_job_id"] != source["id"] or comparison["source_sha256"] != params["source_sha256"]:
+        raise ValueError("Comparison source mismatch")
+    original = base_result(store, source)
+    result = apply_candidates(original, comparison, params["indices"])
+    result["retry_revision"]["retry_job_id"] = retry["id"]
+    data = {"format": "aegisub-words-1", "duration": result["duration"], "source": params["mode"],
+            "language": "ja", "words": [w for line in result["lines"] for w in line["words"]],
+            "retry_revision": result["retry_revision"]}
+    for key in ("transcript", "skipped", "refinement", "duration_model", "onset_model", "vad", "recovery", "phrase_end", "confidence_model"):
+        if key in result:
+            data[key] = result[key]
+    confidence = [{"start": l["start"], "end": l["end"], "confidence": l["confidence"],
+                   "review_reasons": l.get("review_reasons", []), "recovered": bool(l.get("recovered"))}
+                  for l in result["lines"] if "confidence" in l]
+    if confidence:
+        data["line_confidence"] = confidence
+    return write_subtitles(job_dir, params, result, data, result.get("checkpoints", {}))
 
 
 def train(job_dir, params, store):
@@ -287,7 +335,11 @@ def execute(path):
     if config["id"] != job_dir.name:
         raise ValueError("Invalid job configuration")
     status(job_dir, "starting", 1)
-    if config["kind"] in ("subtitles", "karaoke"):
+    if config["kind"] == "retry_check":
+        result = retry_checks(job_dir, config["params"], store)
+    elif config["kind"] == "subtitles" and config["params"].get("operation") == "apply_retry":
+        result = apply_retry(job_dir, config["params"], store)
+    elif config["kind"] in ("subtitles", "karaoke"):
         result = generate_subtitles(job_dir, config["params"], store)
     elif config["kind"] == "train":
         result = train(job_dir, config["params"], store)

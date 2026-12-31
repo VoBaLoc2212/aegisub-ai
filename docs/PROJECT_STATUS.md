@@ -37,6 +37,7 @@ the installed model and expose completed candidates in a model registry.
 | [VAD, missing lyrics recovery, confidence](QUALITY.md) | Complete | 90-song VAD; test CER 25.35% → 24.87%, 21 more joint ±100 ms units; advisory calibration |
 | [Priority quality pass](PRIORITY.md) | Partial | Phrase-end P90 602 → 280 ms deployed; recognition and multipass did not pass promotion gates; fresh holdout paused by owner |
 | [Studio frontend](FRONTEND.md) | Complete | Real offline MP4/TXT and auto WAV browser workflows; persistent job history, live k/kf karaoke preview, review and ASS/karaoke export |
+| [Selective CHECK retry](CHECK_RETRY.md) | Complete | Single/all CHECK, bounded audio windows, comparison and immutable applied revisions |
 | [Docker Compose](DOCKER.md) | Configured | CPU-only local deployment; configuration validated, image runtime not yet tested |
 | Documentation | Complete | English architecture, workflow, API, training and status guides |
 

@@ -92,6 +92,8 @@ The default storage root is `outputs/backend`, and `--root` selects another priv
 | GET /api/v1/jobs/{id}/artifacts | List completed downloadable files |
 | GET /api/v1/jobs/{id}/artifacts/{name} | Download a completed file |
 | GET /api/v1/jobs/{id}/render | Render plain ASS or karaoke from saved timing without AI |
+| POST /api/v1/jobs/{id}/retry-check | Queue selective CHECK-only alignment or local recognition |
+| POST /api/v1/jobs/{retry_id}/apply-retry | Create a separate revision from explicitly selected candidates |
 
 Generation job metadata retains a display-only original media basename and
 size; storage still uses a fixed safe filename. Studio uses these fields
@@ -207,6 +209,11 @@ Japanese-to-Romaji uncertainty is retained for supplied lyrics, and CTC
 recomputes the timing checks without erasing independent source warnings.
 
 The additional local dataset `onset-v1` has 90 training, 12 validation and 12 test songs. Its 18 reassigned songs were in the old training pool. Use fresh training for this dataset. The auxiliary detector is trained via the [onset CLI](ONSET.md). Generation records the detector in the result metadata when it runs.
+
+## Selectively regenerate CHECK lines
+
+See [CHECK retry](CHECK_RETRY.md) for request examples, candidate
+artifacts, immutable apply revisions and review safeguards.
 
 ## Train a model
 

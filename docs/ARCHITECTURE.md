@@ -171,6 +171,15 @@ without creating another AI job.
 
 See [workflow](WORKFLOW.md) and [API contract](BACKEND.md) for usage.
 
+### Selective CHECK regeneration
+
+[CHECK retry](CHECK_RETRY.md) is an isolated queued operation on a
+completed Romaji timing snapshot. The original authenticated job
+provides the media and timeline; AI runs only on bounded non-overlapping
+selected PCM windows. The retry artifact compares original/candidate
+lines. A separate apply job validates hashes and replaces only the
+explicitly selected CHECK lines to create a new canonical result.
+
 ## 4. Training architecture
 
 ```mermaid

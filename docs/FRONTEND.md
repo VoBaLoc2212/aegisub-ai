@@ -61,7 +61,11 @@ these private/local cache files or trained checkpoints.
    approximates the default ASS colors rather than rendering libass styles.
    Jobs using a non-default audio track show a warning: the browser may
    play a different track from the FFmpeg-selected input.
-6. Select **ASS thường**, **Karaoke · k** or **Karaoke · kf**, then click
+6. For CHECK lines, optionally use [selective regenerate](CHECK_RETRY.md).
+   Retry a single selected CHECK or all CHECK lines, then compare and
+   audition the old/new candidates and apply only the desired ones.
+   A separate revision is saved; the source remains unchanged.
+7. Select **ASS thường**, **Karaoke · k** or **Karaoke · kf**, then click
    **Xuất file .ass**. The export is rendered from the completed saved
    timeline: changing presentation does not create another AI job.
    Optional lyrics, words JSON and full result JSON downloads are also

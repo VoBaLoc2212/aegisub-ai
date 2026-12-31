@@ -113,13 +113,27 @@
       <div id="resultContent" hidden>
         <div class="metrics"><div><span>SỐ CÂU</span><b id="lineCount">0</b></div><div><span>ĐƠN VỊ TIMING</span><b id="unitCount">0</b></div><div><span>CẦN REVIEW</span><b id="checkCount" class="amber">0</b></div><div><span>PHỤC HỒI</span><b id="recoveredCount">0</b></div></div>
         <div id="modelSummary" class="model-summary"></div>
+          <div id="retryControls" class="retry-toolbar" hidden>
+            <div><b>Regenerate CHECK</b><small>Chỉ chạy AI trên vùng câu CHECK; câu OK không thay đổi.</small></div>
+            <label>Phương thức
+              <select id="retryStrategy"><option value="realign">Giữ lời · căn lại timing</option><option value="recognize">Nhận diện lại · căn timing</option></select>
+            </label>
+            <button id="retrySelected" class="quiet" type="button" disabled>Generate lại câu đã chọn</button>
+            <button id="retryAll" class="primary" type="button">Generate lại tất cả CHECK</button>
+          </div>
+          <section id="retryComparison" class="retry-comparison" hidden aria-labelledby="retryTitle">
+            <div class="panel-heading"><div><p class="eyebrow">CHECK / SO SÁNH</p><h3 id="retryTitle">Kết quả regenerate</h3></div><span id="retryCount" class="pill"></span></div>
+            <p class="small muted">Nghe và so sánh trước khi chọn. Câu cũ không bị ghi đè; bản xuất mới được lưu riêng. CHECK chưa chắc chắn vẫn được giữ.</p>
+            <div class="retry-actions"><button id="retryBack" class="quiet" type="button">← Kết quả gốc</button><button id="retrySelectAll" class="quiet" type="button">Chọn tất cả phương án</button><button id="retryApply" class="primary" type="button" disabled>Áp dụng đã chọn (0)</button></div>
+            <div id="retryCards"></div>
+          </section>
         <div class="result-grid">
           <div class="table-area">
             <div class="table-toolbar"><label class="search"><span>⌕</span><input id="searchLines" placeholder="Tìm trong lyrics…" aria-label="Tìm lyrics"></label><label class="check-filter"><input id="onlyCheck" type="checkbox"> Chỉ CHECK</label><span id="filteredCount" class="muted small"></span></div>
             <div class="table-wrap"><table><thead><tr><th>#</th><th>Bắt đầu</th><th>Kết thúc</th><th>Lời bài hát</th><th>Review</th><th>Confidence</th></tr></thead><tbody id="lineRows"></tbody></table><p id="noMatches" class="empty-notice" hidden>Không tìm thấy câu phù hợp.</p></div>
             <div id="lineDetail" class="line-detail"><span class="muted small">Chọn một câu để xem các đơn vị timing và lý do CHECK.</span></div>
           </div>
-          <aside class="export-card">
+          <aside class="export-card" id="exportCard">
             <p class="eyebrow">OUTPUT</p><h3>Xuất phụ đề</h3>
             <label class="export-option"><input type="radio" name="exportMode" value="plain" checked><span><b>ASS thường</b><small>Timing theo câu</small></span></label>
             <label class="export-option"><input type="radio" name="exportMode" value="k"><span><b>Karaoke · k</b><small>Đổi màu từng âm</small></span></label>
