@@ -194,16 +194,11 @@ fallbacks. No retraining, frozen-test access/scoring, or production change.
 
 Receipt hashes (SHA-256):
 
-- Registered #62 protocol:
-  `e16c469044c11ecf54edbf5671038209185fe2aa739eabeed73eba617923eec6`.
-- Stage source manifest:
-  `b3cbe9beef25bd373d2ede16ba4460c94e59b687925dab3cdb55bc5470855b49`.
-- Stage input manifest:
-  `582311ce2d47e8c3209f324b43d19643f3c12037e0eb0ca283809959db5e45e0`.
-- Aggregate:
-  `d59bb65bae77967bdbcfe3e75ce25050994da1aefa7030687e3e3710abf8618a`.
-- Private geometry-only evidence:
-  `d2d95530ae6e9fcab09c6d9dd41558e862b8446ff0554ec74d7835262b43bf3c`.
+- Registered #62 protocol: `e16c469044c11ecf54edbf5671038209185fe2aa739eabeed73eba617923eec6`.
+- Stage source manifest: `b3cbe9beef25bd373d2ede16ba4460c94e59b687925dab3cdb55bc5470855b49`.
+- Stage input manifest: `582311ce2d47e8c3209f324b43d19643f3c12037e0eb0ca283809959db5e45e0`.
+- Aggregate: `d59bb65bae77967bdbcfe3e75ce25050994da1aefa7030687e3e3710abf8618a`.
+- Private geometry-only evidence: `d2d95530ae6e9fcab09c6d9dd41558e862b8446ff0554ec74d7835262b43bf3c`.
 
 The private file remains local. The following report uses only aggregate
 evidence; displayed rates are rounded, while all gates use exact counts.
