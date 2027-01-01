@@ -81,7 +81,7 @@ Both values remain null, regardless of purported raw artifact fields,
 and all current snapshots are explicitly unpaired. Do not infer family
 from filenames, media hash, row index, lyric similarity or job ID.
 This allows informative local review but never establishes a positive
-training example. Legacy/imported snapshots retain explicit reason
+training example. #125 defines a separate synthetic-only [pairing contract](REFERENCE_PAIRING.md); the real adapter is unchanged and remains unpaired. Legacy/imported snapshots retain explicit reason
 codes so a reviewer knows why the evidence is unpaired.
 
 ## Adapter handoff (#99 and #101)

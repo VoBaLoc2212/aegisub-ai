@@ -1016,6 +1016,7 @@ function installManual(){
 }
 async function openManual(fromJob){
   const t=manualLabel,source=fromJob?state.result:{lines:[],duration:0},file=fromJob?state.previewFile:null;
+  const sourceTrack=fromJob&&Number.isInteger(state.job?.params?.track)?state.job.params.track:null;
   if($("manualDialog")?.open||fromJob&&(!source||!state.job||state.retry)||!fromJob&&state.uploading)return;
 
   if(fromJob)feedbackInvalidate("editor_busy");
@@ -1051,6 +1052,7 @@ async function openManual(fromJob){
         <button type="button" id="meWaveCancel" hidden>${t("Hủy","Cancel")}</button>
         ${btn("Out","−")}${btn("In","+")}<output id="meZoomInfo" aria-live="off"></output>
       </div>
+      <small id="meTrackPairingWarning" class="muted small" hidden></small>
       <div class="me-wave-panel" dir="ltr">
         <div class="me-wave-main">
           <canvas id="meWave" height="110" aria-label="${t("Lăn chuột để cuộn ngang · Chọn âm rồi Space để nghe · Kéo mốc để căn timing","Wheel to pan · Select a unit then Space to hear · Drag boundaries to time")}"></canvas>
@@ -1099,6 +1101,11 @@ async function openManual(fromJob){
    <footer id="meHint" class="me-notice" data-kind="info"><span class="me-notice-icon" aria-hidden="true">ⓘ</span><span id="meHintText" role="status" aria-live="polite"></span>${btn("DismissHint",t("Ẩn","Dismiss"))}</footer>`;
   document.body.append(dialog);
   const q=id=>$("me"+id), media=q("Media"),canvas=q("Wave"),editor=q("Text");
+  if(sourceTrack!==null&&sourceTrack>0){
+    q("TrackPairingWarning").hidden=false;
+    q("TrackPairingWarning").textContent=t("Chưa xác minh track nghe: Generate dùng ordinal ","Unverified audition track: Generate selected ordinal ")+sourceTrack+
+      t("; sóng local đọc ordinal 0, trình duyệt dùng track mặc định. Không dùng chúng để chứng minh ghép cặp.","; local waveform decodes ordinal 0 and browser playback uses its default. Do not treat either as pairing evidence.");
+  }
   const hint=(msg,kind="info")=>{
     q("Hint").dataset.kind=kind;q("HintText").textContent=msg;
     q("HintText").setAttribute("role",kind==="error"?"alert":"status");
@@ -1845,7 +1852,7 @@ async function openManual(fromJob){
       const report=StudioAssTracks.parse(raw);
       if(!stillCurrent())return;
       clearPlayback();media.pause();
-      const chosen=await StudioAssTrackPreview.preview(report,t,editStamp,{rows:lines,mediaDuration:timelineLength(),unsaved:dirty||pending});
+      const chosen=await StudioAssTrackPreview.preview(report,t,editStamp,{rows:lines,mediaDuration:timelineLength(),unsaved:dirty||pending,sourceJob:fromJob,audioTrack:sourceTrack,hasMedia:!!waveformFile});
       if(!chosen||!stillCurrent()||!requireNoSplit())return;
       const picked=StudioAssTracks.selection(report,chosen),imported=picked.rows;
       if(!imported.length||!imported.every(editValid))throw Object.assign(Error("invalid_editor_rows"),{code:"invalid_editor_rows"});

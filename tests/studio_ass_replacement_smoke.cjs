@@ -58,6 +58,11 @@ try{
  assert.equal(await ev('$("meA").value'),"0:00:00.46");
  await ev('StudioI18n.setLocale("vi")');await wait(()=>ev('document.documentElement.lang==="vi"'));
  await upload(ass);await openPreview();
+ assert.ok(await ev('!$("meTrackPairingWarning").hidden&&$("meTrackPairingWarning").textContent.includes("ordinal 2")&&$("meTrackPairingWarning").textContent.includes("ordinal 0")'));
+ assert.equal(await ev('document.querySelector(".ass-pairing-note").dataset.pairingStatus'),"unpaired");
+ assert.equal(await ev('document.querySelector(".ass-pairing-note").dataset.reason'),"non_default_track_unverified");
+ assert.ok(await ev('document.querySelector(".ass-pairing-note").textContent.includes("ordinal 2")&&document.querySelector(".ass-pairing-note").textContent.includes("ordinal 0")'));
+ report.checks.unverifiedSelectedTrackVisible=true;
  assert.ok(await ev('document.querySelector(".ass-track-actions button:last-child").disabled'));
  await choose();assert.ok(await ev('document.querySelector(".ass-replacement-summary").textContent.includes("85 → 80")'));
  assert.ok(await ev('document.querySelector(".ass-replacement-summary").textContent.includes("chênh đầu/cuối")'));

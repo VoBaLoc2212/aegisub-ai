@@ -102,3 +102,19 @@ test("85-to-80 replacement selects exactly one complete track and reports range 
   assert.equal(s.rows[0].words.filter(w=>w.rest).length,3);
   assert.equal(s.rows[6].words.at(-1).text," ");
 });
+
+test("ASS pairing notice is always unpaired and explicitly distinguishes selected versus default audio ordinal",()=>{
+  const fs=require("node:fs"),vm=require("node:vm"),path=require("node:path"),ctx={};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../frontend/ass_track_preview.js"),"utf8"),ctx);
+  const notice=ctx.StudioAssTrackPreview.pairingNotice,en=(vi,en)=>en,vi=(vi,en)=>vi;
+  const selected=notice({sourceJob:true,audioTrack:1,hasMedia:true},en);
+  assert.equal(selected.reason,"non_default_track_unverified");
+  assert.match(selected.text,/ordinal 1 .*ordinal 0/);
+  assert.match(selected.text,/not pairing evidence/);
+  assert.match(selected.text,/Editing and ASS export remain available/);
+  assert.match(notice({sourceJob:true,audioTrack:1,hasMedia:false},vi).text,/Chưa ghép cặp.*ordinal 1/);
+  assert.equal(notice({sourceJob:false},en).reason,"standalone");
+  assert.equal(notice({sourceJob:true,audioTrack:0,hasMedia:false},en).reason,"source_media_unverified");
+  assert.equal(notice({sourceJob:true,audioTrack:0,hasMedia:true},en).reason,"independent_association_missing");
+  assert.match(notice({sourceJob:true,audioTrack:null,hasMedia:true},en).text,/ordinal is unknown/);
+});
