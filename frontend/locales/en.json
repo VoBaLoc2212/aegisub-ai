@@ -230,7 +230,7 @@
   "error.backend_connection": "Could not connect to backend",
   "error.worker_not_ready": "Backend worker is not ready.",
   "error.select_media": "Select media first.",
-  "error.enter_lyrics": "Enter lyrics or select Auto recognition.",
+  "error.enter_lyrics": "Paste lyrics or import a TXT file.",
   "error.track": "Invalid audio track.",
   "upload.importing": "Importing media",
   "upload.start": "Starting upload…",

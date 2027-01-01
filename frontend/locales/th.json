@@ -230,7 +230,7 @@
   "error.backend_connection": "ไม่สามารถเชื่อมต่อแบ็กเอนด์",
   "error.worker_not_ready": "กระบวนการทำงานของแบ็กเอนด์ยังไม่พร้อม",
   "error.select_media": "เลือกสื่อก่อน",
-  "error.enter_lyrics": "ป้อนเนื้อเพลงหรือเลือกตรวจจับอัตโนมัติ",
+  "error.enter_lyrics": "ป้อนเนื้อเพลง",
   "error.track": "แทร็กเสียงไม่ถูกต้อง",
   "upload.importing": "กำลังนำเข้าสื่อ",
   "upload.start": "กำลังเริ่มอัปโหลด…",

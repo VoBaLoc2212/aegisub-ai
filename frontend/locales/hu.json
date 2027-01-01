@@ -230,7 +230,7 @@
   "error.backend_connection": "Nem sikerült csatlakozni a háttérszolgáltatáshoz",
   "error.worker_not_ready": "A háttérfeldolgozó nem áll készen.",
   "error.select_media": "Először válasszon médiát.",
-  "error.enter_lyrics": "Adja meg a dalszöveget, vagy válassza az automatikus felismerést.",
+  "error.enter_lyrics": "Adja meg a dalszöveget.",
   "error.track": "Érvénytelen hangsáv.",
   "upload.importing": "Média importálása",
   "upload.start": "Feltöltés indítása…",

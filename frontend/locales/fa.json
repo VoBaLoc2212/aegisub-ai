@@ -230,7 +230,7 @@
   "error.backend_connection": "اتصال به سرور ممکن نبود",
   "error.worker_not_ready": "پردازشگر آماده نیست.",
   "error.select_media": "ابتدا رسانه را انتخاب کنید.",
-  "error.enter_lyrics": "متن ترانه را وارد کنید یا تشخیص خودکار را انتخاب کنید.",
+  "error.enter_lyrics": "متن ترانه را وارد کنید.",
   "error.track": "ترک صوتی نامعتبر است.",
   "upload.importing": "در حال وارد کردن رسانه",
   "upload.start": "شروع بارگذاری…",

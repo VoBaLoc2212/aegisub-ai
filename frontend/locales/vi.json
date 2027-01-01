@@ -230,7 +230,7 @@
   "error.backend_connection": "Không kết nối được backend",
   "error.worker_not_ready": "Backend worker chưa sẵn sàng.",
   "error.select_media": "Hãy chọn media trước.",
-  "error.enter_lyrics": "Hãy nhập lyrics hoặc chọn Tự nhận diện.",
+  "error.enter_lyrics": "Hãy dán lời bài hát hoặc nhập tệp TXT.",
   "error.track": "Audio track không hợp lệ.",
   "upload.importing": "Đang nhập media",
   "upload.start": "Bắt đầu upload…",

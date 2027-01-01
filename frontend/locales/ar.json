@@ -230,7 +230,7 @@
   "error.backend_connection": "تعذر الاتصال بالخادم",
   "error.worker_not_ready": "عامل المعالجة غير جاهز.",
   "error.select_media": "اختر الوسائط أولًا.",
-  "error.enter_lyrics": "أدخل الكلمات أو اختر التعرّف التلقائي.",
+  "error.enter_lyrics": "أدخل الكلمات.",
   "error.track": "مسار صوتي غير صالح.",
   "upload.importing": "جارٍ استيراد الوسائط",
   "upload.start": "بدء الرفع…",

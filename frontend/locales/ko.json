@@ -230,7 +230,7 @@
   "error.backend_connection": "백엔드에 연결할 수 없습니다",
   "error.worker_not_ready": "백엔드 작업자가 준비되지 않았습니다.",
   "error.select_media": "먼저 미디어를 선택하세요.",
-  "error.enter_lyrics": "가사를 입력하거나 자동 인식을 선택하세요.",
+  "error.enter_lyrics": "가사를 입력하세요.",
   "error.track": "잘못된 오디오 트랙입니다.",
   "upload.importing": "미디어 가져오는 중",
   "upload.start": "업로드 시작 중…",

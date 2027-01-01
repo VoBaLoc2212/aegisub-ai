@@ -230,7 +230,7 @@
   "error.backend_connection": "No se pudo conectar al backend",
   "error.worker_not_ready": "El proceso de trabajo del backend no está listo.",
   "error.select_media": "Selecciona primero un archivo multimedia.",
-  "error.enter_lyrics": "Introduce la letra o selecciona el reconocimiento automático.",
+  "error.enter_lyrics": "Introduce la letra.",
   "error.track": "Pista de audio no válida.",
   "upload.importing": "Importando archivo multimedia",
   "upload.start": "Iniciando subida…",

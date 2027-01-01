@@ -47,19 +47,12 @@
           <button type="button" id="dropzone" class="dropzone"><span class="upload-icon">↑</span><strong data-i18n="input.drop">Kéo video/audio vào đây</strong><span data-i18n="input.choose">hoặc bấm để chọn tệp · tối đa 2 GiB</span><span class="formats">MP4 · MKV · WAV · MP3 · FLAC…</span></button>
 <p class="small muted" data-i18n="input.temp_video">Studio tự xóa bản video tải lên khi tác vụ kết thúc. Lịch sử và kết quả vẫn được giữ. Khi chạy lại CHECK, Studio sẽ gửi lại video gốc.</p>
           <div id="fileCard" class="file-card" hidden><div class="file-type" id="fileType">♫</div><div class="file-info"><strong id="fileName" dir="auto"></strong><small id="fileSize" dir="ltr"></small></div><button id="replaceFile" type="button" class="quiet" data-i18n="input.replace">Đổi tệp</button></div>
-          <div class="section-label"><label for="mode" data-i18n="input.mode">Phương thức căn lời</label></div>
-          <div class="mode-switch" role="group" aria-label="Phương thức căn lời" data-i18n-aria-label="input.mode">
-            <button type="button" data-mode="align_romaji" class="mode-choice active"><b data-i18n="input.manual">Có lyrics</b><small data-i18n="input.manual_detail">Căn lời chính xác</small></button>
-            <button type="button" data-mode="auto_romaji" class="mode-choice"><b data-i18n="input.auto">Tự nhận diện</b><small data-i18n="input.auto_detail">Japanese → Romaji</small></button>
-          </div>
-          <input id="mode" type="hidden" value="align_romaji">
           <div id="lyricsSection">
             <div class="section-label"><label for="lyrics"><strong data-i18n="lyrics.label">Lyrics</strong> <span data-i18n="lyrics.line_hint">· mỗi câu một dòng</span></label><button type="button" class="text-button" id="loadLyrics" data-i18n="lyrics.load">Nhập TXT ↗</button></div>
             <input id="lyricsFile" type="file" accept=".txt,text/plain" hidden>
             <textarea id="lyrics" maxlength="30000" rows="7" spellcheck="false" dir="auto" data-i18n-placeholder="lyrics.placeholder" placeholder="Dán lời Romaji hoặc Japanese tại đây…&#10;&#10;Ví dụ: ka|na&#10;mi|ra|i"></textarea>
             <div class="field-foot"><span id="lyricsCount">0 câu · 0 ký tự</span><label><strong data-i18n="lyrics.format">Định dạng</strong> <select id="lyricsFormat"><option value="auto" data-i18n="option.auto">Tự động</option><option value="romaji" data-i18n="option.romaji">Romaji</option><option value="japanese" data-i18n="option.japanese">Japanese</option></select></label></div>
           </div>
-          <div id="autoInfo" class="info" hidden><b data-i18n="auto.title">Không cần lyrics.</b> <span data-i18n="auto.description">AI nhận diện tiếng Nhật, chuyển Romaji và căn timing bằng model local. Kiểm tra lại các câu CHECK sau khi xử lý.</span></div>
           <details id="advanced" class="advanced">
             <summary><b data-i18n="advanced.title">Cấu hình AI</b> <span>⚙</span></summary>
             <div class="field-grid">
@@ -68,16 +61,7 @@
                 <label><strong data-i18n="advanced.device">Thiết bị</strong><select id="device"><option value="cpu">CPU</option><option value="cuda">NVIDIA CUDA</option></select></label>
                 <label id="manualFusionSettings" class="checkbox-field"><input id="manualFusion" type="checkbox" checked> <span data-i18n="advanced.fusion">Timing nâng cao (Onset + Duration)</span></label>
             </div>
-            <div id="autoSettings" hidden>
-              <div class="field-grid">
-                <label><strong data-i18n="advanced.whisper">Whisper</strong><select id="size"><option value="small" data-i18n="advanced.whisper_small">Small · khuyến nghị</option><option value="base" data-i18n="advanced.whisper_base">Base · nhanh</option><option value="medium" disabled data-i18n="advanced.whisper_medium">Medium · chưa có local</option><option value="large-v3" disabled data-i18n="advanced.whisper_large">Large-v3 · chưa có local</option></select></label>
-
-                <label><strong data-i18n="advanced.lyrics_model">Lyrics model</strong><select id="lyricsModel"><option value="lyrics-default" data-i18n="advanced.lyrics_default">CTC · mặc định</option></select></label>
-                <label><strong data-i18n="advanced.recovery">Phục hồi lời</strong><select id="recover"><option value="auto" data-i18n="option.auto">Tự động</option><option value="true" data-i18n="option.on">Bật</option><option value="false" data-i18n="option.off">Tắt</option></select></label>
-              </div>
-              <div class="checks"><label><input id="refine" type="checkbox" checked> <span data-i18n="advanced.refine">Fine-tune Romaji</span></label><label><input id="phraseEnd" type="checkbox" checked> <span data-i18n="advanced.phrase_end">Timing cuối câu</span></label><label><input id="calibrate" type="checkbox" checked> <span data-i18n="advanced.confidence">Confidence</span></label></div>
-            </div>
-          </details>
+            </details>
           <button id="generate" class="primary generate" type="submit"><span>✦</span> <span data-i18n="generate.manual">Bắt đầu căn timing</span></button>
           <p class="small muted form-note" data-i18n="generate.note">ASS thường là mặc định. Có thể bật karaoke sau khi hoàn tất, không cần chạy lại AI.</p>
         </form>

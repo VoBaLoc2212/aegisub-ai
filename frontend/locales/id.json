@@ -230,7 +230,7 @@
   "error.backend_connection": "Tidak dapat terhubung ke backend",
   "error.worker_not_ready": "Proses pekerja backend belum siap.",
   "error.select_media": "Pilih media terlebih dahulu.",
-  "error.enter_lyrics": "Masukkan lirik atau pilih Pengenalan otomatis.",
+  "error.enter_lyrics": "Masukkan lirik.",
   "error.track": "Trek audio tidak valid.",
   "upload.importing": "Mengimpor media",
   "upload.start": "Memulai unggahan…",

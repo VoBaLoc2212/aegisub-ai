@@ -230,7 +230,7 @@
   "error.backend_connection": "Verbinden met backend is mislukt",
   "error.worker_not_ready": "Backend-worker is niet gereed.",
   "error.select_media": "Selecteer eerst media.",
-  "error.enter_lyrics": "Voer songteksten in of selecteer automatische herkenning.",
+  "error.enter_lyrics": "Voer songteksten in.",
   "error.track": "Ongeldig audiospoor.",
   "upload.importing": "Media importeren",
   "upload.start": "Upload starten…",

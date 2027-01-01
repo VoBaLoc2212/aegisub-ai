@@ -230,7 +230,7 @@
   "error.backend_connection": "Nepavyko prisijungti prie serverio",
   "error.worker_not_ready": "Serverio apdorojimo procesas neparengtas.",
   "error.select_media": "Pirmiausia pasirinkite mediją.",
-  "error.enter_lyrics": "Įveskite dainos žodžius arba pasirinkite automatinį atpažinimą.",
+  "error.enter_lyrics": "Įveskite dainos žodžius.",
   "error.track": "Netinkamas garso takelis.",
   "upload.importing": "Importuojama medija",
   "upload.start": "Pradedama įkelti…",

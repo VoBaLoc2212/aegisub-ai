@@ -230,7 +230,7 @@
   "error.backend_connection": "No s'ha pogut connectar al backend",
   "error.worker_not_ready": "El procés de treball del backend no està preparat.",
   "error.select_media": "Selecciona primer un fitxer multimèdia.",
-  "error.enter_lyrics": "Introdueix la lletra o selecciona Reconeixement automàtic.",
+  "error.enter_lyrics": "Introdueix la lletra.",
   "error.track": "Pista d'àudio no vàlida.",
   "upload.importing": "Important fitxer multimèdia",
   "upload.start": "Iniciant la pujada…",

@@ -230,7 +230,7 @@
   "error.backend_connection": "Yhdistäminen taustajärjestelmään epäonnistui",
   "error.worker_not_ready": "Taustajärjestelmän työprosessi ei ole valmis.",
   "error.select_media": "Valitse ensin media.",
-  "error.enter_lyrics": "Syötä laulunsanat tai valitse automaattinen tunnistus.",
+  "error.enter_lyrics": "Syötä laulunsanat.",
   "error.track": "Virheellinen ääniraita.",
   "upload.importing": "Tuodaan mediaa",
   "upload.start": "Aloitetaan lataus…",

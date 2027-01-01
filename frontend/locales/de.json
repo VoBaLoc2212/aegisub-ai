@@ -230,7 +230,7 @@
   "error.backend_connection": "Keine Verbindung zum Backend möglich",
   "error.worker_not_ready": "Backend-Worker ist nicht bereit.",
   "error.select_media": "Wähle zuerst Medien aus.",
-  "error.enter_lyrics": "Gib Liedtext ein oder wähle automatische Erkennung.",
+  "error.enter_lyrics": "Gib Liedtext ein.",
   "error.track": "Ungültige Audiospur.",
   "upload.importing": "Medien werden importiert",
   "upload.start": "Upload wird gestartet…",

@@ -230,7 +230,7 @@
   "error.backend_connection": "Αδυναμία σύνδεσης με τον διακομιστή",
   "error.worker_not_ready": "Ο επεξεργαστής δεν είναι έτοιμος.",
   "error.select_media": "Επιλέξτε πρώτα πολυμέσα.",
-  "error.enter_lyrics": "Εισαγάγετε στίχους ή επιλέξτε αυτόματη αναγνώριση.",
+  "error.enter_lyrics": "Εισαγάγετε στίχους.",
   "error.track": "Μη έγκυρο κομμάτι ήχου.",
   "upload.importing": "Εισαγωγή πολυμέσων",
   "upload.start": "Έναρξη μεταφόρτωσης…",

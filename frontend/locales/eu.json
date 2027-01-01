@@ -230,7 +230,7 @@
   "error.backend_connection": "Ezin izan da backend-era konektatu",
   "error.worker_not_ready": "Backend-aren prozesatzailea ez dago prest.",
   "error.select_media": "Hautatu multimedia lehenik.",
-  "error.enter_lyrics": "Sartu letra edo hautatu ezagutze automatikoa.",
+  "error.enter_lyrics": "Sartu letra.",
   "error.track": "Audio-pista baliogabea.",
   "upload.importing": "Multimedia inportatzen",
   "upload.start": "Karga abiarazten…",

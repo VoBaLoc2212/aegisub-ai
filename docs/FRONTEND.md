@@ -8,6 +8,15 @@ persistent job queue and AI models, and needs no separate frontend server
 or JavaScript package installation/build. The earlier lightweight
 `start.bat` interface is retained.
 
+## Generate karaoke with supplied lyrics
+
+For new Studio jobs, select media, paste lyrics or import a UTF-8 TXT file,
+then choose the lyrics format and start timing. Auto in the format selector
+detects the supplied text format. Studio submits only the `align_romaji`
+mode. Review the timeline in Manual Editor and choose a karaoke tag at export.
+Previous automatic jobs remain available in history. API and CLI recognition
+support is unchanged.
+
 ## Launch on Windows
 
 From a fresh clone, first run [setup.bat](SETUP.md) with authorized private model access. From the repository root:
@@ -63,17 +72,14 @@ Import is for simple ASS v4+ Dialogue rows up to 5 MiB, with plain text or k/K/k
    The input supports all media extensions accepted by the job API.
    Browser playback may support fewer codecs than FFmpeg; an unavailable
    preview does not prevent generation.
-2. Choose **Có lyrics** to paste Japanese or Romaji text or import a
-   UTF-8 TXT file. One phrase per line; explicit pipe-separated Romaji
-   units and supported time anchors are preserved by the backend.
-   Or choose **Tự nhận diện** for automatic Japanese-to-Romaji recognition.
-3. For supplied lyrics, the default [enhanced timing](MANUAL_TIMING.md)
-   combines the onset detector and duration prior. In AI configuration,
-   select CPU/CUDA or uncheck enhanced timing for the baseline; the
-   result shows whether Timing+ applied or fell back.
-   Optionally choose the audio track, timing model, CTC model, Whisper
-   Base/Small, CPU/CUDA, or quality switches in **Cấu hình AI**.
-   The local staged snapshots support Base and Small. Docker is CPU-only.
+2. Paste Japanese or Romaji lyrics or import a UTF-8 TXT file. Use one
+   phrase per line. The backend preserves explicit pipe-separated Romaji
+   units and supported time anchors.
+3. The default [enhanced timing](MANUAL_TIMING.md) combines the onset
+   detector and duration prior. In AI configuration, choose the audio
+   track, timing model and device. Disable enhanced timing to compare
+   against the baseline. The result indicates whether Timing+ applied
+   or fell back. Docker is CPU-only.
 4. Start timing. The UI displays upload progress, persistent queued/running
    job status, processing phase, worker log and a cancellation control.
    Reload or close the UI without losing server-side completed jobs.

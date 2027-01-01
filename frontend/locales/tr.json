@@ -230,7 +230,7 @@
   "error.backend_connection": "Sunucuya bağlanılamadı",
   "error.worker_not_ready": "İşleyici hazır değil.",
   "error.select_media": "Önce medyayı seçin.",
-  "error.enter_lyrics": "Sözleri girin veya Otomatik tanımayı seçin.",
+  "error.enter_lyrics": "Sözleri girin.",
   "error.track": "Geçersiz ses parçası.",
   "upload.importing": "Medya içe aktarılıyor",
   "upload.start": "Yükleme başlatılıyor…",

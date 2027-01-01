@@ -230,7 +230,7 @@
   "error.backend_connection": "Kunde inte ansluta till backend",
   "error.worker_not_ready": "Backend-arbetsprocessen är inte redo.",
   "error.select_media": "Välj medier först.",
-  "error.enter_lyrics": "Ange sångtext eller välj automatisk igenkänning.",
+  "error.enter_lyrics": "Ange sångtext.",
   "error.track": "Ogiltigt ljudspår.",
   "upload.importing": "Importerar medier",
   "upload.start": "Startar uppladdning…",

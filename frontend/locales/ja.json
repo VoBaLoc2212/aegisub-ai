@@ -230,7 +230,7 @@
   "error.backend_connection": "バックエンドに接続できませんでした",
   "error.worker_not_ready": "バックエンドワーカーの準備ができていません。",
   "error.select_media": "先にメディアを選択してください。",
-  "error.enter_lyrics": "歌詞を入力するか、自動認識を選択してください。",
+  "error.enter_lyrics": "歌詞を入力してください。",
   "error.track": "無効な音声トラックです。",
   "upload.importing": "メディアを読み込み中",
   "upload.start": "アップロードを開始…",

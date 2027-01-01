@@ -230,7 +230,7 @@
   "error.backend_connection": "Nie można połączyć się z serwerem",
   "error.worker_not_ready": "Proces przetwarzania serwera nie jest gotowy.",
   "error.select_media": "Najpierw wybierz multimedia.",
-  "error.enter_lyrics": "Wprowadź tekst piosenki lub wybierz automatyczne rozpoznawanie.",
+  "error.enter_lyrics": "Wprowadź tekst piosenki.",
   "error.track": "Nieprawidłowa ścieżka audio.",
   "upload.importing": "Importowanie multimediów",
   "upload.start": "Rozpoczynanie przesyłania…",

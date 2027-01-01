@@ -230,7 +230,7 @@
   "error.backend_connection": "Не вдалося підключитися до сервера",
   "error.worker_not_ready": "Обробник сервера не готовий.",
   "error.select_media": "Спочатку виберіть медіа.",
-  "error.enter_lyrics": "Введіть текст пісні або виберіть авторозпізнавання.",
+  "error.enter_lyrics": "Введіть текст пісні.",
   "error.track": "Неприпустима аудіодоріжка.",
   "upload.importing": "Імпорт медіа",
   "upload.start": "Початок завантаження…",

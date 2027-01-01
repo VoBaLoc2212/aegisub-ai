@@ -230,7 +230,7 @@
   "error.backend_connection": "无法连接后端",
   "error.worker_not_ready": "后端工作进程尚未就绪。",
   "error.select_media": "请先选择媒体。",
-  "error.enter_lyrics": "请输入歌词或选择自动识别。",
+  "error.enter_lyrics": "请输入歌词。",
   "error.track": "音轨无效。",
   "upload.importing": "正在导入媒体",
   "upload.start": "正在开始上传…",

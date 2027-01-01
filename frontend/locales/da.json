@@ -230,7 +230,7 @@
   "error.backend_connection": "Kunne ikke oprette forbindelse til backend",
   "error.worker_not_ready": "Backend-arbejdsprocessen er ikke klar.",
   "error.select_media": "Vælg medier først.",
-  "error.enter_lyrics": "Indtast sangtekst, eller vælg automatisk genkendelse.",
+  "error.enter_lyrics": "Indtast sangtekst.",
   "error.track": "Ugyldigt lydspor.",
   "upload.importing": "Importerer medier",
   "upload.start": "Starter upload…",

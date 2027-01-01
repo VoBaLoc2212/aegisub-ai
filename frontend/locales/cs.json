@@ -230,7 +230,7 @@
   "error.backend_connection": "Nepodařilo se připojit k serveru",
   "error.worker_not_ready": "Proces zpracování serveru není připraven.",
   "error.select_media": "Nejprve vyberte média.",
-  "error.enter_lyrics": "Zadejte text písně nebo vyberte automatické rozpoznávání.",
+  "error.enter_lyrics": "Zadejte text písně.",
   "error.track": "Neplatná zvuková stopa.",
   "upload.importing": "Import médií",
   "upload.start": "Zahájení nahrávání…",

@@ -230,7 +230,7 @@
   "error.backend_connection": "Nije moguće povezivanje sa serverom",
   "error.worker_not_ready": "Proces za obradu na serveru nije spreman.",
   "error.select_media": "Prvo izaberite medije.",
-  "error.enter_lyrics": "Unesite tekst pesme ili izaberite automatsko prepoznavanje.",
+  "error.enter_lyrics": "Unesite tekst pesme.",
   "error.track": "Nevažeći audio zapis.",
   "upload.importing": "Uvoz medija",
   "upload.start": "Pokretanje otpremanja…",
