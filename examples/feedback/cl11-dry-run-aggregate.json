@@ -1,0 +1,60 @@
+{
+  "actual_fit_allowed": false,
+  "actual_optimizer_calls": 0,
+  "actual_proposals": 0,
+  "actual_real_examples": 0,
+  "actual_work_scheduled": 0,
+  "cl09_manifest_receipt": "461e1a616c287fc26099366293926581e0caa145d5dbe6e763d88b05bf7ffbda",
+  "cl09_task_groups": {
+    "acoustic_text": 0,
+    "acoustic_timing": 0,
+    "text_only": 1,
+    "timing_only": 1
+  },
+  "f6_protocol_receipt": "b7833b203dbc72d8ccff064f50a68e4ddd3b6f6eaf2cec3e12b46f3bcc77a956",
+  "policy_receipt": "d3e590062ac1bd1960ae425c9c624164d32193ad690d6d926ced20255e9bc2b2",
+  "promotion_allowed": false,
+  "schema": "cl11-public-synthetic-aggregate-v1",
+  "synthetic_cases": {
+    "above_acoustic": {
+      "groups": 41,
+      "proposals": 1,
+      "state": "proposed"
+    },
+    "below": {
+      "groups": 19,
+      "proposals": 0,
+      "state": "waiting"
+    },
+    "cooldown": {
+      "state": "waiting"
+    },
+    "equal": {
+      "groups": 20,
+      "proposals": 1,
+      "state": "proposed"
+    },
+    "new_groups": {
+      "new_groups": 4,
+      "state": "proposed"
+    },
+    "restart": {
+      "identical": true,
+      "proposals": 1
+    },
+    "review": {
+      "mock_reviews": 1,
+      "score_performed": false,
+      "state": "reviewed"
+    },
+    "withdrawal": {
+      "mock_reviews": 0,
+      "state": "canceled"
+    }
+  },
+  "timing_ledger": {
+    "historical_proposals": 2,
+    "mock_reviews": 1,
+    "rows": 3
+  }
+}
