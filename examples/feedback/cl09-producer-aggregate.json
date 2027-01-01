@@ -1,0 +1,194 @@
+{
+  "actual_real_examples": 0,
+  "actual_training_allowed": false,
+  "manifest_receipt": "461e1a616c287fc26099366293926581e0caa145d5dbe6e763d88b05bf7ffbda",
+  "producer_observations": {
+    "acoustic_admitted": 0,
+    "activity": {
+      "count": 1,
+      "counts": {
+        "edited_save": 1,
+        "export": 1,
+        "regeneration": 1,
+        "retry": 1
+      },
+      "duplicateActivity": 10
+    },
+    "cl07_review_fragments": 2,
+    "import_draft": {
+      "count": 1,
+      "origin": "imported",
+      "relations": 1,
+      "repeats": 10
+    },
+    "local_queue_accepted": 3,
+    "local_queue_duplicate_rejected": 1,
+    "local_review_envelopes": 4,
+    "manual_draft": {
+      "count": 1,
+      "origin": "editor",
+      "relations": 1,
+      "repeats": 10
+    },
+    "verified_synthetic_pair": 1
+  },
+  "report": {
+    "external_transfer_allowed": false,
+    "inputs": 15,
+    "primary_dispositions": {
+      "admitted": 3,
+      "ai_only": 0,
+      "duplicate": 1,
+      "excluded": 6,
+      "quarantined": 5
+    },
+    "reasons": {
+      "history_not_label": 1,
+      "implicit_activity": 1,
+      "lifecycle_unavailable": 1,
+      "original_ai_not_target": 1,
+      "producer_unverified": 1,
+      "provenance_binding_unavailable": 3,
+      "same_approved_target": 1,
+      "synthetic_task_eligible": 3,
+      "unreviewed_draft": 3
+    },
+    "reconciles": true,
+    "source_by_disposition": {
+      "generate_history": {
+        "admitted": 0,
+        "ai_only": 0,
+        "duplicate": 0,
+        "excluded": 3,
+        "quarantined": 0
+      },
+      "imported_replacement": {
+        "admitted": 1,
+        "ai_only": 0,
+        "duplicate": 1,
+        "excluded": 2,
+        "quarantined": 2
+      },
+      "manual_save": {
+        "admitted": 2,
+        "ai_only": 0,
+        "duplicate": 0,
+        "excluded": 1,
+        "quarantined": 3
+      },
+      "unknown": {
+        "admitted": 0,
+        "ai_only": 0,
+        "duplicate": 0,
+        "excluded": 0,
+        "quarantined": 0
+      }
+    },
+    "tasks": {
+      "acoustic_text": {
+        "agreement_groups": 0,
+        "conflict_groups": 0,
+        "dispositions": {
+          "blocked": 1,
+          "not_applicable": 14
+        },
+        "downstream_go": false,
+        "downstream_reason": "no_admitted_examples",
+        "eligible_examples": 0,
+        "eligible_recording_groups": 0,
+        "evidence": "insufficient_evidence",
+        "reasons": {
+          "acoustic_evidence_missing": 1,
+          "no_target": 14
+        }
+      },
+      "acoustic_timing": {
+        "agreement_groups": 0,
+        "conflict_groups": 0,
+        "dispositions": {
+          "blocked": 2,
+          "not_applicable": 13
+        },
+        "downstream_go": false,
+        "downstream_reason": "no_admitted_examples",
+        "eligible_examples": 0,
+        "eligible_recording_groups": 0,
+        "evidence": "insufficient_evidence",
+        "reasons": {
+          "acoustic_evidence_missing": 2,
+          "no_target": 13
+        }
+      },
+      "human_preference": {
+        "agreement_groups": 0,
+        "conflict_groups": 0,
+        "dispositions": {
+          "not_applicable": 15
+        },
+        "downstream_go": false,
+        "downstream_reason": "no_admitted_examples",
+        "eligible_examples": 0,
+        "eligible_recording_groups": 0,
+        "evidence": "insufficient_evidence",
+        "reasons": {
+          "no_target": 15
+        }
+      },
+      "personal_style": {
+        "agreement_groups": 0,
+        "conflict_groups": 0,
+        "dispositions": {
+          "eligible": 1,
+          "not_applicable": 14
+        },
+        "downstream_go": false,
+        "downstream_reason": "synthetic_only_no_measured_authorization",
+        "eligible_examples": 1,
+        "eligible_recording_groups": 1,
+        "evidence": "synthetic_only",
+        "reasons": {
+          "no_target": 14,
+          "synthetic_verified_target": 1
+        }
+      },
+      "text_only": {
+        "agreement_groups": 0,
+        "conflict_groups": 0,
+        "dispositions": {
+          "eligible": 1,
+          "not_applicable": 14
+        },
+        "downstream_go": false,
+        "downstream_reason": "synthetic_only_no_measured_authorization",
+        "eligible_examples": 1,
+        "eligible_recording_groups": 1,
+        "evidence": "synthetic_only",
+        "reasons": {
+          "no_target": 14,
+          "synthetic_verified_target": 1
+        }
+      },
+      "timing_only": {
+        "agreement_groups": 1,
+        "conflict_groups": 0,
+        "dispositions": {
+          "duplicate": 1,
+          "eligible": 1,
+          "not_applicable": 13
+        },
+        "downstream_go": false,
+        "downstream_reason": "synthetic_only_no_measured_authorization",
+        "eligible_examples": 1,
+        "eligible_recording_groups": 1,
+        "evidence": "synthetic_only",
+        "reasons": {
+          "no_target": 13,
+          "same_approved_target": 1,
+          "synthetic_verified_target": 1
+        }
+      }
+    },
+    "training_allowed": false
+  },
+  "schema": "cl09-final-synthetic-aggregate-v1"
+}

@@ -372,3 +372,5 @@ See [ADR 0062](adr/0062-feedback-task-admission.md).
 
 CL07's synthetic-only reference alignment, grouped review projection and
 deduplication boundary are documented in [REFERENCE_ALIGNMENT.md](REFERENCE_ALIGNMENT.md).
+
+The final CL09 synthetic producer-seam audit and zero-acoustic disposition are documented in [FEEDBACK_PRODUCER_MATRIX.md](FEEDBACK_PRODUCER_MATRIX.md). No real producer or training is enabled.
