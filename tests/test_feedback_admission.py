@@ -280,6 +280,7 @@ class CrossSourceTests(unittest.TestCase):
         r=report([m,replay],auth)
         self.assertEqual(r["report"]["primary_dispositions"]["admitted"],1)
         self.assertEqual(r["report"]["primary_dispositions"]["duplicate"],1)
+        self.assertEqual(r["report"]["tasks"]["timing_only"]["agreement_groups"],0)
 
     def test_duplicate_input_id_quarantines_both(self):
         auth=context()
@@ -430,9 +431,13 @@ class EvidenceTests(unittest.TestCase):
 
     def test_heldout_and_unknown_families_block(self):
         family=self.m["record"]["provenance"]["recording_family"]
-        for split in ("validation","frozen_test"):
+        for split in ("validation","frozen_test",["train","validation"],["frozen_test","train"]):
             self.auth["family_splits"][family]=split
             self.assertEqual(disposition(self.r(),self.m),("quarantined","heldout_family_overlap"))
+        self.auth["family_splits"][family]=["train","unknown"]
+        self.assertEqual(disposition(self.r(),self.m),("quarantined","family_split_unverified"))
+        self.auth["family_splits"][family]=["train"]
+        self.assertIn("timing_only",entry(self.r(),self.m)["eligible_tasks"])
         del self.auth["family_splits"][family]
         self.assertEqual(disposition(self.r(),self.m),("quarantined","family_split_unverified"))
 

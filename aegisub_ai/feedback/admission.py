@@ -65,6 +65,17 @@ def _int(value, lo, hi):
     return type(value) is int and lo <= value <= hi
 
 
+def _split_memberships(value):
+    allowed = ("train", "validation", "frozen_test", "unknown")
+    if type(value) is str and value in allowed:
+        return (value,)
+    if (type(value) is list and 0 < len(value) <= len(allowed) and
+            all(type(x) is str and x in allowed for x in value) and
+            len(value) == len(set(value))):
+        return tuple(value)
+    return None
+
+
 def _authority(authority):
     _require(type(authority) is dict and authority.get("mode") == "synthetic",
              "non_synthetic_authority_forbidden")
@@ -77,7 +88,7 @@ def _authority(authority):
              all(v is None or _sha(v) for v in producers.values()), "authority_producers")
     splits, extractors, events = (authority[k] for k in ("family_splits", "extractors", "events"))
     _require(type(splits) is dict and len(splits) <= MAX_AUTHORITY_EVENTS and
-             all(_sha(k) and v in ("train", "validation", "frozen_test", "unknown")
+             all(_sha(k) and _split_memberships(v) is not None
                  for k, v in splits.items()), "authority_family_splits")
     _require(type(extractors) is dict and len(extractors) <= 32 and
              all(_sha(k) and _exact(v, {"frame_step_cs"}) and
@@ -188,9 +199,9 @@ def _binding(record, source, producer_receipt, authority, state):
     # None must not bypass F0's optional expected provenance check.
     _require(type(b["provenance"]) is dict and b["provenance"] == p, "provenance_mismatch")
     family = p["recording_family"]
-    split = authority["family_splits"].get(family)
-    _require(split not in ("validation", "frozen_test"), "heldout_family_overlap")
-    _require(split == "train", "family_split_unverified")
+    memberships = _split_memberships(authority["family_splits"].get(family)) or ()
+    _require(not any(s in ("validation", "frozen_test") for s in memberships), "heldout_family_overlap")
+    _require(memberships == ("train",), "family_split_unverified")
     _require(_sha(b["family_lyric_receipt"]) and _sha(b["normalization_receipt"]) and
              _sha(b["unit_alignment_receipt"]) and b["language"] in ("romaji", "japanese") and
              _int(b["span_start"], 0, 1000000) and
@@ -513,7 +524,7 @@ def _resolve(rows, candidates, authority):
                     _task(rows[m["index"]], task, "quarantined", "conflicting_or_overlapping_target")
                 continue
             chosen = members[0]
-            if len(members) > 1:
+            if len({m["event_id"] for m in members}) > 1:
                 agreement[task] += 1
             for m in members:
                 row = rows[m["index"]]

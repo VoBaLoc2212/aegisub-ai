@@ -55,7 +55,7 @@ manual/import review workflow, not the history signal.
 | research_authorized | Explicit simulated local model-research authorization separate from F0 consent |
 | personal_authorized | Separate simulated opt-in for on-device personal timing preference |
 | producers | Map of each of three workflow sources to trusted receipt or null |
-| family_splits | Independent map of verified family digest to train, validation, frozen_test or unknown |
+| family_splits | Independent map of verified family digest to train, validation, frozen_test or unknown; a distinct membership list preserves detected overlaps |
 | extractors | Approved extractor receipt map with exact positive integer `frame_step_cs` |
 | events | Opaque event ID → authoritative lifecycle, body receipt, moderation and binding |
 
@@ -117,7 +117,7 @@ as recording identity.
 The paired claim alone is insufficient. Require independently matched
 source/edited/retry lineage and exact paired provenance, family split
 train, verified normalized source-unit range, language and mapping.
-Reject validation/test overlap and unknown family metadata. Actual
+Reject validation/test overlap, including explicit mixed memberships, and unknown or ambiguous family metadata. Actual
 user rules still preserve 108 verified train pairs (104 groups),
 12 validation and 12 frozen test; this module never opens those
 artifacts or adds families. The simulated train/test split labels
@@ -227,8 +227,8 @@ Each input has one primary disposition:
 
 Per-task status is eligible, duplicate, blocked, quarantined or
 not_applicable. Report exact counts, reason counts, number of eligible
-distinct recording families, agreement components (at least two identical
-approvals) and conflict components. Agreement counts are deterministic
+distinct recording families, agreement components (at least two distinct
+identical event approvals; replay of one event is not agreement) and conflict components. Agreement counts are deterministic
 target agreement, **not measured inter-rater accuracy**. Primary totals,
 source-by-primary totals and task counts all reconcile; no task
 training authorization is returned.
