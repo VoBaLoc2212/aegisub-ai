@@ -66,7 +66,7 @@ function createQueue({review,diff,request,makeId=uuid,now}){
   }
   return Object.freeze({receipts,send,lookup,retry,withdraw,getPending,usage});
 }
-function install({review,diff,request,context,button,labels}){
+function install({review,diff,request,context,button,labels,draftMatch}){
   const queue=createQueue({review,diff,request});
   const t=(en,vi)=>labels(vi,en);
   const node=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e};
@@ -87,6 +87,7 @@ function install({review,diff,request,context,button,labels}){
     const note=node("p",t("Optional, private local review. Saving or EDITED does not approve any contribution. No media upload. Training is not enabled.","Xem xét riêng tư, tự nguyện, chỉ trên máy này. Lưu hoặc EDITED không đồng nghĩa đồng ý đóng góp. Không tải media lên. Chưa bật huấn luyện."));
     const msg=node("p",t("Loading saved comparison…","Đang tải bản so sánh đã lưu…"),"feedback-status");msg.setAttribute("role","status");
     const content=node("div");const receiptBox=node("section");const controls=node("div",undefined,"feedback-actions");
+    const draftBox=node("p",undefined,"feedback-draft-match");draftBox.hidden=true;
     const usageBox=node("p",undefined,"feedback-status");usageBox.setAttribute("role","status");
     async function refreshUsage(){
       try{
@@ -104,7 +105,7 @@ function install({review,diff,request,context,button,labels}){
     const approval=node("section",undefined,"feedback-approval");approval.hidden=true;
     const prepare=btn(t("Preview approved fields","Xem các trường sẽ gửi"),showApproval);prepare.disabled=true;
     const closeButton=btn(t("Close","Đóng"),close);
-    controls.append(prepare,closeButton);d.append(h,note,msg,usageBox,content,approval,receiptBox,controls);
+    controls.append(prepare,closeButton);d.append(h,note,msg,usageBox,draftBox,content,approval,receiptBox,controls);
     document.body.append(d);d.showModal();void refreshUsage();
     let player,timer,url,unsubscribe;
     function stop(){if(timer)clearInterval(timer);timer=null;player?.pause()}
@@ -218,6 +219,9 @@ function install({review,diff,request,context,button,labels}){
       a.snapshot=await review.begin();
       if(active!==a)return;
       a.diff=diff.compare(a.snapshot);
+      const draft=draftMatch?.(a.snapshot);
+      if(draft){draftBox.hidden=false;draftBox.textContent=t("Current local draft: ","Bản nháp local hiện tại: ")+draft.relations+
+        t(" groups. Review the current verified comparison below; nothing is preselected or confirmed."," nhóm. Xem bản so sánh đã xác minh bên dưới; không mục nào được chọn hay xác nhận sẵn.")}
       const listed=await queue.receipts(a.job);
       if(active!==a)return;
       a.head=listed.head;for(const r of listed.items)a.receipts.set(r.event_id,r);

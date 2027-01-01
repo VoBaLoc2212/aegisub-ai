@@ -23,6 +23,12 @@ try{
 
  await ev('openJob('+JSON.stringify(fixture.job)+')');
  await wait(()=>ev('state.originalResult?.lines.length===2'));
+ await ev('$("feedbackDraftSettings").click()');
+ await wait(()=>ev('$("draftTitle")'));
+ await ev('document.querySelector("dialog.feedback-review input[value=timing]").click();document.querySelector("dialog.feedback-review .feedback-actions button:first-child").click()');
+ await wait(()=>ev('feedbackDrafts.summary().enabled'));
+ await ev('document.querySelector("dialog.feedback-review .feedback-actions button:last-child").click()');
+ assert.equal(await ev('feedbackDrafts.summary().count'),0);
  await ev('$("manualEdit").click()');
  await wait(()=>ev('$("manualDialog")?.open&&$("meText").value'));
  const baseline=await ev('JSON.stringify({rows:$("meRows").textContent,text:$("meText").value,stored:localStorage.getItem(editTimelineKey(state.job.id))})');
@@ -58,9 +64,27 @@ try{
  assert.equal(await ev('$("meRows").querySelectorAll("tr").length'),1);
  assert.equal(await ev('localStorage.getItem(editTimelineKey(state.job.id))'),null);
  assert.equal(await ev('state.originalResult.lines.length'),2);
+ assert.equal(await ev('feedbackDrafts.summary().count'),0);
  report.checks.explicitImportNoAutoSave=true;
  await ev('$("meUndo").click()');await wait(()=>ev('$("meRows").querySelectorAll("tr").length===2'));
  assert.equal(await ev('$("meText").value'),JSON.parse(baseline).text);report.checks.undoRows=true;
+ // Undo restores provenance as well as content; a later manual Save
+ // cannot be attributed to the discarded imported track.
+ await ev('$("meB").value="0:00:01.60";$("meB").dispatchEvent(new Event("change",{bubbles:true}));$("meSave").click()');
+ await wait(()=>ev('feedbackDrafts.summary().count===1'));
+ assert.equal(await ev('feedbackDrafts.summary().drafts[0].origin'),"editor");
+ report.checks.importUndoKeepsManualProvenance=true;
+ const exact="[Events]\nFormat: "+fmt+"\nDialogue: 0,0:00:00.50,0:00:01.70,Romaji,,0,0,0,,{\\k50}synthetic {\\k70}alpha\n"+
+   "Dialogue: 0,0:00:02.00,0:00:03.00,Romaji,,0,0,0,,{\\k100}unselected secret beta\n";
+ await upload(exact);await preview();
+ await ev('(()=>{const input=document.querySelector(".ass-track-option input");if(!input.checked)input.click();document.querySelector(".ass-track-actions button:last-child").click()})()');
+ await wait(()=>ev('!document.querySelector(".ass-track-preview")&&$("meB").value==="0:00:01.70"'));
+ assert.equal(await ev('feedbackDrafts.summary().drafts[0].origin'),"editor");
+ await ev('$("meSave").click()');
+ await wait(()=>ev('feedbackDrafts.summary().drafts[0]?.origin==="imported"'));
+ assert.equal(await ev('feedbackDrafts.summary().count'),1);
+ assert.ok(await ev('!localStorage.getItem(feedbackDrafts.storageKey).includes("synthetic alpha")'));
+ report.checks.onlyCommittedScopedImportDraft=true;
  assert.deepEqual(exceptions,[]);report.checks.noRuntimeExceptions=true;
  console.log(JSON.stringify(report,null,2));
 

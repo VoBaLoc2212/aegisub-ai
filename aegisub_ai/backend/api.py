@@ -501,5 +501,5 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         return create_job("karaoke" if legacy else "subtitles", params, prepare)
 
     app.include_router(router)
-    install_studio(app,token)
+    install_studio(app,token,workspace_root=store.root)
     return app

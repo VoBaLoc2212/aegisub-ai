@@ -1,5 +1,6 @@
 """Same-origin Studio shell, key bootstrap and safe upload labels."""
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -42,13 +43,28 @@ class StudioTests(unittest.TestCase):
             self.assertLess(page.text.index("feedback_contract.js"),page.text.index("feedback_snapshot.js"))
             self.assertLess(page.text.index("feedback_snapshot.js"),page.text.index("feedback_diff.js"))
             self.assertLess(page.text.index("feedback_diff.js"),page.text.index("feedback_ui.js"))
-            self.assertLess(page.text.index("feedback_ui.js"),page.text.index("studio.js"))
-            for name in ("studio.js","studio.css","i18n.js","feedback_contract.js","feedback_snapshot.js","feedback_diff.js","feedback_ui.js","ass_tracks.js","ass_track_preview.js","personal_profile.js","personal_profile_ui.js"):
+            self.assertLess(page.text.index("feedback_ui.js"),page.text.index("feedback_drafts.js"))
+            self.assertLess(page.text.index("feedback_drafts.js"),page.text.index("studio.js"))
+            for name in ("studio.js","studio.css","i18n.js","feedback_contract.js","feedback_snapshot.js","feedback_diff.js","feedback_ui.js","ass_tracks.js","ass_track_preview.js","personal_profile.js","personal_profile_ui.js","feedback_drafts.js"):
                 asset=c.get("/studio/assets/"+name)
                 self.assertEqual(asset.status_code,200)
                 self.assertNotIn(KEY,asset.text)
             self.assertEqual(c.get("/studio/assets/index.html").status_code,404)
             self.assertEqual(c.get("/api/v1/jobs").status_code,401)
+
+    def test_local_workspace_receipt_isolated_without_new_files(self):
+        pattern = r'<meta name="aegisub-feedback-workspace" content="([^"]*)"'
+        before = set(p.name for p in self.app.state.store.root.iterdir())
+        with self.client() as c:
+            local = re.search(pattern, c.get("/studio").text).group(1)
+            self.assertRegex(local, r"^[0-9a-f]{64}$")
+            self.assertEqual(re.search(pattern, c.get("/studio").text).group(1), local)
+        self.assertEqual(set(p.name for p in self.app.state.store.root.iterdir()), before)
+        with self.client("192.0.2.1") as c:
+            self.assertEqual(re.search(pattern, c.get("/studio").text).group(1), "")
+        other = create_app(self.root/"other-service", KEY, start_worker=False)
+        with TestClient(other,base_url="http://localhost",client=("127.0.0.1",51000)) as c:
+            self.assertNotEqual(re.search(pattern, c.get("/studio").text).group(1), local)
 
     def test_exact_locale_assets_are_static_and_do_not_grant_api_access(self):
         # Locale catalogs are public source UI text, never authenticated data.
