@@ -1,4 +1,5 @@
 """Candidate-only V4 character CTC and constrained acoustic timing refinement."""
+from collections import Counter
 from copy import deepcopy
 from itertools import groupby
 import math
@@ -112,15 +113,107 @@ def unit_spans(lp, ids):
     return list(zip(starts.tolist(),ends.tolist()))
 
 
-def proposals(line, raw, foreground, lexicon, local=None):
+class DecoderTrace:
+    """Opt-in in-memory diagnostic; never part of result or serving artifacts.
+
+    One instance describes one baseline's phrase list. A design may be
+    evaluated more than once with different configs using the same proposals.
+    Records contain private hypothesis text and must stay local.
+    """
+
+    def __init__(self):
+        self._phrases = {}
+        self._runs = []
+
+    def _start(self, phrase_index, old, line):
+        if type(phrase_index) is not int or phrase_index < 0:
+            raise ValueError("Trace requires a nonnegative phrase_index")
+        if phrase_index in self._phrases:
+            raise ValueError("Duplicate trace phrase_index")
+        row = dict(phrase_id=f"p{phrase_index}", phrase_index=phrase_index,
+                   baseline_text=old, start=line["start"], end=line["end"],
+                   generation_skips=[], candidates=[])
+        self._phrases[phrase_index] = row
+        return row
+
+    def _design_rows(self, items):
+        if sorted(self._phrases) != list(range(len(items))):
+            raise ValueError("Trace phrase set differs from design inputs")
+        rows = []
+        for i, pp in enumerate(items):
+            phrase = self._phrases[i]
+            survivors = sorted((c for c in phrase["candidates"] if c["outcome"] == "survived"),
+                               key=lambda c:c["rank"])
+            if len(survivors) != len(pp) or any(
+                    c["text"] != "".join(e["units"]) for c,e in zip(survivors,pp)):
+                raise ValueError("Trace proposal list differs from design inputs")
+            rows.append(dict(phrase_id=phrase["phrase_id"], applied_candidate_id=None,
+                             fallback_reason=None, candidates=[
+                                 dict(candidate_id=c["candidate_id"], rank=c["rank"])
+                                 for c in survivors]))
+        return rows
+
+    def to_dict(self):
+        """Return detached JSON-safe records; check conservation before export."""
+        phrases = [self._phrases[i] for i in sorted(self._phrases)]
+        candidates = [c for p in phrases for c in p["candidates"]]
+        generation = dict(unique=len(candidates),
+                          rejected=sum(c["outcome"]=="rejected" for c in candidates),
+                          survived=sum(c["outcome"]=="survived" for c in candidates),
+                          skipped_searches=sum(len(p["generation_skips"]) for p in phrases),
+                          rejection_reasons=dict(sorted(Counter(c["reason"] for c in candidates
+                                              if c["outcome"]=="rejected").items())),
+                          skip_reasons=dict(sorted(Counter(s["stage"]+":"+s["reason"]
+                                          for p in phrases for s in p["generation_skips"]).items())))
+        if generation["unique"] != generation["rejected"] + generation["survived"]:
+            raise ValueError("Unaccounted generated candidate")
+        runs = []
+        for run in self._runs:
+            rows = run["phrases"]
+            outcomes = [c for p in rows for c in p["candidates"]]
+            counts = dict(considered=len(outcomes), rejected=sum(c["outcome"]=="rejected" for c in outcomes),
+                          applied=sum(c["outcome"]=="applied" for c in outcomes),
+                          not_evaluated=sum(c["outcome"]=="not_evaluated" for c in outcomes),
+                          fallback_phrases=sum(p["applied_candidate_id"] is None for p in rows),
+                          rejection_reasons=dict(sorted(Counter(c["reason"] for c in outcomes
+                                              if c["outcome"]=="rejected").items())),
+                          not_evaluated_reasons=dict(sorted(Counter(c["reason"] for c in outcomes
+                                                  if c["outcome"]=="not_evaluated").items())),
+                          fallback_reasons=dict(sorted(Counter(p["fallback_reason"] for p in rows
+                                               if p["applied_candidate_id"] is None).items())))
+            if (counts["considered"] != generation["survived"] or
+                counts["considered"] != counts["rejected"] + counts["applied"] + counts["not_evaluated"]):
+                raise ValueError("Unaccounted design candidate")
+            runs.append({**run, "counts":counts})
+        return deepcopy(dict(schema_version=1, generation_counts=generation, phrases=phrases,
+                             design_runs=runs))
+
+
+def _trace_number(value):
+    return float(value) if math.isfinite(value) else None
+
+
+def _trace_outcome(candidate, outcome, reason=None):
+    if candidate is not None:
+        candidate.update(outcome=outcome, reason=reason)
+
+
+def proposals(line, raw, foreground, lexicon, local=None, *, trace=None, phrase_index=None):
     # Never access reference lyrics; all hypotheses come from the provided
     # audio's paired acoustic views, limited to this existing phrase window.
     old = "".join(latin(w["text"]) for w in line["words"])
+    row = trace._start(phrase_index,old,line) if trace is not None else None
     if not old or line.get("recovered"):
+        if row is not None:
+            row["generation_skips"].append(dict(stage="all",reason="empty_baseline" if not old else "recovered"))
         return []
     a=max(0,line["start"]//2-4)
     b=min(len(raw["char"]),(line["end"]+1)//2+4)
+    if row is not None:
+        row["window"]=[a,b]
     if b-a<4 or b-a>650:
+        if row is not None:
+            row["generation_skips"].append(dict(stage="all",reason="invalid_window"))
         return []
     r,f=(raw["char"][a:b],foreground["char"][a:b]) if local is None else local
     if r.shape!=(b-a,BLANK+1) or f.shape!=r.shape:
@@ -129,60 +222,126 @@ def proposals(line, raw, foreground, lexicon, local=None):
     # Search greedy hypotheses of both views plus a length-penalized
     # prefix beam over the mean posterior, so repeated characters can be
     # retained when a blank supplies evidence. Bound speculative length.
-    ids={tuple(greedy_ids(v)) for v in (r,f,mix)}
+    greedy=[tuple(greedy_ids(v)) for v in (r,f,mix)]
+    # Keep original set iteration/tie precedence: tracing must not change
+    # the order of proposals even when every ranking score is equal.
+    ids={q for q in greedy}
+    records={}
+    def record(q, source):
+        if row is None:
+            return
+        if q not in records:
+            c=dict(candidate_id=f'{row["phrase_id"]}:c{len(records)}',
+                   text=text_of(q), sources=[], outcome=None, reason=None)
+            records[q]=c
+            row["candidates"].append(c)
+        records[q]["sources"].append(source)
+    if row is not None:
+        for q,source in zip(greedy,("raw_greedy","foreground_greedy","mixed_greedy")):
+            record(q,source)
     if ids=={tuple(ids_of(old))}:
+        if row is not None:
+            row["generation_skips"].extend([dict(stage="beam",reason="greedy_agreement"),
+                                            dict(stage="candidate_scoring",reason="greedy_agreement")])
+            for c in records.values():
+                _trace_outcome(c,"rejected","same_as_baseline")
         return []
-    if line["review"] or text_of(greedy_ids(mix))!=old:
-        ids.add(tuple(prefix_beam(mix,.25,width=5,top=5)))
+    if line["review"] or text_of(greedy[2])!=old:
+        beam=tuple(prefix_beam(mix,.25,width=5,top=5))
+        ids.add(beam)
+        record(beam,"mixed_beam")
+    elif row is not None:
+        row["generation_skips"].append(dict(stage="beam",reason="mixed_matches_unflagged"))
     old_ids=ids_of(old)
     rv,fv=[torch.from_numpy(v.copy()) for v in (r,f)]
     base=[ctc_score(v,old_ids,BLANK) for v in (rv,fv)]
+    if row is not None:
+        row["baseline_scores"]=[_trace_number(q) for q in base]
     if not all(math.isfinite(q) for q in base):
+        if row is not None:
+            row["generation_skips"].append(dict(stage="candidate_scoring",reason="nonfinite_baseline"))
+            for c in records.values():
+                _trace_outcome(c,"rejected","nonfinite_baseline")
         return []
     out=[]
     for q in ids:
+        c=records.get(q)
         text=text_of(q)
-        if not text or text==old or not .70<=len(text)/len(old)<=1.12:
+        if not text:
+            _trace_outcome(c,"rejected","empty_text")
+            continue
+        if text==old:
+            _trace_outcome(c,"rejected","same_as_baseline")
+            continue
+        ratio=len(text)/len(old)
+        if c is not None:
+            c["ratio"]=ratio
+        if not .70<=ratio<=1.12:
+            _trace_outcome(c,"rejected","length_ratio")
             continue
         ed=cer_distance(old,text)/len(old)
+        if c is not None:
+            c["edit"]=ed
         if ed>.45:
+            _trace_outcome(c,"rejected","edit_distance")
             continue
         d=[ctc_score(v,list(q),BLANK)-k for v,k in zip((rv,fv),base)]
-        if not all(math.isfinite(k) for k in d) or min(d)<-.025:
+        if c is not None:
+            c["view_deltas"]=[_trace_number(k) for k in d]
+        if not all(math.isfinite(k) for k in d):
+            _trace_outcome(c,"rejected","nonfinite_view_delta")
+            continue
+        if min(d)<-.025:
+            _trace_outcome(c,"rejected","paired_view_delta")
             continue
         # Independent likelihood support is essential: one strong view
         # must not conceal a contradiction in the other.
         p=viterbi_probability(mix,list(q))
         units=segment_units(text,lexicon,line["words"])
+        if c is not None:
+            c["prob"]=_trace_number(p)
         if not units or "".join(units)!=text:
+            _trace_outcome(c,"rejected","segmentation")
             continue
+        spans=unit_spans(mix,list(q))
         out.append(dict(units=units,delta=float(sum(d)/2),min_delta=float(min(d)),
-                        prob=p,edit=ed,ratio=len(text)/len(old),flag=line["review"],
-                        clip=a,spans=unit_spans(mix,list(q))))
-    return sorted(out,key=lambda q:(q["delta"],q["prob"],-q["edit"]),reverse=True)
+                        prob=p,edit=ed,ratio=ratio,flag=line["review"],
+                        clip=a,spans=spans))
+        if c is not None:
+            c.update(units=list(units), delta=float(sum(d)/2), min_delta=float(min(d)),
+                     clip=a, spans=None if spans is None else [list(z) for z in spans])
+            _trace_outcome(c,"survived")
+    ranked=sorted(out,key=lambda q:(q["delta"],q["prob"],-q["edit"]),reverse=True)
+    if row is not None:
+        for rank,e in enumerate(ranked,1):
+            records[tuple(ids_of("".join(e["units"])))]["rank"]=rank
+    return ranked
 
-
-def new_line(line, e, mode, lexicon, segment):
+def new_line(line, e, mode, lexicon, segment, *, failure=None):
+    def reject(reason):
+        if failure is not None:
+            failure["reason"]=reason
+        return None
     if mode=="sparse":
         result=sparse_line(line,e,lexicon,max_changed=2)
         if result is None:
-            return None
+            return reject("sparse_mapping")
     elif mode=="aligned":
         spans=e["spans"]
         if not spans:
-            return None
+            return reject("aligned_missing_spans")
         words=[]; pos=0; cursor=line["start"]
         for token in e["units"]:
             n=len(token)
             a=max(cursor,line["start"],2*(e["clip"]+spans[pos][0]))
             b=min(line["end"],2*(e["clip"]+spans[pos+n-1][1]))
             if b-a<8:
-                return None
+                return reject("aligned_short_unit")
             words.append(dict(text=token,start=a,end=b,prob=float(e["prob"]),
                               segment=segment,plain=False))
             pos+=n;cursor=b
         if pos!=len(spans) or not words:
-            return None
+            return reject("aligned_span_count")
         result=dict(line,start=words[0]["start"],end=words[-1]["end"],words=words,
                     label=f'{timestamp(words[0]["start"])} - {timestamp(words[-1]["end"])}',
                     text="".join(w["text"] for w in words))
@@ -319,22 +478,46 @@ def verify_result(result, baseline):
         previous=l["end"]
 
 
-def design(baseline, raw, foreground, items, cfg, lexicon):
+def design(baseline, raw, foreground, items, cfg, lexicon, *, trace=None):
     if len(items)!=len(baseline["lines"]):
         raise ValueError("Proposal count mismatch")
+    traced=trace._design_rows(items) if trace is not None else None
     result=deepcopy(baseline)
     lines=[];matrix=[];corrected=moved=0
     for i,(line,pp) in enumerate(zip(result["lines"],items,strict=True)):
         original=deepcopy(line)
         line=pre_calibration(line)
         mode=cfg["mode"]
+        row=traced[i] if traced is not None else None
         if mode!="none" and not line.get("recovered") and (line["review"] or not cfg["flag_only"]):
-            for e in pp:
-                if e["delta"]<cfg["delta"] or e["min_delta"]<cfg["min_delta"] or e["prob"]<cfg["prob"] or e["edit"]>cfg["edit"]:
+            for j,e in enumerate(pp):
+                c=row["candidates"][j] if row is not None else None
+                reason=("delta_threshold" if e["delta"]<cfg["delta"] else
+                        "min_delta_threshold" if e["min_delta"]<cfg["min_delta"] else
+                        "prob_threshold" if e["prob"]<cfg["prob"] else
+                        "edit_threshold" if e["edit"]>cfg["edit"] else None)
+                if reason is not None:
+                    _trace_outcome(c,"rejected",reason)
                     continue
-                got=new_line(line,e,mode,lexicon,i)
+                failure={} if c is not None else None
+                got=new_line(line,e,mode,lexicon,i,failure=failure) if c is not None else new_line(line,e,mode,lexicon,i)
                 if got is not None:
-                    line=got;corrected+=1;break
+                    line=got;corrected+=1
+                    if row is not None:
+                        _trace_outcome(c,"applied")
+                        row["applied_candidate_id"]=c["candidate_id"]
+                        for later in row["candidates"][j+1:]:
+                            _trace_outcome(later,"not_evaluated","earlier_candidate_applied")
+                    break
+                if c is not None:
+                    _trace_outcome(c,"rejected",failure["reason"])
+            if row is not None and row["applied_candidate_id"] is None:
+                row["fallback_reason"]="all_candidates_rejected" if pp else "no_generated_survivors"
+        elif row is not None:
+            gate=("mode_none" if mode=="none" else "recovered" if line.get("recovered") else "flag_only")
+            row["fallback_reason"]=gate
+            for c in row["candidates"]:
+                _trace_outcome(c,"not_evaluated",gate)
         if cfg["radius"] and not line.get("recovered"):
             if refine_timing(line,raw["edges"],cfg["radius"]):
                 moved+=1
@@ -343,11 +526,18 @@ def design(baseline, raw, foreground, items, cfg, lexicon):
         line["v4_previous_reasons"]=sorted(reasons(original))
         matrix.append(features(line,raw,foreground))
         lines.append(line)
+        if row is not None:
+            row["final_text"]=line["text"]
+            row["final_start"]=line["start"]
+            row["final_end"]=line["end"]
+            row["final_review"]=bool(line["review"])
+            row["final_review_reasons"]=sorted(reasons(line))
     result.update(lines=lines,ass=render(lines,"kf"),
                   v4={"status":"candidate","corrected_lines":corrected,"moved_lines":moved})
     verify_result(result,baseline)
+    if traced is not None:
+        trace._runs.append(dict(run_index=len(trace._runs), config=deepcopy(cfg), phrases=traced))
     return result,np.asarray(matrix,dtype=float)
-
 
 def calibrate(result, probabilities, threshold, baseline):
     lines=[]
