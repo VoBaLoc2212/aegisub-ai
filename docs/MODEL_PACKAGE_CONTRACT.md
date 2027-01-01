@@ -151,3 +151,5 @@ to legacy Python startup. No HTTP endpoints are introduced.
 Offline tests materialize only invented .fixture text contents from
 [examples/model_packages/v1-synthetic.json](../examples/model_packages/v1-synthetic.json).
 No actual model, provider account, media, training or frozen evaluation.
+
+For the separate F10b/CL12 disposable update and recovery harness, see [Reversible model update](REVERSIBLE_MODEL_UPDATE.md). This does not activate a production artifact.
