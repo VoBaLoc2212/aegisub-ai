@@ -130,7 +130,16 @@ Escape cancel without requests, explicit-load-only one request, disabled
 unavailable action, settings/withdraw delegation and failed-read error
 with no automatic retry or private detail. The 45 combined Node tests
 include the original draft/activity/history/personal/review controllers
-for their cancellation, reset and pending semantics. The optional actual Chrome harness in tests/studio_learning_status_smoke.cjs uses the existing disposable local fixture (worker disabled). It checks keyboard/focus, no extra fetch on open, explicit aggregate load, unknown evidence, bilingual narrow layout, changed Save and draft count, explicit F2 approval/withdrawal and canceled/confirmed draft erase while preserving timeline/export, and a failed read without retry. Its syntax was checked; browser execution is delegated to integrated validation. This is not a claim of native screen-reader testing.
+for their cancellation, reset and pending semantics. The actual Chrome harness in tests/studio_learning_status_smoke.cjs
+uses the existing disposable local fixture (worker disabled). All nine
+checks passed after integration on base 23b8281: keyboard/focus and
+cancel with no extra fetch on open; explicit aggregate load and unknown
+evidence; bilingual narrow layout; changed Save with one draft and zero
+approval; explicit F2 approval (one receipt/one revision); cancel and
+confirmed withdrawal; canceled and confirmed draft erase with identical
+timeline/export; failed read without retry; zero runtime exceptions.
+This is real native-dialog and keyboard verification, not a claim of
+native screen-reader testing.
 
 ## Reproduction
 
@@ -145,7 +154,7 @@ From the isolated workspace environment:
 
 Observed: 5/5 new Node cases, 45/45 combined Node cases, 4/4 new
 backend cases, Studio 7 passed + 1 Windows symlink capability skip,
-Docker 8 passed. Exact direct and Docker static-asset allowlists updated.
+Docker 8 passed, actual isolated Chrome 9/9 checks. Exact direct and Docker static-asset allowlists updated.
 No real user data was read or modified in tests; no media, training,
 private weights, frozen test, provider communication or serving model
 change.
