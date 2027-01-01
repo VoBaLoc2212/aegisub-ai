@@ -5,7 +5,7 @@ const workspace=path.resolve(root,"..","..","..","..");
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function wait(fn,ms=20000){const end=Date.now()+ms;let last;while(Date.now()<end){try{const x=await fn();if(x)return x}catch(e){last=e}await sleep(60)}throw Error("wait timeout: "+(last?.message||""))}
 const port=()=>new Promise((r,j)=>{const s=net.createServer();s.on("error",j);s.listen(0,"127.0.0.1",()=>{const p=s.address().port;s.close(()=>r(p))})});
-(async()=>{let backend,chrome,ws;const report={synthetic:true,checks:{}};
+(async()=>{let backend,chrome,ws,browserWs;const report={synthetic:true,checks:{}};
 try{
  backend=spawn("cmd.exe",["/d","/c",path.join(workspace,"workspace.bat"),"--cuda","--","-B",path.join(root,"tests","ka06_browser_fixture.py"),dir],{cwd:workspace,windowsHide:true,stdio:"inherit"});
  const fixture=await wait(()=>JSON.parse(fs.readFileSync(path.join(dir,"fixture.json"),"utf8"))),url="http://127.0.0.1:"+fixture.port;
@@ -18,7 +18,24 @@ try{
  ws.addEventListener("message",e=>{const m=JSON.parse(e.data);if(m.method==="Runtime.exceptionThrown")exceptions.push(m.params.exceptionDetails?.text);if(m.id&&pending.has(m.id)){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result)}});
  const cdp=(method,params={})=>new Promise((r,j)=>{const id=++serial;pending.set(id,{resolve:r,reject:j});ws.send(JSON.stringify({id,method,params}))});
  const ev=async expression=>{const r=await cdp("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value};
- await cdp("Runtime.enable"); await cdp("Page.enable"); await cdp("Page.setDownloadBehavior",{behavior:"allow",downloadPath:dir});
+ await cdp("Runtime.enable"); await cdp("Page.enable");
+ // Browser-scoped download events identify each real download by GUID.
+ // Never poll a reused filename or read a zero-byte placeholder before
+ // Chrome reports completion. Keep all captures in the synthetic run dir.
+ const browserTarget=await (await fetch("http://127.0.0.1:"+debug+"/json/version")).json();
+ browserWs=new WebSocket(browserTarget.webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{browserWs.addEventListener("open",resolve,{once:true});browserWs.addEventListener("error",reject,{once:true})});
+ let browserSerial=0;const browserPending=new Map(),downloads=new Map();
+ browserWs.addEventListener("message",e=>{
+   const m=JSON.parse(e.data);
+   if(m.method==="Browser.downloadWillBegin")downloads.set(m.params.guid,{...m.params,state:"inProgress"});
+   if(m.method==="Browser.downloadProgress"){
+     const d=downloads.get(m.params.guid);if(d)Object.assign(d,m.params);
+   }
+   if(m.id&&browserPending.has(m.id)){const p=browserPending.get(m.id);browserPending.delete(m.id);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result)}
+ });
+ const browserCdp=(method,params={})=>new Promise((resolve,reject)=>{const id=++browserSerial;browserPending.set(id,{resolve,reject});browserWs.send(JSON.stringify({id,method,params}))});
+ await browserCdp("Browser.setDownloadBehavior",{behavior:"allowAndName",downloadPath:dir,eventsEnabled:true});
 
  await wait(()=>ev('document.readyState==="complete"&&$("manualEdit")'));
  await ev('StudioI18n.setLocale("en")');await wait(()=>ev('document.documentElement.lang==="en"'));
@@ -45,10 +62,25 @@ try{
    await wait(()=>ev('!document.querySelector(".ass-track-preview")&&!document.querySelector(".studio-confirm")&&!$("meImport").disabled'));
  };
  const getDownload=async button=>{
-   const old=new Set(fs.readdirSync(dir));
+   const old=new Set(downloads.keys());
+   assert.equal(await ev('!$(' + JSON.stringify(button) + ').disabled'),true);
    await ev('$('+JSON.stringify(button)+').click()');
-   const file=await wait(()=>fs.readdirSync(dir).find(n=>n.endsWith(".ass")&&!old.has(n)));
-   const generated=path.join(dir,file),text=fs.readFileSync(generated,"utf8");fs.unlinkSync(generated);return text;
+   let d;
+   try {
+     d=await wait(()=>[...downloads.values()].find(x=>!old.has(x.guid)),45000);
+     assert.ok(d.suggestedFilename.endsWith(".ass"),"expected actual ASS download");
+     await wait(()=>d.state==="completed"||d.state==="canceled",45000);
+     assert.equal(d.state,"completed","Chrome canceled ASS download");
+     const generated=path.join(dir,d.guid);
+     await wait(()=>fs.existsSync(generated)&&fs.statSync(generated).size>0,15000);
+     assert.ok(d.receivedBytes>0,"downloaded zero bytes");
+     assert.equal(fs.statSync(generated).size,d.receivedBytes,"download size does not match Chrome receipt");
+     const text=fs.readFileSync(generated,"utf8");
+     assert.ok(text.includes("[Events]"),"ASS Events section missing");
+     return text;
+   } catch(error) {
+     throw Error("download "+button+" failed: "+(d?.state||"no start event")+"; "+error.message);
+   }
  };
  const readAss=async text=>clean(await ev('editReadASS('+JSON.stringify(text)+')'));
  await ev('$("manualEdit").click()');await wait(()=>ev('$("manualDialog")?.open&&$("meText").value'));
@@ -111,5 +143,5 @@ try{
  report.checks.noImplicitFeedbackOrExceptions=true;
  console.log(JSON.stringify(report,null,2));
 }catch(e){console.error(e);console.log(JSON.stringify(report));process.exitCode=1}
-finally{try{ws?.close()}catch{};chrome?.kill();fs.writeFileSync(path.join(dir,"stop"),"");await sleep(1200);backend?.kill()}
+finally{try{ws?.close()}catch{};try{browserWs?.close()}catch{};chrome?.kill();fs.writeFileSync(path.join(dir,"stop"),"");await sleep(1200);backend?.kill()}
 })()
