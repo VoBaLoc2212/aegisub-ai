@@ -186,3 +186,22 @@ test("bare empty ASS karaoke tag canonicalizes to implicit gap without filler ly
     assert.equal(ctx.editASS(again,mode),exported);
   }
 });
+
+test("KA07 synthetic preview accept/reject/undo restores exact timing and rests without labels",()=>{
+  const prototype=require("../examples/ka07/preview.js"),p=require("../examples/ka07/proposal.json"),original=structuredClone(p);
+  const rejected=prototype.createSession(p);
+  assert.deepEqual(rejected.snapshot().row,p.before);assert.deepEqual(rejected.reject().row,p.before);
+  assert.equal(rejected.accept().status,"rejected");
+  const session=prototype.createSession(p),accepted=session.accept();
+  assert.deepEqual(accepted.row,p.after);assert.equal(accepted.training_allowed,false);
+  assert.deepEqual(accepted.row.units[0],p.before.units[0]);assert.deepEqual(session.undo().row,p.before);
+  assert.deepEqual(p,original);
+  const modified=session.snapshot();modified.row.units[0].end_cs=999;assert.deepEqual(session.snapshot().row,p.before);
+});
+test("KA07 prototype rejects altered source, lock, rest, gap and unauthorized scope",()=>{
+  const prototype=require("../examples/ka07/preview.js"),p=require("../examples/ka07/proposal.json");
+  for(const change of [x=>x.training_allowed=true,x=>x.after.text+="x",x=>x.locked_cuts=[2],x=>x.after.units[0].end_cs--,
+    x=>x.mapping.surface="kano",x=>x.mapping.legal_cuts=[],x=>x.after.units[1].start_cs++,x=>x.after.end_cs++]){
+    const bad=structuredClone(p);change(bad);assert.throws(()=>prototype.createSession(bad));
+  }
+});
