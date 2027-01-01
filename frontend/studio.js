@@ -534,7 +534,7 @@ function editLoadSavedResult(id,base){
   }catch{/* Ignore incompatible source; ordinary editor remains intact. */}
   return null;
 }
-let feedbackAdapter=null;
+let feedbackAdapter=null,feedbackUI=null;
 function feedbackInvalidate(reason){
   try{feedbackAdapter?.invalidate(reason)}catch{/* Feedback must never interrupt normal Studio actions. */}
 }
@@ -565,6 +565,22 @@ function installFeedbackSnapshot(){
     if(id&&(e.key===null||e.key===editTimelineKey(id)||e.key==="studio.manual.v1:"+id))
       feedbackInvalidate("saved_revision_changed");
   });
+}
+function installFeedbackUI(){
+  if(!globalThis.StudioFeedbackUI||!globalThis.StudioFeedbackReview||!globalThis.StudioFeedbackDiff)return;
+  const button=el("button",undefined,"manual-open");button.type="button";button.id="feedbackReview";
+  $("manualOriginal").insertAdjacentElement("afterend",button);
+  feedbackUI=StudioFeedbackUI.install({review:StudioFeedbackReview,diff:StudioFeedbackDiff,button,
+    labels:manualLabel,
+    context:()=>({id:state.job?.id,file:state.previewFile,pause:()=>state.player?.pause(),
+      available:!!(state.job?.status==="succeeded"&&state.originalResult&&!state.retry&&!state.retryPending)}),
+    request:async(path,options={})=>{
+      if(!state.key)throw Object.assign(Error("feedback_auth"),{status:401});
+      const response=await fetch("/api/v1"+path,{...options,headers:{...credentials(),...(options.headers||{})},cache:"no-store"});
+      if(!response.ok)throw Object.assign(Error("feedback_request_failed"),{status:response.status});
+      return response.json();
+    }});
+  feedbackUI.refresh();
 }
 function editExportPayload(result,path){
   const rows=editResultRows(result);
@@ -783,7 +799,7 @@ function editWheelPanTarget(left,width,maximum,delta,mode=0){
 function editWaveGain(level){return Math.pow(2,(Math.max(0,Math.min(100,Number(level)||0))-50)/25)}
 function manualLabel(vi,en){return document.documentElement.lang?.startsWith("vi")?vi:en}
 function manualButtons(){
-  const b=$("manualEdit"),toggle=$("manualOriginal");if(!b||!toggle)return;
+  feedbackUI?.refresh();const b=$("manualEdit"),toggle=$("manualOriginal");if(!b||!toggle)return;
   b.textContent="✎  "+manualLabel("Chỉnh sửa thủ công","Manual editor");
   const edited=!!state.result?.manual_edited,hasSaved=!!state.editedResult;
   b.hidden=!!state.retry||hasSaved&&!edited;
@@ -1674,4 +1690,4 @@ async function openManual(fromJob){
   if(!lines.length)editor.focus();
 }
 
-wire();installManual();installFeedbackSnapshot();initLocale();initTheme();setMode("align_romaji");updateLyrics();drawTimeline();health();setInterval(health,5000);if(state.key){refreshJobs();loadModels()}else requestAuth();
+wire();installManual();installFeedbackSnapshot();installFeedbackUI();initLocale();initTheme();setMode("align_romaji");updateLyrics();drawTimeline();health();setInterval(health,5000);if(state.key){refreshJobs();loadModels()}else requestAuth();

@@ -4,7 +4,7 @@ Roadmap #96, issue #100. This is the **local-only** persistence API for
 explicit review decisions described in [FEEDBACK_CONTRACT.md](FEEDBACK_CONTRACT.md).
 It does not collect on save, export, playback, close, retry, or job loading,
 does not send anything to a provider, and does not perform dataset admission,
-fitting, or release. F2 #101 is the explicit review UI.
+fitting, or release. F2 #101 supplies the [explicit review UI](FEEDBACK_REVIEW_UI.md).
 
 ## API
 
