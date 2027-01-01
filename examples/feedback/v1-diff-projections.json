@@ -1,0 +1,826 @@
+[
+  {
+    "fixture": "signed_timing_unit_gap",
+    "relation_id": "r1",
+    "scopes": [
+      "timing",
+      "statistics"
+    ],
+    "decision": "corrected_timing",
+    "record": {
+      "schema_version": 1,
+      "event_id": "11111111111141118111111111110000",
+      "idempotency_key": "22222222222242228222222222220000",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "unpaired",
+        "job_id": "33333333333343338333333333330000",
+        "retry_parent_job_id": null,
+        "recording_family": null,
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": null,
+        "decoder_receipt": null,
+        "source_revision": "9f89860f64843c147d4fb64b59c136d056f5bba3899a3d49bc127400f018454e",
+        "edited_revision": "bfaf1c86dd68d9e792cba694dae8e8d0abc048ef669231db34c7de71955a796f"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "timing",
+      "decision": "corrected_timing",
+      "relation_status": "unpaired",
+      "payload": {
+        "timing": {
+          "before": [
+            {
+              "start_cs": 10,
+              "end_cs": 110,
+              "units": [
+                {
+                  "start_cs": 10,
+                  "end_cs": 50,
+                  "rest": false
+                },
+                {
+                  "start_cs": 60,
+                  "end_cs": 100,
+                  "rest": false
+                }
+              ]
+            }
+          ],
+          "after": [
+            {
+              "start_cs": 8,
+              "end_cs": 120,
+              "units": [
+                {
+                  "start_cs": 10,
+                  "end_cs": 55,
+                  "rest": false
+                },
+                {
+                  "start_cs": 62,
+                  "end_cs": 108,
+                  "rest": false
+                }
+              ]
+            }
+          ]
+        },
+        "statistics": {
+          "before_lines": 1,
+          "after_lines": 1,
+          "before_units": 2,
+          "after_units": 2
+        }
+      },
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "timing",
+          "statistics"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:01.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      }
+    }
+  },
+  {
+    "fixture": "unicode_text_replacement",
+    "relation_id": "r1",
+    "scopes": [
+      "text"
+    ],
+    "decision": "corrected_text",
+    "record": {
+      "schema_version": 1,
+      "event_id": "11111111111141118111111111110001",
+      "idempotency_key": "22222222222242228222222222220001",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "unpaired",
+        "job_id": "33333333333343338333333333330001",
+        "retry_parent_job_id": null,
+        "recording_family": null,
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": null,
+        "decoder_receipt": null,
+        "source_revision": "f194223363d4f57e01fe575c110084ea69e12392216fdee460e9ef80e6dc7465",
+        "edited_revision": "548e317cd410a321ae7a82b5b4af062cd95fcba43fdb3fe42307f3202c98aa68"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "text",
+      "decision": "corrected_text",
+      "relation_status": "unpaired",
+      "payload": {
+        "text": {
+          "before": [
+            {
+              "text": "音か́ 😀",
+              "units": [
+                {
+                  "text": "音か́ ",
+                  "rest": false
+                },
+                {
+                  "text": "😀",
+                  "rest": false
+                }
+              ]
+            }
+          ],
+          "after": [
+            {
+              "text": "音か́ 😃",
+              "units": [
+                {
+                  "text": "音か́ ",
+                  "rest": false
+                },
+                {
+                  "text": "😃",
+                  "rest": false
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "text"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:01.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      }
+    }
+  },
+  {
+    "fixture": "exact_split",
+    "relation_id": "r1",
+    "scopes": [
+      "text",
+      "timing",
+      "statistics"
+    ],
+    "decision": "corrected_text",
+    "record": {
+      "schema_version": 1,
+      "event_id": "11111111111141118111111111110002",
+      "idempotency_key": "22222222222242228222222222220002",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "unpaired",
+        "job_id": "33333333333343338333333333330002",
+        "retry_parent_job_id": null,
+        "recording_family": null,
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": null,
+        "decoder_receipt": null,
+        "source_revision": "d514c1790b8562c6fe0caf6bdd701e6b988cd4627b0a536c74fc19e4e0dd90cc",
+        "edited_revision": "c6fcc07bf1d6a23d54ace06392a47b7de683ad1c32bc233f5ec7a2d120f4817e"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "split",
+      "decision": "corrected_text",
+      "relation_status": "unpaired",
+      "payload": {
+        "text": {
+          "before": [
+            {
+              "text": "ta na",
+              "units": []
+            }
+          ],
+          "after": [
+            {
+              "text": "ta ",
+              "units": []
+            },
+            {
+              "text": "na",
+              "units": []
+            }
+          ]
+        },
+        "timing": {
+          "before": [
+            {
+              "start_cs": 0,
+              "end_cs": 200,
+              "units": []
+            }
+          ],
+          "after": [
+            {
+              "start_cs": 0,
+              "end_cs": 100,
+              "units": []
+            },
+            {
+              "start_cs": 100,
+              "end_cs": 200,
+              "units": []
+            }
+          ]
+        },
+        "statistics": {
+          "before_lines": 1,
+          "after_lines": 2,
+          "before_units": 0,
+          "after_units": 0
+        }
+      },
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "text",
+          "timing",
+          "statistics"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:01.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      }
+    }
+  },
+  {
+    "fixture": "exact_merge",
+    "relation_id": "r1",
+    "scopes": [
+      "timing",
+      "statistics"
+    ],
+    "decision": "corrected_timing",
+    "record": {
+      "schema_version": 1,
+      "event_id": "11111111111141118111111111110003",
+      "idempotency_key": "22222222222242228222222222220003",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "unpaired",
+        "job_id": "33333333333343338333333333330003",
+        "retry_parent_job_id": null,
+        "recording_family": null,
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": null,
+        "decoder_receipt": null,
+        "source_revision": "c6fcc07bf1d6a23d54ace06392a47b7de683ad1c32bc233f5ec7a2d120f4817e",
+        "edited_revision": "d514c1790b8562c6fe0caf6bdd701e6b988cd4627b0a536c74fc19e4e0dd90cc"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "merge",
+      "decision": "corrected_timing",
+      "relation_status": "unpaired",
+      "payload": {
+        "timing": {
+          "before": [
+            {
+              "start_cs": 0,
+              "end_cs": 100,
+              "units": []
+            },
+            {
+              "start_cs": 100,
+              "end_cs": 200,
+              "units": []
+            }
+          ],
+          "after": [
+            {
+              "start_cs": 0,
+              "end_cs": 200,
+              "units": []
+            }
+          ]
+        },
+        "statistics": {
+          "before_lines": 2,
+          "after_lines": 1,
+          "before_units": 0,
+          "after_units": 0
+        }
+      },
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "timing",
+          "statistics"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:01.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      }
+    }
+  },
+  {
+    "fixture": "insertion_between_anchors",
+    "relation_id": "r2",
+    "scopes": [
+      "text",
+      "statistics"
+    ],
+    "decision": "corrected_text",
+    "record": {
+      "schema_version": 1,
+      "event_id": "11111111111141118111111111110004",
+      "idempotency_key": "22222222222242228222222222220004",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "unpaired",
+        "job_id": "33333333333343338333333333330004",
+        "retry_parent_job_id": null,
+        "recording_family": null,
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": null,
+        "decoder_receipt": null,
+        "source_revision": "722d6d9c2d278a7134316866a2ad406dc9b430370269fed24083624705a40ce0",
+        "edited_revision": "e604176d7dde42bbf805e2d64194c1d5e29a91a54cee3472319cce68e39a8745"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "insert",
+      "decision": "corrected_text",
+      "relation_status": "unpaired",
+      "payload": {
+        "text": {
+          "before": [],
+          "after": [
+            {
+              "text": "demo",
+              "units": []
+            }
+          ]
+        },
+        "statistics": {
+          "before_lines": 0,
+          "after_lines": 1,
+          "before_units": 0,
+          "after_units": 0
+        }
+      },
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "text",
+          "statistics"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:01.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      }
+    }
+  },
+  {
+    "fixture": "removal_between_anchors",
+    "relation_id": "r2",
+    "scopes": [
+      "text"
+    ],
+    "decision": "corrected_text",
+    "record": {
+      "schema_version": 1,
+      "event_id": "11111111111141118111111111110005",
+      "idempotency_key": "22222222222242228222222222220005",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "unpaired",
+        "job_id": "33333333333343338333333333330005",
+        "retry_parent_job_id": null,
+        "recording_family": null,
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": null,
+        "decoder_receipt": null,
+        "source_revision": "e604176d7dde42bbf805e2d64194c1d5e29a91a54cee3472319cce68e39a8745",
+        "edited_revision": "722d6d9c2d278a7134316866a2ad406dc9b430370269fed24083624705a40ce0"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "remove",
+      "decision": "corrected_text",
+      "relation_status": "unpaired",
+      "payload": {
+        "text": {
+          "before": [
+            {
+              "text": "demo",
+              "units": []
+            }
+          ],
+          "after": []
+        }
+      },
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "text"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:01.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      }
+    }
+  },
+  {
+    "fixture": "literal_timed_rest",
+    "relation_id": "r1",
+    "scopes": [
+      "timing",
+      "text"
+    ],
+    "decision": "corrected_timing",
+    "record": {
+      "schema_version": 1,
+      "event_id": "11111111111141118111111111110006",
+      "idempotency_key": "22222222222242228222222222220006",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "unpaired",
+        "job_id": "33333333333343338333333333330006",
+        "retry_parent_job_id": null,
+        "recording_family": null,
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": null,
+        "decoder_receipt": null,
+        "source_revision": "9a53c424f0a2d29cb31dfd3f52e3388bc7e5ab8a9a74f5528ee01ed9d2876f17",
+        "edited_revision": "34a95fb1e88d9905c4b4d59cbdc5380af9e3609ae5a6d69343bc4365d16ebf2e"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "rest",
+      "decision": "corrected_timing",
+      "relation_status": "unpaired",
+      "payload": {
+        "timing": {
+          "before": [
+            {
+              "start_cs": 0,
+              "end_cs": 100,
+              "units": [
+                {
+                  "start_cs": 0,
+                  "end_cs": 30,
+                  "rest": false
+                },
+                {
+                  "start_cs": 30,
+                  "end_cs": 50,
+                  "rest": true
+                },
+                {
+                  "start_cs": 50,
+                  "end_cs": 100,
+                  "rest": false
+                }
+              ]
+            }
+          ],
+          "after": [
+            {
+              "start_cs": 0,
+              "end_cs": 100,
+              "units": [
+                {
+                  "start_cs": 0,
+                  "end_cs": 30,
+                  "rest": false
+                },
+                {
+                  "start_cs": 30,
+                  "end_cs": 60,
+                  "rest": true
+                },
+                {
+                  "start_cs": 60,
+                  "end_cs": 100,
+                  "rest": false
+                }
+              ]
+            }
+          ]
+        },
+        "text": {
+          "before": [
+            {
+              "text": "Hi ru",
+              "units": [
+                {
+                  "text": "Hi",
+                  "rest": false
+                },
+                {
+                  "text": " ",
+                  "rest": true
+                },
+                {
+                  "text": "ru",
+                  "rest": false
+                }
+              ]
+            }
+          ],
+          "after": [
+            {
+              "text": "Hi ru",
+              "units": [
+                {
+                  "text": "Hi",
+                  "rest": false
+                },
+                {
+                  "text": " ",
+                  "rest": true
+                },
+                {
+                  "text": "ru",
+                  "rest": false
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "timing",
+          "text"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:01.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      }
+    }
+  },
+  {
+    "fixture": "source_unit_whitespace_mismatch",
+    "relation_id": "r1",
+    "scopes": [
+      "timing"
+    ],
+    "decision": "corrected_timing",
+    "record": {
+      "schema_version": 1,
+      "event_id": "11111111111141118111111111110007",
+      "idempotency_key": "22222222222242228222222222220007",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "unpaired",
+        "job_id": "33333333333343338333333333330007",
+        "retry_parent_job_id": null,
+        "recording_family": null,
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": null,
+        "decoder_receipt": null,
+        "source_revision": "b705d045f86b2146ba7df0ff36707fded590b8308986839a05cf381209281a3f",
+        "edited_revision": "3dee87509dd0403ce43605d19d20c8a8a4993bed07019d311751f939de8eaa65"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "timing",
+      "decision": "corrected_timing",
+      "relation_status": "unpaired",
+      "payload": {
+        "timing": {
+          "before": [
+            {
+              "start_cs": 0,
+              "end_cs": 100,
+              "units": [
+                {
+                  "start_cs": 0,
+                  "end_cs": 40,
+                  "rest": false
+                },
+                {
+                  "start_cs": 40,
+                  "end_cs": 100,
+                  "rest": false
+                }
+              ]
+            }
+          ],
+          "after": [
+            {
+              "start_cs": 0,
+              "end_cs": 120,
+              "units": [
+                {
+                  "start_cs": 0,
+                  "end_cs": 40,
+                  "rest": false
+                },
+                {
+                  "start_cs": 40,
+                  "end_cs": 120,
+                  "rest": false
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "timing"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:01.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      }
+    }
+  },
+  {
+    "fixture": "signed_timing_unit_gap",
+    "relation_id": "r1",
+    "scopes": [
+      "timing"
+    ],
+    "decision": "intentional_style",
+    "record": {
+      "schema_version": 1,
+      "event_id": "11111111111141118111111111110008",
+      "idempotency_key": "22222222222242228222222222220008",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "unpaired",
+        "job_id": "33333333333343338333333333330008",
+        "retry_parent_job_id": null,
+        "recording_family": null,
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": null,
+        "decoder_receipt": null,
+        "source_revision": "9f89860f64843c147d4fb64b59c136d056f5bba3899a3d49bc127400f018454e",
+        "edited_revision": "bfaf1c86dd68d9e792cba694dae8e8d0abc048ef669231db34c7de71955a796f"
+      },
+      "event_kind": "personal_style",
+      "operation": "style",
+      "decision": "intentional_style",
+      "relation_status": "unpaired",
+      "payload": {
+        "timing": {
+          "before": [
+            {
+              "start_cs": 10,
+              "end_cs": 110,
+              "units": [
+                {
+                  "start_cs": 10,
+                  "end_cs": 50,
+                  "rest": false
+                },
+                {
+                  "start_cs": 60,
+                  "end_cs": 100,
+                  "rest": false
+                }
+              ]
+            }
+          ],
+          "after": [
+            {
+              "start_cs": 8,
+              "end_cs": 120,
+              "units": [
+                {
+                  "start_cs": 10,
+                  "end_cs": 55,
+                  "rest": false
+                },
+                {
+                  "start_cs": 62,
+                  "end_cs": 108,
+                  "rest": false
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "timing"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:01.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      }
+    }
+  },
+  {
+    "fixture": "identical_payload",
+    "relation_id": "r1",
+    "scopes": [
+      "statistics"
+    ],
+    "decision": "confirmed_unchanged",
+    "record": {
+      "schema_version": 1,
+      "event_id": "11111111111141118111111111110009",
+      "idempotency_key": "22222222222242228222222222220009",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "unpaired",
+        "job_id": "33333333333343338333333333330009",
+        "retry_parent_job_id": null,
+        "recording_family": null,
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": null,
+        "decoder_receipt": null,
+        "source_revision": "9f89860f64843c147d4fb64b59c136d056f5bba3899a3d49bc127400f018454e",
+        "edited_revision": "9f89860f64843c147d4fb64b59c136d056f5bba3899a3d49bc127400f018454e"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "unchanged",
+      "decision": "confirmed_unchanged",
+      "relation_status": "unpaired",
+      "payload": {
+        "statistics": {
+          "before_lines": 1,
+          "after_lines": 1,
+          "before_units": 2,
+          "after_units": 2
+        }
+      },
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "statistics"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:01.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      }
+    }
+  }
+]
