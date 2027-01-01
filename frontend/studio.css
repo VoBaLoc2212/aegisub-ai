@@ -409,3 +409,5 @@ dialog.feedback-review{width:min(94vw,960px);max-width:94vw;max-height:92dvh;ove
 .feedback-receipt{border-top:1px solid var(--edge);padding:8px 0;overflow-wrap:anywhere}
 .feedback-review button:focus-visible,.feedback-review input:focus-visible,.feedback-review select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(max-width:650px){dialog.feedback-review{padding:12px}.feedback-compare{grid-template-columns:1fr}.feedback-options select{width:100%}.feedback-actions button{white-space:normal}}
+/* Aegisub-style karaoke row icon; text itself remains unchanged. */
+#lineRows .karaoke-row-mark{display:inline-block;margin-inline-start:0.35em;font-weight:700;color:inherit;unicode-bidi:isolate}

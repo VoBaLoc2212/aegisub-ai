@@ -257,7 +257,7 @@ async function applyRetry(){
   finally{if(seq===state.seq){state.retryPending=false;updateRetryButtons()}}
 }
 function rowCell(tr,v,cls){const td=el("td",v,cls);tr.append(td);return td}
-function renderRows(){const body=$("lineRows");body.replaceChildren();if(!state.result)return;const search=$("searchLines").value.trim().toLowerCase();let shown=0;state.result.lines.forEach((line,i)=>{if($("onlyCheck").checked&&!line.review)return;if(search&&!line.text.toLowerCase().includes(search))return;shown++;const tr=el("tr");tr.dataset.index=String(i);tr.tabIndex=0;if(i===state.selectedLine)tr.classList.add("selected");rowCell(tr,i+1);rowCell(tr,formatTime(line.start));rowCell(tr,formatTime(line.end));rowCell(tr,line.text).dir="auto";const review=rowCell(tr,"");if(line.review)review.append(el("span","CHECK","badge warn"));else if(line.edited)review.append(el("span","EDITED","badge edited"));else review.append(el("span","OK","badge"));if(line.recovered)review.append(el("span","+" ,"badge recover"));const c=rowCell(tr,Number.isFinite(line.confidence)?Math.round(line.confidence*100)+"%":"—","confidence-number");c.title=tx("table.confidence_tooltip",{},"Ước lượng xác suất ít nhất 90% đơn vị khớp lời và onset ±100 ms. Không phải độ đúng tuyệt đối.");tr.addEventListener("click",()=>selectLine(i,true));tr.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectLine(i,true)}});body.append(tr)});$("filteredCount").textContent=tx("search.count",{shown,total:state.result.lines.length},"{shown}/{total} câu");$("noMatches").hidden=shown!==0}
+function renderRows(){const body=$("lineRows");body.replaceChildren();if(!state.result)return;const search=$("searchLines").value.trim().toLowerCase();let shown=0;state.result.lines.forEach((line,i)=>{if($("onlyCheck").checked&&!line.review)return;if(search&&!line.text.toLowerCase().includes(search))return;shown++;const tr=el("tr");tr.dataset.index=String(i);tr.tabIndex=0;if(i===state.selectedLine)tr.classList.add("selected");const number=rowCell(tr,i+1);if(editKaraokeSummary(line).karaoke)number.append(editKaraokeMark(line));rowCell(tr,formatTime(line.start));rowCell(tr,formatTime(line.end));rowCell(tr,line.text).dir="auto";const review=rowCell(tr,"");if(line.review)review.append(el("span","CHECK","badge warn"));else if(line.edited)review.append(el("span","EDITED","badge edited"));else review.append(el("span","OK","badge"));if(line.recovered)review.append(el("span","+" ,"badge recover"));const c=rowCell(tr,Number.isFinite(line.confidence)?Math.round(line.confidence*100)+"%":"—","confidence-number");c.title=tx("table.confidence_tooltip",{},"Ước lượng xác suất ít nhất 90% đơn vị khớp lời và onset ±100 ms. Không phải độ đúng tuyệt đối.");tr.addEventListener("click",()=>selectLine(i,true));tr.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectLine(i,true)}});body.append(tr)});$("filteredCount").textContent=tx("search.count",{shown,total:state.result.lines.length},"{shown}/{total} câu");$("noMatches").hidden=shown!==0}
 function selectLine(i,seek){const line=state.result?.lines[i];if(!line)return;state.audition=null;state.selectedLine=i;updateRetryButtons();document.querySelectorAll("#lineRows tr").forEach(tr=>tr.classList.toggle("selected",Number(tr.dataset.index)===i));const out=$("lineDetail");out.replaceChildren();out.append(el("b",tx("table.line_detail",{index:i+1,start:formatTime(line.start),end:formatTime(line.end)},"Câu {index} · {start} – {end}")));if(line.review){out.append(el("p","CHECK: "+(line.review_reasons||[]).map(x=>reasonNames[x]||x).join(" · ")))}if(line.edited&&!line.review)out.append(el("p",manualLabel("EDITED · Đã chỉnh sửa thủ công","EDITED · Manually corrected")));if(Number.isFinite(line.confidence))out.append(el("p",tx("table.calibrated_confidence",{percent:Math.round(line.confidence*100)},"Confidence hiệu chỉnh: {percent}%")));const units=el("div",undefined,"units");for(const w of line.words||[]){const item=el("span",undefined,"unit");item.append(el("b",w.text),el("small",Math.round((w.end-w.start)*10)+" ms"));units.append(item)}out.append(units);if(seek){seekTo(line.start);if(state.player){state.player.play().catch(()=>{})}}else updateCaption()}
 function duration(){return state.result?.duration||Math.round((Number.isFinite(state.player?.duration)?state.player.duration:0)*100)}
 function seekTo(cs){state.playhead=Math.max(0,cs);if(state.player&&Number.isFinite(state.player.duration)){state.player.currentTime=Math.min(state.player.duration,state.playhead/100)}updatePlayback()}
@@ -473,7 +473,7 @@ function editTime(value) {
   return ((Number(m[1]||0)*60+Number(m[2]))*60+Number(m[3]))*100+Number(m[4]);
 }
 function editValid(line) {
-  if(!Number.isSafeInteger(line.start)||!Number.isSafeInteger(line.end)||line.start<0||line.end<=line.start||line.end>3599999||!line.text.trim())return false;
+  if(!line||!Number.isSafeInteger(line.start)||!Number.isSafeInteger(line.end)||line.start<0||line.end<=line.start||line.end>3599999||!line.text.trim())return false;
   let cursor=line.start;
   return line.words.every(w=>{
     const valid=Number.isSafeInteger(w.start)&&Number.isSafeInteger(w.end)&&cursor<=w.start&&w.start<w.end&&w.end<=line.end&&w.text.length>0;
@@ -610,8 +610,17 @@ function editExportPayload(result,path){
   throw Error("Unsupported edited timeline export");
 }
 function editRetime(line,start,end){
-  const scale=t=>start+Math.round((t-line.start)*(end-start)/(line.end-line.start));
-  return {...line,start,end,words:line.words.map(w=>({...w,start:scale(w.start),end:scale(w.end)}))};
+  // A line-edge edit changes the outer extent, not the absolute interior
+  // syllable boundaries. Keep authored gaps instead of stretching the voice.
+  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||
+     end<=start||end>3599999)return null;
+  const words=line.words.map((w,i)=>({...w,
+    start:i===0&&w.start===line.start?start:Math.max(start,w.start),
+    end:i===line.words.length-1&&w.end===line.end?end:Math.min(end,w.end)}));
+  const next={...line,start,end,words};
+  // Unlike Aegisub, Studio's manual/snapshot contract requires positive
+  // unit durations. Reject a line edit that would swallow any unit.
+  return words.length&&!editValid(next)?null:next;
 }
 function editUnits(text,start,end){
   const parts=text.match(/\S+\s*/gu)||[];
@@ -621,8 +630,15 @@ function editUnits(text,start,end){
 // expose the entire text as one grapheme rather than cutting a surrogate/mark.
 function editIsRest(word){return !!word&&typeof word.text==="string"&&word.text.length>0&&!word.text.trim()}
 function editKaraokeSummary(line){
-  const words=line?.words||[],rests=words.filter(editIsRest).length;
-  return {karaoke:words.length>0,spoken:words.length-rests,rests};
+  const words=line?.words||[],karaoke=words.length>0&&!words.some(w=>w.plain),rests=karaoke?words.filter(editIsRest).length:0;
+  return {karaoke,spoken:karaoke?words.length-rests:0,rests};
+}
+function editKaraokeMark(line,withCount=false){
+  const k=editKaraokeSummary(line),mark=el("span",k.karaoke?"♪"+(withCount?" "+k.spoken:""):"—","karaoke-row-mark"+(k.karaoke?" is-karaoke":""));
+  mark.title=k.karaoke?manualLabel("Có karaoke (\\k / \\kf): ","Karaoke (\\k / \\kf): ")+k.spoken+
+    manualLabel(" âm, "," units, ")+k.rests+manualLabel(" nhịp nghỉ"," rests"):manualLabel("Phụ đề thường","Plain subtitle");
+  mark.setAttribute("role","img");mark.setAttribute("aria-label",mark.title);
+  return mark;
 }
 function editGraphemes(text){
   if(!text)return [];
@@ -670,8 +686,16 @@ function editSplitWords(line,text,cuts){
   const result={...line,text,words};
   return words.every(w=>w.text.length>0)&&editValid(result)?result:null;
 }
+function editOuterUnitEdge(line,index,side){
+  const w=line.words[index];
+  return !!w&&((side==="start"&&index===0&&w.start===line.start)||
+    (side==="end"&&index===line.words.length-1&&w.end===line.end));
+}
 function editMoveUnitEdge(line,index,side,position){
   if(!Number.isSafeInteger(position)||!line.words[index]||!["start","end"].includes(side))return null;
+  // A coincident outer edge belongs to the line, not a second independent
+  // karaoke marker. Change the line time outside the split transaction.
+  if(editOuterUnitEdge(line,index,side))return position===line.words[index][side]?structuredClone(line):null;
   const words=line.words.map(w=>({...w})),w=words[index],prev=words[index-1],next=words[index+1];
   if(side==="start"){
     const shared=prev&&prev.end===w.start;
@@ -700,7 +724,7 @@ function editUnitAt(line,position){
 }
 function editHandleAt(line,position,tolerance,unitZone=false,selected=-1,allowLine=true){
   const lineHandles=allowLine?[{kind:"line",side:"start",at:line.start},{kind:"line",side:"end",at:line.end}]:[];
-  const unitHandles=line.words.flatMap((w,index)=>["start","end"].map(side=>({kind:"unit",index,side,at:w[side]})));
+  const unitHandles=line.words.flatMap((w,index)=>["start","end"].filter(side=>!editOuterUnitEdge(line,index,side)).map(side=>({kind:"unit",index,side,at:w[side]})));
   const rows=(unitZone?[...unitHandles,...lineHandles]:[...lineHandles,...unitHandles]).filter(h=>Math.abs(h.at-position)<=tolerance);
   rows.sort((a,b)=>Math.abs(a.at-position)-Math.abs(b.at-position)||
     (a.kind===b.kind?0:a.kind===(unitZone?"unit":"line")?-1:1)||
@@ -988,9 +1012,8 @@ async function openManual(fromJob){
       for(const value of [i+1,editStamp(l.start),editStamp(l.end),((l.end-l.start)/100).toFixed(2),l.text]){
         const td=el("td",value);td.dir="auto";tr.append(td);
       }
-      const k=editKaraokeSummary(l),cell=el("td",undefined,"me-kara-cell"),mark=el("span",k.karaoke?"♪ "+k.spoken:"—","me-kara-mark");
-      mark.title=k.karaoke?t("Đã lưu karaoke: ","Committed karaoke: ")+k.spoken+t(" âm, "," units, ")+k.rests+t(" nhịp nghỉ"," rests"):t("Phụ đề thường","Plain subtitle");
-      mark.setAttribute("role","img");mark.setAttribute("aria-label",mark.title);cell.append(mark);
+      const cell=el("td",undefined,"me-kara-cell"),mark=editKaraokeMark(l,true);
+      mark.classList.add("me-kara-mark");cell.append(mark);
       if(i===idx&&splitSession){
         const working=editKaraokeSummary(splitSession.working),pendingMark=el("span"," ◇","me-kara-pending");
         pendingMark.title=t("Nháp chưa lưu: ","Uncommitted draft: ")+working.spoken+t(" âm, "," units, ")+working.rests+t(" nhịp nghỉ"," rests");
@@ -1150,6 +1173,9 @@ async function openManual(fromJob){
     const i=selectedUnit,working=karaokeDraft(),w=working.words[i],v=q("UnitCs");if(!w)return;
     const value=Number(v.value),before=draftSnapshot();
     if(!Number.isSafeInteger(value)||value<1){v.value=w.end-w.start;hint(t("Thời lượng phải là số centisecond dương.","Duration must be a positive centisecond value."),"error");return}
+    if(editOuterUnitEdge(working,i,"end")&&value!==w.end-w.start){
+      v.value=w.end-w.start;hint(t("Âm cuối gắn với mốc End của câu. Chỉnh End ngoài chế độ tách âm.","The final unit shares the line End. Adjust End outside split mode."),"error");return;
+    }
     const next=editMoveUnitEdge(working,i,"end",w.start+value);
     if(!next||next.words[i].end!==w.start+value){
       v.value=w.end-w.start;hint(t("Thời lượng vượt giới hạn âm kế tiếp hoặc cuối câu.","Duration exceeds the next unit or line end."),"error");return;
@@ -1161,9 +1187,8 @@ async function openManual(fromJob){
   function retime(a,b,base=draft){
     if(!requireNoSplit()){fields();return false}
     const next=editRetime(base,a,b);
-    if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<0||b<=a||b>3599999||durationInvalid(next)||
-        (next.words.length&&!editValid(next))){
-      fields();hint(t("Mốc không hợp lệ hoặc câu quá ngắn. Dùng H:MM:SS.cc","Invalid range or line too short. Use H:MM:SS.cc"),"error");return false;
+    if(!next||durationInvalid(next)){
+      fields();hint(t("Mốc không hợp lệ hoặc sẽ làm mất thời lượng âm karaoke. Dùng H:MM:SS.cc.","Invalid range or would collapse a karaoke unit. Use H:MM:SS.cc."),"error");return false;
     }
     clearPlayback();media.pause();draft=next;originalWords=null;changed();fields();paint();return true;
   }
@@ -1429,7 +1454,7 @@ async function openManual(fromJob){
       const a=h.side==="start"?Math.max(0,lower,Math.min(base.end-1,p)):base.start;
       const b=h.side==="end"?Math.min(3599999,length()||3599999,upper,Math.max(base.start+1,p)):base.end;
       next=editRetime(base,a,b);
-      if(b<=a||durationInvalid(next)||(next.words.length&&!editValid(next)))next=null;
+      if(!next||durationInvalid(next))next=null;
     }
     if(!next)return;
     if(drag.session){

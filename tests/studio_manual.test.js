@@ -25,11 +25,41 @@ test("ASS round trips preserve CHECK, comma, gaps and karaoke units",()=>{
   const plain=ctx.editReadASS(ctx.editASS([line],"plain"))[0];
   assert.equal(plain.text,line.text);assert.equal(plain.words.length,0);
 });
-test("retiming scales unit positions and rejects collapsed intervals",()=>{
-  const l=ctx.editRetime(line,100,420);
-  assert.equal(l.words[1].start,220);assert.ok(ctx.editValid(l));
-  assert.equal(line.words[1].start,110);
-  assert.ok(!ctx.editValid(ctx.editRetime(line,0,1)));
+test("Aegisub-style line retiming preserves absolute unit edges and explicit gaps",()=>{
+  const l=ctx.editRetime(line,80,420);
+  assert.deepEqual(JSON.parse(JSON.stringify(l.words)),[
+    {text:"A, ",start:80,end:96},{text:"B",start:110,end:200}
+  ]);
+  assert.ok(ctx.editValid(l));assert.equal(line.words[1].start,110);
+  assert.equal(ctx.editRetime(line,100,420),null);
+  assert.equal(ctx.editRetime(line,0,1),null);
+  const expanded=ctx.editRetime(line,20,420);
+  assert.deepEqual(JSON.parse(JSON.stringify(expanded.words)),line.words); // preserve implicit lead/trail
+});
+test("touching line and unit edges stay synchronized with positive durations",()=>{
+  const base={start:100,end:300,text:"a b",review:true,words:[
+    {text:"a",start:100,end:150},{text:" ",start:150,end:200,rest:true},{text:"b",start:200,end:300}
+  ]};
+  let l=ctx.editRetime(base,80,330);
+  assert.deepEqual(JSON.parse(JSON.stringify(l.words.map(w=>[w.start,w.end]))),[[80,150],[150,200],[200,330]]);
+  l=ctx.editRetime(l,120,250);
+  assert.deepEqual(JSON.parse(JSON.stringify(l.words.map(w=>[w.start,w.end]))),[[120,150],[150,200],[200,250]]);
+  assert.equal(ctx.editRetime(l,150,250),null);
+  assert.equal(ctx.editRetime(l,120,200),null);
+  assert.equal(ctx.editRetime(l,NaN,250),null);
+  assert.equal(ctx.editRetime(l,120,120),null);
+  assert.equal(ctx.editRetime(l,120,3600000),null);
+  assert.equal(ctx.editStatus(ctx.editCommittedLine(base,l)),"EDITED");
+  assert.equal(base.start,100);assert.equal(base.end,300);assert.equal(l.words[1].rest,true);
+  for(const mode of ["k","kf"]){
+    const exported=ctx.editASS([l],mode),back=ctx.editReadASS(exported)[0];
+    assert.deepEqual(JSON.parse(JSON.stringify(back)),JSON.parse(JSON.stringify(l)));
+    assert.equal([...exported.matchAll(/\{\\k(?:f)?(\d+)\}/g)].reduce((n,m)=>n+Number(m[1]),0),l.end-l.start);
+    assert.deepEqual(JSON.parse(JSON.stringify(ctx.karaokeTimeline(l))),JSON.parse(JSON.stringify(l.words.map(({text,start,end})=>({text,start,end})))));
+  }
+  const single={start:50,end:100,text:"a",words:[{text:"a",start:50,end:100}]};
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.editRetime(single,60,110).words)),[{text:"a",start:60,end:110}]);
+  const plain={...single,words:[]};assert.deepEqual(JSON.parse(JSON.stringify(ctx.editRetime(plain,100,150).words)),[]);
 });
 test("manual ASS rejects malformed or styled dialogue and escapes override syntax",()=>{
   assert.throws(()=>ctx.editReadASS("Dialogue: 0,0:00:00.00,0:00:02.00,Lyrics,,0,0,0,,{\\pos(0,0)}Test"));
@@ -112,7 +142,7 @@ test("saved manual timeline updates edited rows and preserves unchanged AI metad
   assert.equal(result.lines[1].confidence,.9);assert.equal(result.lines[1].recovered,true);
   assert.equal(result.export,undefined);assert.equal(JSON.stringify(base),before);
   const units=ctx.karaokeTimeline(result.lines[0]);
-  assert.equal(units[1].start,118);assert.equal(ctx.karaokeFraction(units[1],118,"kf"),0);
+  assert.equal(units[1].start,110);assert.equal(ctx.karaokeFraction(units[1],110,"kf"),0);
   assert.equal(ctx.karaokeFraction(units[1],units[1].end,"kf"),1);
   assert.equal(ctx.editStatus(ctx.editReadASS(ctx.editExportPayload(result,"/render?karaoke=true&tag=kf").content)[0]),"EDITED");
   assert.equal(ctx.editReadASS(ctx.editExportPayload(result,"/render?karaoke=false&tag=kf").content)[0].words.length,0);
