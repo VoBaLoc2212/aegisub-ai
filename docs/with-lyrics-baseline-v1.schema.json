@@ -1,0 +1,601 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:auto-subtitle-timing:with-lyrics-baseline-v1",
+  "title": "KA01 synthetic comparator receipt (private inputs forbidden)",
+  "type": "object",
+  "required": [
+    "schema",
+    "evidence",
+    "comparator",
+    "cases",
+    "aggregate"
+  ],
+  "properties": {
+    "schema": {
+      "const": "with-lyrics-baseline-v1"
+    },
+    "evidence": {
+      "const": "synthetic_only"
+    },
+    "comparator": {
+      "type": "object",
+      "required": [
+        "source_revision",
+        "fixture_dependency_versions",
+        "timing_model_id",
+        "timing_network",
+        "fusion_version",
+        "fusion_config",
+        "declared_model_bindings",
+        "acoustic_measurement"
+      ],
+      "properties": {
+        "source_revision": {
+          "const": "01be1810951e774a4e21bc06721c6ce9edd9d231"
+        },
+        "fixture_dependency_versions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "timing_model_id": {
+          "const": "timing-default"
+        },
+        "timing_network": {
+          "type": "string"
+        },
+        "fusion_version": {
+          "type": "string"
+        },
+        "fusion_config": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "declared_model_bindings": {
+          "type": "object",
+          "required": [
+            "timing",
+            "duration",
+            "onset"
+          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/digest"
+          }
+        },
+        "acoustic_measurement": {
+          "const": false
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/case"
+      }
+    },
+    "aggregate": {
+      "type": "object",
+      "required": [
+        "default",
+        "fusion_disabled",
+        "enhancement_unavailable"
+      ],
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "jobs",
+          "valid",
+          "invalid",
+          "missing",
+          "rejected",
+          "lines",
+          "units",
+          "check_lines",
+          "asr_calls",
+          "fusion_status"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "path": {
+      "enum": [
+        "default",
+        "fusion_disabled",
+        "enhancement_unavailable"
+      ]
+    },
+    "span": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "integer",
+          "minimum": 0
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "lines",
+        "units",
+        "check_lines"
+      ],
+      "properties": {
+        "lines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "units": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "check_lines": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "unit": {
+      "type": "object",
+      "required": [
+        "id",
+        "text",
+        "start_cs",
+        "end_cs",
+        "rest"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^l[1-9][0-9]*:u[1-9][0-9]*$"
+        },
+        "text": {
+          "type": "string"
+        },
+        "start_cs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_cs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rest": {
+          "type": "boolean"
+        }
+      }
+    },
+    "line": {
+      "type": "object",
+      "required": [
+        "id",
+        "text",
+        "start_cs",
+        "end_cs",
+        "review",
+        "units"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^l[1-9][0-9]*$"
+        },
+        "text": {
+          "type": "string"
+        },
+        "start_cs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_cs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "review": {
+          "type": "boolean"
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/unit"
+          },
+          "minItems": 1
+        },
+        "locked_start_cs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "locked_end_cs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "required": [
+        "recording_id",
+        "family_id",
+        "duration_cs",
+        "lines"
+      ],
+      "properties": {
+        "recording_id": {
+          "type": "string"
+        },
+        "family_id": {
+          "type": "string",
+          "pattern": "^synthetic-"
+        },
+        "duration_cs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/line"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "prediction": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/record"
+        },
+        {
+          "type": "object",
+          "required": [
+            "runtime_ms",
+            "effective_path",
+            "effective_fusion",
+            "fallback"
+          ],
+          "properties": {
+            "runtime_ms": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "effective_path": {
+              "$ref": "#/$defs/path"
+            },
+            "effective_fusion": {
+              "enum": [
+                "applied",
+                "off",
+                "unavailable",
+                "incompatible",
+                "fallback",
+                "mixed"
+              ]
+            },
+            "fallback": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "mappedUnit": {
+      "type": "object",
+      "required": [
+        "id",
+        "text",
+        "source_span"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "source_span": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/span"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "mappedRow": {
+      "type": "object",
+      "required": [
+        "id",
+        "source_row",
+        "source_line",
+        "mapping_kind",
+        "source_format",
+        "explicit_boundaries",
+        "uncertain_reading",
+        "normalized_text",
+        "units"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "source_row": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "source_line": {
+          "type": "string"
+        },
+        "mapping_kind": {
+          "enum": [
+            "source-span",
+            "reading-row"
+          ]
+        },
+        "source_format": {
+          "enum": [
+            "romaji",
+            "japanese"
+          ]
+        },
+        "explicit_boundaries": {
+          "type": "boolean"
+        },
+        "uncertain_reading": {
+          "type": "boolean"
+        },
+        "normalized_text": {
+          "type": "string"
+        },
+        "anchors_cs": {
+          "$ref": "#/$defs/span"
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mappedUnit"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "source_text",
+        "requested_format"
+      ],
+      "properties": {
+        "source_text": {
+          "type": "string"
+        },
+        "requested_format": {
+          "enum": [
+            "auto",
+            "romaji",
+            "japanese"
+          ]
+        },
+        "normalized_input": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mappedRow"
+          }
+        },
+        "mapping_error": {
+          "type": "string"
+        }
+      }
+    },
+    "case": {
+      "type": "object",
+      "required": [
+        "path",
+        "recording_id",
+        "requested_mode",
+        "requested_fusion",
+        "track",
+        "device",
+        "lyrics_transport",
+        "model_id",
+        "model_fixture_sha256",
+        "fixture_only",
+        "reference",
+        "score_eligible",
+        "expected_rejection",
+        "source",
+        "status",
+        "errors",
+        "counts",
+        "prediction",
+        "asr_calls",
+        "decode_calls",
+        "timing_predict_calls",
+        "fusion_calls",
+        "synthetic_encoder_calls",
+        "http_status",
+        "wall_ms"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "recording_id": {
+          "type": "string"
+        },
+        "requested_mode": {
+          "const": "align_romaji"
+        },
+        "requested_fusion": {
+          "type": "boolean"
+        },
+        "track": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "device": {
+          "const": "cpu"
+        },
+        "lyrics_transport": {
+          "enum": [
+            "multipart_lyrics_file",
+            "form_lyrics"
+          ]
+        },
+        "model_id": {
+          "const": "timing-default"
+        },
+        "model_fixture_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "fixture_only": {
+          "const": true
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/record"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "score_eligible": {
+          "type": "boolean"
+        },
+        "expected_rejection": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "status": {
+          "enum": [
+            "valid",
+            "invalid",
+            "missing",
+            "rejected"
+          ]
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "counts": {
+          "$ref": "#/$defs/counts"
+        },
+        "prediction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/prediction"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "asr_calls": {
+          "const": 0
+        },
+        "decode_calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timing_predict_calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fusion_calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "synthetic_encoder_calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "http_status": {
+          "enum": [
+            202,
+            422
+          ]
+        },
+        "wall_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fusion": {
+          "type": "object"
+        },
+        "checkpoints": {
+          "type": "object"
+        },
+        "export": {
+          "type": "object"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "valid"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "fusion",
+              "checkpoints",
+              "export"
+            ],
+            "properties": {
+              "reference": {
+                "$ref": "#/$defs/record"
+              },
+              "prediction": {
+                "$ref": "#/$defs/prediction"
+              },
+              "score_eligible": {
+                "const": true
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "prediction": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

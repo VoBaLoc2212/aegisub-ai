@@ -31,7 +31,7 @@ jobs:
           node-version: '22'
       - run: node --check frontend/studio.js
       - run: node --check frontend/i18n.js
-      - run: node --test tests/studio_karaoke.test.js tests/studio_theme.test.js tests/studio_history.test.js tests/studio_i18n.test.js tests/studio_preview.test.js tests/studio_manual.test.js tests/studio_manual_interactions.test.js tests/studio_feedback_contract.test.js tests/studio_feedback_snapshot.test.js tests/studio_feedback_diff.test.js tests/studio_feedback_ui.test.js
+      - run: node --test tests/studio_karaoke.test.js tests/studio_theme.test.js tests/studio_history.test.js tests/studio_i18n.test.js tests/studio_preview.test.js tests/studio_manual.test.js tests/studio_manual_interactions.test.js tests/studio_feedback_contract.test.js tests/studio_feedback_snapshot.test.js tests/studio_feedback_diff.test.js tests/studio_feedback_ui.test.js tests/studio_with_lyrics.test.js
       - run: python -m unittest discover -s tests -v
       - run: python -m aegisub_ai reflow examples/demo.words.json --profile examples/demo.profile.json -o outputs/demo.ass
 
