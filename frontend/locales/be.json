@@ -272,6 +272,7 @@
   "history.clear_result": "Выдалена праектаў: {deleted}; захавана: {skipped}.",
   "history.error": "Не ўдалося выдаліць гісторыю: {detail}",
   "history.active": "Нельга выдаляць бягучыя заданні або заданні ў чарзе.",
+  "history.privacy": "Прыватнасць гісторыі",
   "history.cleanup_pending": "Чакае ачысткі {count} праектаў.",
   "preview.style_title": "Колеры караоке",
   "preview.primary_color": "Колер 1 · Асноўны",

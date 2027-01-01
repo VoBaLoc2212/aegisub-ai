@@ -272,6 +272,7 @@
   "history.clear_result": "Избрисани пројекти: {deleted}; задржани: {skipped}.",
   "history.error": "Није могуће обрисати историју: {detail}",
   "history.active": "Није могуће избрисати активне задатке или задатке у реду чекања.",
+  "history.privacy": "Приватност историје",
   "history.cleanup_pending": "Чишћење за {count} пројеката је на чекању.",
   "preview.style_title": "Боје караока",
   "preview.primary_color": "Боја 1 · Примарна",

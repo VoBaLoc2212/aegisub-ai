@@ -272,6 +272,7 @@
   "history.clear_result": "حُذف {deleted} مشروع؛ بقي {skipped}.",
   "history.error": "تعذر حذف السجل: {detail}",
   "history.active": "لا يمكن حذف المهام الجارية أو المنتظرة.",
+  "history.privacy": "خصوصية السجل",
   "history.cleanup_pending": "التنظيف معلّق لـ {count} من المشاريع.",
   "preview.style_title": "ألوان الكاريوكي",
   "preview.primary_color": "اللون 1 · الأساسي",

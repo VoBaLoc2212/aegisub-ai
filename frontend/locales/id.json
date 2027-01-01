@@ -272,6 +272,7 @@
   "history.clear_result": "{deleted} proyek dihapus; {skipped} dipertahankan.",
   "history.error": "Tidak dapat menghapus riwayat: {detail}",
   "history.active": "Pekerjaan yang sedang berjalan atau mengantre tidak dapat dihapus.",
+  "history.privacy": "Privasi riwayat",
   "history.cleanup_pending": "Pembersihan {count} proyek masih tertunda.",
   "preview.style_title": "Warna karaoke",
   "preview.primary_color": "Warna 1 · Utama",

@@ -272,6 +272,7 @@
   "history.clear_result": "已删除 {deleted} 个项目，保留 {skipped} 个。",
   "history.error": "无法删除历史：{detail}",
   "history.active": "无法删除正在运行或排队的任务。",
+  "history.privacy": "历史记录隐私",
   "history.cleanup_pending": "有 {count} 个项目等待清理。",
   "preview.style_title": "卡拉 OK 颜色",
   "preview.primary_color": "颜色 1 · 主要",

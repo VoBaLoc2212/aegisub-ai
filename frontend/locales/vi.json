@@ -272,6 +272,7 @@
   "history.clear_result": "Đã xóa {deleted} dự án; giữ lại {skipped}.",
   "history.error": "Không xóa được lịch sử: {detail}",
   "history.active": "Không thể xóa tác vụ đang chạy hoặc đang chờ.",
+  "history.privacy": "Riêng tư lịch sử",
   "history.cleanup_pending": "Đang chờ dọn dẹp {count} dự án.",
   "preview.style_title": "Màu karaoke",
   "preview.primary_color": "Màu 1 · Chính",

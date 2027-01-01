@@ -272,6 +272,7 @@
   "history.clear_result": "已刪除 {deleted} 個專案，保留 {skipped} 個。",
   "history.error": "無法刪除歷程：{detail}",
   "history.active": "無法刪除執行中或等候中的工作。",
+  "history.privacy": "歷史記錄隱私",
   "history.cleanup_pending": "有 {count} 個專案等待清理。",
   "preview.style_title": "卡拉 OK 色彩",
   "preview.primary_color": "色彩 1 · 主要",

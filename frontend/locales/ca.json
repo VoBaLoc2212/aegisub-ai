@@ -272,6 +272,7 @@
   "history.clear_result": "S'han suprimit {deleted} projectes; se n'han mantingut {skipped}.",
   "history.error": "No s'ha pogut esborrar l'historial: {detail}",
   "history.active": "No es poden suprimir tasques en curs o en cua.",
+  "history.privacy": "Privadesa de l’historial",
   "history.cleanup_pending": "Hi ha {count} projectes pendents de neteja.",
   "preview.style_title": "Colors del karaoke",
   "preview.primary_color": "Color 1 · Principal",

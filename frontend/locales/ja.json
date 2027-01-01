@@ -272,6 +272,7 @@
   "history.clear_result": "{deleted} 件のプロジェクトを削除し、{skipped} 件を保持しました。",
   "history.error": "履歴を削除できませんでした：{detail}",
   "history.active": "実行中または待機中のジョブは削除できません。",
+  "history.privacy": "履歴のプライバシー",
   "history.cleanup_pending": "{count} 件のプロジェクトのクリーンアップが保留中です。",
   "preview.style_title": "カラオケの色",
   "preview.primary_color": "色1 · プライマリ",

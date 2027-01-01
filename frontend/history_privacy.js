@@ -49,8 +49,6 @@
     const t=(vi,en)=>document.documentElement.lang?.startsWith("vi")?vi:en;
     function e(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
     const request=(path,body)=>host.json(path,body===undefined?undefined:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-    function locale(){anchor.textContent=t("Riêng tư lịch sử","History privacy")}
-    locale();host.onLocale?.(locale);
     let dialog=null;
     anchor.addEventListener("click",async()=>{
       if(dialog?.open)return;

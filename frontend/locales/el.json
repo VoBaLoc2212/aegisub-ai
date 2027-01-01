@@ -272,6 +272,7 @@
   "history.clear_result": "Διαγράφηκαν {deleted} έργα· διατηρήθηκαν {skipped}.",
   "history.error": "Αδυναμία διαγραφής ιστορικού: {detail}",
   "history.active": "Δεν είναι δυνατή η διαγραφή εργασιών που εκτελούνται ή περιμένουν.",
+  "history.privacy": "Απόρρητο ιστορικού",
   "history.cleanup_pending": "Εκκρεμεί εκκαθάριση για {count} έργα.",
   "preview.style_title": "Χρώματα καραόκε",
   "preview.primary_color": "Χρώμα 1 · Κύριο",

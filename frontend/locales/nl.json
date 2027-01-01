@@ -272,6 +272,7 @@
   "history.clear_result": "{deleted} projecten verwijderd; {skipped} behouden.",
   "history.error": "Geschiedenis kon niet worden verwijderd: {detail}",
   "history.active": "Actieve taken of taken in de wachtrij kunnen niet worden verwijderd.",
+  "history.privacy": "Privacy van geschiedenis",
   "history.cleanup_pending": "Opschonen van {count} projecten is nog in behandeling.",
   "preview.style_title": "Karaokekleuren",
   "preview.primary_color": "Kleur 1 · Primair",

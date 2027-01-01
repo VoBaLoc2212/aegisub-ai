@@ -259,7 +259,7 @@ locale choices**. The stable v3.5.1 list has 33 translations plus English
 | Swedish, Thai, Turkish, Ukrainian, Vietnamese, Chinese Simplified/Traditional | sv, th, tr, uk-UA, vi, zh-CN, zh-TW |
 
 The independently authored offline catalogs in `frontend/locales/` have
-291 stable message keys each (10,185 catalog entries in total). The
+292 stable message keys each (10,220 catalog entries in total). The
 interpolation validator rejects missing/extra keys, empty strings and
 different placeholder sets. English and Vietnamese have synchronized
 built-in fallback copies in `frontend/i18n.js`; the remaining catalogs

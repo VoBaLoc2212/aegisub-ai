@@ -84,7 +84,9 @@ try{
  const after=await ev('json("/studio/local-statistics")');assert.equal(after.retained,0);checks.deletedCountCleared=true;
  await ev('StudioI18n.setLocale("vi")');await wait(()=>ev('document.documentElement.lang==="vi"&&$("historyPrivacy").textContent.includes("Riêng tư")'));
  await openPanel();assert.equal(await ev('document.querySelector("#historyPrivacyTitle").textContent'),"Riêng tư lịch sử");await closePanel();
- checks.viEnPanel=true;
+ await ev('StudioI18n.setLocale("ja")');await wait(()=>ev('document.documentElement.lang==="ja"&&$("historyPrivacy").textContent==="履歴のプライバシー"'));
+ await openPanel();assert.equal(await ev('document.querySelector("#historyPrivacyTitle").textContent'),"History privacy");await closePanel();
+ checks.viEnPanel=true; checks.catalogLabelAndEnglishPanelFallback=true;
  assert.deepEqual(exceptions,[]);checks.noRuntimeExceptions=true;
  console.log(JSON.stringify({synthetic:true,checks},null,2));
 }catch(e){console.error(e);console.log(JSON.stringify({synthetic:true,checks}));process.exitCode=1}

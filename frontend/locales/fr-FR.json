@@ -272,6 +272,7 @@
   "history.clear_result": "{deleted} projets supprimés ; {skipped} conservés.",
   "history.error": "Impossible de supprimer l’historique : {detail}",
   "history.active": "Impossible de supprimer les tâches en cours ou en attente.",
+  "history.privacy": "Confidentialité de l’historique",
   "history.cleanup_pending": "Nettoyage en attente pour {count} projets.",
   "preview.style_title": "Couleurs du karaoké",
   "preview.primary_color": "Couleur 1 · Principale",

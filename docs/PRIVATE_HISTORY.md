@@ -160,7 +160,7 @@ confirmed alias reset and retained operational media identity; independently
 opted-in browser drafts and backend statistics leave the other policy untouched; opt-in
 then actual Studio Generate on a fixed fixture worker counted once; strict
 stats no canary/job ID; disable and project deletion clears count; VI/EN
-panel; zero runtime exceptions. Other languages fall back to English.
+panel; zero runtime exceptions. The sidebar action is bound to the full 35-locale catalog; the modal itself uses EN/VI and English fallback. An additional integrated browser assertion verifies the Japanese sidebar label and English modal fallback (11/11).
 The fixed fixture worker has no actual model or decoding.
 
 Local focused commands:

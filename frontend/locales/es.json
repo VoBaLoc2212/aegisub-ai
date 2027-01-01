@@ -272,6 +272,7 @@
   "history.clear_result": "Se eliminaron {deleted} proyectos; se conservaron {skipped}.",
   "history.error": "No se pudo borrar el historial: {detail}",
   "history.active": "No se pueden eliminar tareas en curso o en cola.",
+  "history.privacy": "Privacidad del historial",
   "history.cleanup_pending": "Hay {count} proyectos pendientes de limpieza.",
   "preview.style_title": "Colores del karaoke",
   "preview.primary_color": "Color 1 · Principal",
