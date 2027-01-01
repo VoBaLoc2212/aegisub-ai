@@ -177,6 +177,9 @@ def _run_arm(cases,mode):
     status,reasons=Counter(),Counter()
     scenario_status=defaultdict(Counter)
     by_class,by_scenario,by_position,by_cohort=(defaultdict(_empty_errors) for _ in range(4))
+    for name in (*d.CLASSES,"rest"):
+        by_class[name]  # zero support is explicit, not assumed zero error
+    overall=_empty_errors(); sung=_empty_errors()
     outputs=[]
     feasible, exported, moved, max_shift=0,0,0,0
     for case in cases:
@@ -209,6 +212,9 @@ def _run_arm(cases,mode):
                     raise ValueError("unit_identity_changed")
                 klass="rest" if truth["rest"] else d.unit_class(truth["text"])
                 position="rest" if truth["rest"] else ("final" if index==last else "internal")
+                _extend(overall,unit,truth)
+                if not truth["rest"]:
+                    _extend(sung,unit,truth)
                 for bucket,key in ((by_class,klass),(by_scenario,case["scenario"]),
                                    (by_position,position),(by_cohort,case["cohort"])):
                     _extend(bucket[key],unit,truth)
@@ -218,6 +224,7 @@ def _run_arm(cases,mode):
                     "scenario_status":{key:dict(value) for key,value in sorted(scenario_status.items())},
                     "feasible_lines":feasible,"export_checks":exported,
                     "moved_units":moved,"max_endpoint_shift_cs":max_shift,
+                    "overall":_error_report(overall),"spoken_only":_error_report(sung),
                     "by_class":{key:_error_report(value) for key,value in sorted(by_class.items())},
                     "by_position":{key:_error_report(value) for key,value in sorted(by_position.items())},
                     "by_scenario":{key:_error_report(value) for key,value in sorted(by_scenario.items())},
