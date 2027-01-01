@@ -21,7 +21,7 @@ test("bulk deletion sends exactly confirmed snapshot, clears deleted selected jo
   await f.context.deleteHistory(true);
   assert.equal(f.calls.length,2);assert.equal(f.calls[1].p,"/studio/history");assert.equal(f.calls[1].o.method,"DELETE");
   assert.deepEqual(JSON.parse(f.calls[1].o.body),{ids:["abc","def"]});
-  assert.equal(f.newCount(),1);assert.equal(f.refreshCount(),1);assert.match(f.messages.at(-1).s,/cleanup_pending: 1/);assert.match(f.messages.at(-1).s,/giữ lại 2/);
+  assert.equal(f.newCount(),1);assert.equal(f.refreshCount(),1);assert.match(f.messages.at(-1).s,/Dọn tệp còn chờ: 1/);assert.match(f.messages.at(-1).s,/giữ lại 2/);
   assert.equal(vm.runInContext("state.files.has('abc')",f.context),false)
 });
 test("single terminal project deletion requires confirmation and correct endpoint",async()=>{

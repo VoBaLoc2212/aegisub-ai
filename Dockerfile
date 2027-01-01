@@ -3,7 +3,44 @@
 # The frontend has no ML libraries, media, or access to persistent job storage.
 FROM nginx:1.28-alpine AS frontend
 COPY docker/nginx.conf /etc/nginx/nginx.conf
-COPY --chown=101:101 frontend/studio.css frontend/studio.js /srv/studio/
+COPY --chown=101:101 frontend/studio.css frontend/studio.js frontend/i18n.js /srv/studio/
+# Only the exact supported interface catalogs, never arbitrary frontend files.
+COPY --chown=101:101 frontend/locales/ar.json \
+    frontend/locales/be.json \
+    frontend/locales/bg.json \
+    frontend/locales/ca.json \
+    frontend/locales/cs.json \
+    frontend/locales/da.json \
+    frontend/locales/de.json \
+    frontend/locales/el.json \
+    frontend/locales/en.json \
+    frontend/locales/es.json \
+    frontend/locales/eu.json \
+    frontend/locales/fa.json \
+    frontend/locales/fi.json \
+    frontend/locales/fr-FR.json \
+    frontend/locales/gl.json \
+    frontend/locales/hu.json \
+    frontend/locales/id.json \
+    frontend/locales/it.json \
+    frontend/locales/ja.json \
+    frontend/locales/ko.json \
+    frontend/locales/lt.json \
+    frontend/locales/nl.json \
+    frontend/locales/pl.json \
+    frontend/locales/pt-BR.json \
+    frontend/locales/pt-PT.json \
+    frontend/locales/ru.json \
+    frontend/locales/sr-Cyrl-RS.json \
+    frontend/locales/sr-Latn-RS.json \
+    frontend/locales/sv.json \
+    frontend/locales/th.json \
+    frontend/locales/tr.json \
+    frontend/locales/uk-UA.json \
+    frontend/locales/vi.json \
+    frontend/locales/zh-CN.json \
+    frontend/locales/zh-TW.json \
+    /srv/studio/locales/
 USER 101:101
 EXPOSE 8080
 # Bypass the stock root-oriented entrypoint; our config is already complete.

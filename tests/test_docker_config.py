@@ -111,11 +111,28 @@ class DockerConfigTests(unittest.TestCase):
         self.assertNotIn("proxy_set_header X-Aegisub-Key", proxy)
         self.assertNotIn("proxy_hide_header Content-Security-Policy", proxy)
 
+    def test_exact_locale_assets_in_frontend_image_and_proxy(self):
+        expected={p.stem for p in (ROOT/"frontend/locales").glob("*.json")}
+        self.assertEqual(len(expected),35)
+        # COPY lists exactly the 35 source catalogs, no wildcard or unrelated file.
+        front=self.docker.split("FROM python:")[0]
+        copied=set(re.findall(r"frontend/locales/([A-Za-z-]+)\.json",front))
+        self.assertEqual(copied,expected)
+        self.assertIn("frontend/i18n.js",front)
+        self.assertNotIn("frontend/locales/*",front)
+        match=re.search(r"location ~ \^/studio/assets/locales/\(([^)]+)\)\\.json\$",self.proxy)
+        self.assertIsNotNone(match)
+        self.assertEqual(set(match.group(1).split("|")),expected)
+        self.assertIn("alias /srv/studio/locales/$1.json;",self.proxy)
+        self.assertIn("default_type application/json;",self.proxy)
+        self.assertIn("location /studio/assets/ { return 404; }",self.proxy)
+        self.assertNotIn("location ^~ /studio/assets/",self.proxy)
+
     def test_proxy_serves_exact_assets_and_streams_uploads(self):
-        for name in ("studio.css", "studio.js"):
+        for name in ("studio.css", "studio.js", "i18n.js"):
             self.assertIn(f"location = /studio/assets/{name}", self.proxy)
             self.assertIn(f"alias /srv/studio/{name};", self.proxy)
-        self.assertIn("location ^~ /studio/assets/ { return 404; }", self.proxy)
+        self.assertIn("location /studio/assets/ { return 404; }", self.proxy)
         self.assertIn('add_header Cache-Control "no-store" always;', self.proxy)
         self.assertIn('add_header X-Content-Type-Options "nosniff" always;', self.proxy)
         self.assertIn("client_max_body_size 8200m;", self.proxy)

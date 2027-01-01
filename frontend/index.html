@@ -1,158 +1,159 @@
 <!doctype html>
-<html lang="vi" data-theme="light">
+<html lang="vi" dir="ltr" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="aegisub-studio-key" content="__STUDIO_API_KEY__">
   <meta name="aegisub-studio-container" content="__STUDIO_CONTAINER__">
-  <title>Auto Subtitle Timing Studio</title>
+  <title data-i18n="app.title">Auto Subtitle Timing Studio</title>
   <link rel="stylesheet" href="/studio/assets/studio.css">
+  <script defer src="/studio/assets/i18n.js"></script>
   <script defer src="/studio/assets/studio.js"></script>
 </head>
 <body>
 <div class="app">
   <aside class="sidebar">
-    <a class="brand" href="/studio"><span class="brand-mark">A<span>✦</span></span><span><strong>Auto Subtitle Timing</strong><small>STUDIO / LOCAL</small></span></a>
-    <button id="newProject" class="primary new">＋ <span>Dự án mới</span></button>
-    <div class="sidebar-label"><span>LỊCH SỬ DỰ ÁN</span><button id="refreshJobs" class="icon-button" title="Làm mới lịch sử" aria-label="Làm mới lịch sử">↻</button></div>
-    <nav id="jobsList" class="jobs" aria-label="Lịch sử công việc"><p class="muted small">Đang tải…</p></nav>
-    <button id="loadMoreJobs" class="quiet full" hidden>Xem thêm dự án</button>
-    <div class="history-actions"><button type="button" id="deleteProject" class="quiet danger" disabled>Xóa dự án</button><button type="button" id="clearHistory" class="quiet danger">Xóa lịch sử</button></div>
+    <a class="brand" href="/studio"><span class="brand-mark">A<span>✦</span></span><span><strong data-i18n="app.brand">Auto Subtitle Timing</strong><small data-i18n="app.subtitle">STUDIO / LOCAL</small></span></a>
+    <button id="newProject" class="primary new">＋ <span data-i18n="project.new">Dự án mới</span></button>
+    <div class="sidebar-label"><span data-i18n="project.history">LỊCH SỬ DỰ ÁN</span><button id="refreshJobs" class="icon-button" title="Làm mới lịch sử" aria-label="Làm mới lịch sử" data-i18n-title="project.history.refresh" data-i18n-aria-label="project.history.refresh">↻</button></div>
+    <nav id="jobsList" class="jobs" aria-label="Lịch sử công việc" data-i18n-aria-label="project.history.aria"><p class="muted small" data-i18n="project.history.loading">Đang tải…</p></nav>
+    <button id="loadMoreJobs" class="quiet full" hidden data-i18n="project.history.more">Xem thêm dự án</button>
+    <div class="history-actions"><button type="button" id="deleteProject" class="quiet danger" disabled data-i18n="history.delete">Xóa dự án</button><button type="button" id="clearHistory" class="quiet danger" data-i18n="history.clear">Xóa lịch sử</button></div>
     <div class="side-bottom">
-      <span class="privacy-icon">◉</span><div><b>Local-first</b><p>Media và model xử lý trên máy của bạn.</p></div>
+      <span class="privacy-icon">◉</span><div><b data-i18n="privacy.local_first">Local-first</b><p data-i18n="privacy.description">Media và model xử lý trên máy của bạn.</p></div>
     </div>
     <a class="docs-link" href="/docs" target="_blank" rel="noopener">API / Swagger <span>↗</span></a>
   </aside>
   <main class="workspace">
     <header class="topbar">
-      <div><p class="eyebrow">WORKSPACE / SUBTITLE GENERATOR</p><h1 id="workspaceTitle">Tạo phụ đề từ âm thanh</h1><p class="subtitle">Nhập media, căn lời và xuất timeline cho Aegisub.</p></div>
-      <div class="header-actions"><label class="theme-setting" for="themeSelect"><span>Giao diện</span><select id="themeSelect"><option value="light">Sáng</option><option value="dark">Tối</option></select></label><span class="connection" id="connection"><i></i><span>Đang kết nối</span></span><button id="authButton" class="quiet" hidden>API key</button></div>
+      <div><p class="eyebrow" data-i18n="workspace.eyebrow">WORKSPACE / SUBTITLE GENERATOR</p><h1 id="workspaceTitle" data-i18n="workspace.title">Tạo phụ đề từ âm thanh</h1><p class="subtitle" data-i18n="workspace.subtitle">Nhập media, căn lời và xuất timeline cho Aegisub.</p></div>
+      <div class="header-actions"><label class="language-setting" for="languageSelect"><span data-i18n="settings.language">Ngôn ngữ</span><select id="languageSelect" aria-label="Ngôn ngữ" data-i18n-aria-label="settings.language"><option value="vi">Tiếng Việt</option></select></label><label class="theme-setting" for="themeSelect"><span data-i18n="settings.theme">Giao diện</span><select id="themeSelect"><option value="light" data-i18n="settings.light">Sáng</option><option value="dark" data-i18n="settings.dark">Tối</option></select></label><span class="connection" id="connection"><i></i><span data-i18n="connection.connecting">Đang kết nối</span></span><button id="authButton" class="quiet" hidden data-i18n="connection.auth_key">API key</button></div>
     </header>
-    <section class="steps" aria-label="Tiến trình">
-      <div class="step active" id="step1"><span>01</span><div><b>Nhập dữ liệu</b><small>Audio / video & lyrics</small></div></div>
-      <div class="step" id="step2"><span>02</span><div><b>Căn timing</b><small>AI xử lý local</small></div></div>
-      <div class="step" id="step3"><span>03</span><div><b>Kiểm tra & xuất</b><small>ASS / karaoke</small></div></div>
+    <section class="steps" aria-label="Tiến trình" data-i18n-aria-label="progress.aria">
+      <div class="step active" id="step1"><span>01</span><div><b data-i18n="step.input">Nhập dữ liệu</b><small data-i18n="step.input_detail">Audio / video & lyrics</small></div></div>
+      <div class="step" id="step2"><span>02</span><div><b data-i18n="step.align">Căn timing</b><small data-i18n="step.align_detail">AI xử lý local</small></div></div>
+      <div class="step" id="step3"><span>03</span><div><b data-i18n="step.export">Kiểm tra & xuất</b><small data-i18n="step.export_detail">ASS / karaoke</small></div></div>
     </section>
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
     <div class="main-grid">
       <section class="panel input-panel" aria-labelledby="inputTitle">
-        <div class="panel-heading"><div><p class="eyebrow">01 / INPUT</p><h2 id="inputTitle">Media & lyrics</h2></div><span class="pill">Bắt buộc media</span></div>
+        <div class="panel-heading"><div><p class="eyebrow" data-i18n="input.eyebrow">01 / INPUT</p><h2 id="inputTitle" data-i18n="input.title">Media & lyrics</h2></div><span class="pill" data-i18n="input.required">Bắt buộc media</span></div>
         <form id="projectForm">
           <input id="media" type="file" accept=".wav,.mp3,.m4a,.aac,.ogg,.opus,.flac,.wma,.aiff,.aif,.mka,.mp4,.mkv,.webm,.mov,.avi,.flv,.ts,.mpeg,.m4v,audio/*,video/*" hidden>
-          <button type="button" id="dropzone" class="dropzone"><span class="upload-icon">↑</span><strong>Kéo video/audio vào đây</strong><span>hoặc bấm để chọn tệp · tối đa 2 GiB</span><span class="formats">MP4 · MKV · WAV · MP3 · FLAC…</span></button>
-<p class="small muted">Studio tự xóa bản video tải lên khi tác vụ kết thúc. Lịch sử và kết quả vẫn được giữ. Khi chạy lại CHECK, Studio sẽ gửi lại video gốc.</p>
-          <div id="fileCard" class="file-card" hidden><div class="file-type" id="fileType">♫</div><div class="file-info"><strong id="fileName"></strong><small id="fileSize"></small></div><button id="replaceFile" type="button" class="quiet">Đổi tệp</button></div>
-          <div class="section-label"><label for="mode">Phương thức căn lời</label></div>
-          <div class="mode-switch" role="group" aria-label="Phương thức căn lời">
-            <button type="button" data-mode="align_romaji" class="mode-choice active"><b>Có lyrics</b><small>Căn lời chính xác</small></button>
-            <button type="button" data-mode="auto_romaji" class="mode-choice"><b>Tự nhận diện</b><small>Japanese → Romaji</small></button>
+          <button type="button" id="dropzone" class="dropzone"><span class="upload-icon">↑</span><strong data-i18n="input.drop">Kéo video/audio vào đây</strong><span data-i18n="input.choose">hoặc bấm để chọn tệp · tối đa 2 GiB</span><span class="formats">MP4 · MKV · WAV · MP3 · FLAC…</span></button>
+<p class="small muted" data-i18n="input.temp_video">Studio tự xóa bản video tải lên khi tác vụ kết thúc. Lịch sử và kết quả vẫn được giữ. Khi chạy lại CHECK, Studio sẽ gửi lại video gốc.</p>
+          <div id="fileCard" class="file-card" hidden><div class="file-type" id="fileType">♫</div><div class="file-info"><strong id="fileName" dir="auto"></strong><small id="fileSize" dir="ltr"></small></div><button id="replaceFile" type="button" class="quiet" data-i18n="input.replace">Đổi tệp</button></div>
+          <div class="section-label"><label for="mode" data-i18n="input.mode">Phương thức căn lời</label></div>
+          <div class="mode-switch" role="group" aria-label="Phương thức căn lời" data-i18n-aria-label="input.mode">
+            <button type="button" data-mode="align_romaji" class="mode-choice active"><b data-i18n="input.manual">Có lyrics</b><small data-i18n="input.manual_detail">Căn lời chính xác</small></button>
+            <button type="button" data-mode="auto_romaji" class="mode-choice"><b data-i18n="input.auto">Tự nhận diện</b><small data-i18n="input.auto_detail">Japanese → Romaji</small></button>
           </div>
           <input id="mode" type="hidden" value="align_romaji">
           <div id="lyricsSection">
-            <div class="section-label"><label for="lyrics">Lyrics <span>· mỗi câu một dòng</span></label><button type="button" class="text-button" id="loadLyrics">Nhập TXT ↗</button></div>
+            <div class="section-label"><label for="lyrics"><strong data-i18n="lyrics.label">Lyrics</strong> <span data-i18n="lyrics.line_hint">· mỗi câu một dòng</span></label><button type="button" class="text-button" id="loadLyrics" data-i18n="lyrics.load">Nhập TXT ↗</button></div>
             <input id="lyricsFile" type="file" accept=".txt,text/plain" hidden>
-            <textarea id="lyrics" maxlength="30000" rows="7" spellcheck="false" placeholder="Dán lời Romaji hoặc Japanese tại đây…&#10;&#10;Ví dụ: ka|na&#10;mi|ra|i"></textarea>
-            <div class="field-foot"><span id="lyricsCount">0 câu · 0 ký tự</span><label>Định dạng <select id="lyricsFormat"><option value="auto">Tự động</option><option value="romaji">Romaji</option><option value="japanese">Japanese</option></select></label></div>
+            <textarea id="lyrics" maxlength="30000" rows="7" spellcheck="false" dir="auto" data-i18n-placeholder="lyrics.placeholder" placeholder="Dán lời Romaji hoặc Japanese tại đây…&#10;&#10;Ví dụ: ka|na&#10;mi|ra|i"></textarea>
+            <div class="field-foot"><span id="lyricsCount">0 câu · 0 ký tự</span><label><strong data-i18n="lyrics.format">Định dạng</strong> <select id="lyricsFormat"><option value="auto" data-i18n="option.auto">Tự động</option><option value="romaji" data-i18n="option.romaji">Romaji</option><option value="japanese" data-i18n="option.japanese">Japanese</option></select></label></div>
           </div>
-          <div id="autoInfo" class="info" hidden><b>Không cần lyrics.</b> AI nhận diện tiếng Nhật, chuyển Romaji và căn timing bằng model local. Kiểm tra lại các câu CHECK sau khi xử lý.</div>
+          <div id="autoInfo" class="info" hidden><b data-i18n="auto.title">Không cần lyrics.</b> <span data-i18n="auto.description">AI nhận diện tiếng Nhật, chuyển Romaji và căn timing bằng model local. Kiểm tra lại các câu CHECK sau khi xử lý.</span></div>
           <details id="advanced" class="advanced">
-            <summary>Cấu hình AI <span>⚙</span></summary>
+            <summary><b data-i18n="advanced.title">Cấu hình AI</b> <span>⚙</span></summary>
             <div class="field-grid">
-              <label>Audio track <small>(bắt đầu từ 0)</small><input id="track" type="number" min="0" max="100" value="0"></label>
-              <label>Timing model<select id="timingModel"><option value="timing-default">Timing V2 · mặc định</option></select></label>
-                <label>Thiết bị<select id="device"><option value="cpu">CPU</option><option value="cuda">NVIDIA CUDA</option></select></label>
-                <label id="manualFusionSettings" class="checkbox-field"><input id="manualFusion" type="checkbox" checked> Timing nâng cao (Onset + Duration)</label>
+              <label><strong data-i18n="advanced.track">Audio track</strong> <small data-i18n="advanced.track_hint">(bắt đầu từ 0)</small><input id="track" type="number" dir="ltr" min="0" max="100" value="0"></label>
+              <label><strong data-i18n="advanced.timing_model">Timing model</strong><select id="timingModel"><option value="timing-default" data-i18n="advanced.timing_default">Timing V2 · mặc định</option></select></label>
+                <label><strong data-i18n="advanced.device">Thiết bị</strong><select id="device"><option value="cpu">CPU</option><option value="cuda">NVIDIA CUDA</option></select></label>
+                <label id="manualFusionSettings" class="checkbox-field"><input id="manualFusion" type="checkbox" checked> <span data-i18n="advanced.fusion">Timing nâng cao (Onset + Duration)</span></label>
             </div>
             <div id="autoSettings" hidden>
               <div class="field-grid">
-                <label>Whisper<select id="size"><option value="small">Small · khuyến nghị</option><option value="base">Base · nhanh</option><option value="medium" disabled>Medium · chưa có local</option><option value="large-v3" disabled>Large-v3 · chưa có local</option></select></label>
+                <label><strong data-i18n="advanced.whisper">Whisper</strong><select id="size"><option value="small" data-i18n="advanced.whisper_small">Small · khuyến nghị</option><option value="base" data-i18n="advanced.whisper_base">Base · nhanh</option><option value="medium" disabled data-i18n="advanced.whisper_medium">Medium · chưa có local</option><option value="large-v3" disabled data-i18n="advanced.whisper_large">Large-v3 · chưa có local</option></select></label>
 
-                <label>Lyrics model<select id="lyricsModel"><option value="lyrics-default">CTC · mặc định</option></select></label>
-                <label>Phục hồi lời<select id="recover"><option value="auto">Tự động</option><option value="true">Bật</option><option value="false">Tắt</option></select></label>
+                <label><strong data-i18n="advanced.lyrics_model">Lyrics model</strong><select id="lyricsModel"><option value="lyrics-default" data-i18n="advanced.lyrics_default">CTC · mặc định</option></select></label>
+                <label><strong data-i18n="advanced.recovery">Phục hồi lời</strong><select id="recover"><option value="auto" data-i18n="option.auto">Tự động</option><option value="true" data-i18n="option.on">Bật</option><option value="false" data-i18n="option.off">Tắt</option></select></label>
               </div>
-              <div class="checks"><label><input id="refine" type="checkbox" checked> Fine-tune Romaji</label><label><input id="phraseEnd" type="checkbox" checked> Timing cuối câu</label><label><input id="calibrate" type="checkbox" checked> Confidence</label></div>
+              <div class="checks"><label><input id="refine" type="checkbox" checked> <span data-i18n="advanced.refine">Fine-tune Romaji</span></label><label><input id="phraseEnd" type="checkbox" checked> <span data-i18n="advanced.phrase_end">Timing cuối câu</span></label><label><input id="calibrate" type="checkbox" checked> <span data-i18n="advanced.confidence">Confidence</span></label></div>
             </div>
           </details>
-          <button id="generate" class="primary generate" type="submit"><span>✦</span> Bắt đầu căn timing</button>
-          <p class="small muted form-note">ASS thường là mặc định. Có thể bật karaoke sau khi hoàn tất, không cần chạy lại AI.</p>
+          <button id="generate" class="primary generate" type="submit"><span>✦</span> <span data-i18n="generate.manual">Bắt đầu căn timing</span></button>
+          <p class="small muted form-note" data-i18n="generate.note">ASS thường là mặc định. Có thể bật karaoke sau khi hoàn tất, không cần chạy lại AI.</p>
         </form>
       </section>
       <section class="panel preview-panel" aria-labelledby="previewTitle">
-        <div class="panel-heading"><div><p class="eyebrow">02 / PREVIEW</p><h2 id="previewTitle">Xem trước</h2></div><span id="durationBadge" class="pill">00:00</span></div>
-        <div id="playerStage" class="player-stage">
-          <div id="emptyMedia" class="empty-media"><div class="play-symbol">▶</div><b>Chưa có media</b><span>Chọn audio/video để nghe và xem trước.</span></div>
+        <div class="panel-heading"><div><p class="eyebrow" data-i18n="preview.eyebrow">02 / PREVIEW</p><h2 id="previewTitle" data-i18n="preview.title">Xem trước</h2></div><span id="durationBadge" class="pill" dir="ltr">00:00</span></div>
+        <div id="playerStage" class="player-stage" dir="ltr">
+          <div id="emptyMedia" class="empty-media"><div class="play-symbol">▶</div><b data-i18n="preview.empty">Chưa có media</b><span data-i18n="preview.choose">Chọn audio/video để nghe và xem trước.</span></div>
           <video id="video" playsinline controls preload="metadata" hidden></video>
           <audio id="audio" controls preload="metadata" hidden></audio>
           <div id="caption" class="preview-caption" aria-live="off" hidden></div>
         </div>
           <div id="karaokePreviewControls" class="karaoke-preview-controls" hidden>
-            <label for="karaokePreviewMode">Preview karaoke</label>
-            <select id="karaokePreviewMode" aria-label="Chế độ preview karaoke">
-              <option value="kf" selected>Karaoke · kf (quét màu)</option>
-              <option value="k">Karaoke · k (đổi màu)</option>
-              <option value="plain">Phụ đề thường</option>
-              <option value="off">Tắt preview chữ</option>
+            <label for="karaokePreviewMode" data-i18n="preview.karaoke">Preview karaoke</label>
+            <select id="karaokePreviewMode" aria-label="Chế độ preview karaoke" data-i18n-aria-label="preview.karaoke_aria">
+              <option value="kf" selected data-i18n="preview.kf">Karaoke · kf (quét màu)</option>
+              <option value="k" data-i18n="preview.k">Karaoke · k (đổi màu)</option>
+              <option value="plain" data-i18n="preview.plain">Phụ đề thường</option>
+              <option value="off" data-i18n="preview.off">Tắt preview chữ</option>
             </select>
             <span id="karaokePreviewStatus" class="small muted"></span>
             <span id="karaokeTrackWarning" class="small track-warning" hidden></span>
           </div>
         <input id="previewSource" type="file" accept="audio/*,video/*,.mkv,.flac,.mka,.avi,.ts,.mpeg,.wma" hidden>
-        <button id="reattachPreview" class="quiet" type="button" hidden>Chọn lại media để xem trước</button>
-        <p id="previewNote" class="small muted">Backend hỗ trợ các định dạng rộng hơn trình duyệt. Nếu bản xem trước không phát được, vẫn có thể tạo timing.</p>
-        <div class="timeline-heading"><div><b>Timeline</b><small id="timelineInfo">Sẽ hiển thị sau khi AI hoàn tất</small></div><span id="playheadTime" class="mono">0:00:00.00</span></div>
-        <canvas id="timeline" aria-label="Timeline phụ đề; bấm để tua"></canvas>
-        <div class="legend"><span><i class="swatch good"></i> Timing</span><span><i class="swatch check"></i> CHECK</span><span><i class="swatch recovered"></i> Phục hồi</span></div>
+        <button id="reattachPreview" class="quiet" type="button" hidden data-i18n="preview.reattach">Chọn lại media để xem trước</button>
+        <p id="previewNote" class="small muted" data-i18n="preview.formats">Backend hỗ trợ các định dạng rộng hơn trình duyệt. Nếu bản xem trước không phát được, vẫn có thể tạo timing.</p>
+        <div class="timeline-heading"><div><b data-i18n="timeline.label">Timeline</b><small id="timelineInfo" data-i18n="timeline.pending">Sẽ hiển thị sau khi AI hoàn tất</small></div><span id="playheadTime" class="mono" dir="ltr">0:00:00.00</span></div>
+        <canvas id="timeline" aria-label="Timeline phụ đề; bấm để tua" data-i18n-aria-label="timeline.aria" dir="ltr"></canvas>
+        <div class="legend"><span><i class="swatch good"></i> <span data-i18n="legend.timing">Timing</span></span><span><i class="swatch check"></i> CHECK</span><span><i class="swatch recovered"></i> <span data-i18n="legend.recovered">Phục hồi</span></span></div>
         <div id="jobStatus" class="job-status" hidden>
-          <div class="status-head"><div><span id="statusLabel" class="status-text">Đang xử lý</span><p id="stageText" class="muted small"></p></div><b id="progressText">0%</b></div>
+          <div class="status-head"><div><span id="statusLabel" class="status-text" data-i18n="job.processing">Đang xử lý</span><p id="stageText" class="muted small"></p></div><b id="progressText" dir="ltr">0%</b></div>
           <progress id="jobProgress" max="100" value="0"></progress>
-          <div class="status-foot"><small class="muted" id="jobIdText"></small><button id="cancelJob" type="button" class="danger quiet" hidden>Hủy tác vụ</button></div>
-          <details id="jobLog"><summary>Chi tiết xử lý</summary><pre id="logText">Chưa có log.</pre><button id="refreshLog" class="quiet" type="button">Làm mới log</button></details>
+          <div class="status-foot"><small class="muted" id="jobIdText"></small><button id="cancelJob" type="button" class="danger quiet" hidden data-i18n="job.cancel">Hủy tác vụ</button></div>
+          <details id="jobLog"><summary data-i18n="job.details">Chi tiết xử lý</summary><pre id="logText" data-i18n="job.no_log">Chưa có log.</pre><button id="refreshLog" class="quiet" type="button" data-i18n="job.refresh_log">Làm mới log</button></details>
         </div>
-        <div id="previewEmptyResult" class="info">Khi đã có timing, bấm từng câu để tua và xem karaoke theo từng âm. Model không xóa CHECK tự động.</div>
+        <div id="previewEmptyResult" class="info" data-i18n="preview.result_hint">Khi đã có timing, bấm từng câu để tua và xem karaoke theo từng âm. Model không xóa CHECK tự động.</div>
       </section>
     </div>
     <section class="panel results-panel" id="resultsPanel" aria-labelledby="resultTitle">
-      <div class="panel-heading"><div><p class="eyebrow">03 / REVIEW & EXPORT</p><h2 id="resultTitle">Kết quả timing</h2></div><span id="resultState" class="pill">Chưa có kết quả</span></div>
-      <div id="resultEmpty" class="empty-result"><span class="empty-list-icon">≡</span><b>Timeline của bạn sẽ xuất hiện tại đây</b><p>Chọn media và lyrics, sau đó bắt đầu căn timing.</p></div>
+      <div class="panel-heading"><div><p class="eyebrow" data-i18n="result.eyebrow">03 / REVIEW & EXPORT</p><h2 id="resultTitle" data-i18n="result.title">Kết quả timing</h2></div><span id="resultState" class="pill" data-i18n="result.empty">Chưa có kết quả</span></div>
+      <div id="resultEmpty" class="empty-result"><span class="empty-list-icon">≡</span><b data-i18n="result.empty_title">Timeline của bạn sẽ xuất hiện tại đây</b><p data-i18n="result.empty_detail">Chọn media và lyrics, sau đó bắt đầu căn timing.</p></div>
       <div id="resultContent" hidden>
-        <div class="metrics"><div><span>SỐ CÂU</span><b id="lineCount">0</b></div><div><span>ĐƠN VỊ TIMING</span><b id="unitCount">0</b></div><div><span>CẦN REVIEW</span><b id="checkCount" class="amber">0</b></div><div><span>PHỤC HỒI</span><b id="recoveredCount">0</b></div></div>
+        <div class="metrics"><div><span data-i18n="result.metric_lines">SỐ CÂU</span><b id="lineCount">0</b></div><div><span data-i18n="result.metric_units">ĐƠN VỊ TIMING</span><b id="unitCount">0</b></div><div><span data-i18n="result.metric_review">CẦN REVIEW</span><b id="checkCount" class="amber">0</b></div><div><span data-i18n="result.metric_recovered">PHỤC HỒI</span><b id="recoveredCount">0</b></div></div>
         <div id="modelSummary" class="model-summary"></div>
           <div id="retryControls" class="retry-toolbar" hidden>
-            <div><b>Regenerate CHECK</b><small>Chỉ chạy AI trên vùng câu CHECK; câu OK không thay đổi.</small></div>
-            <label>Phương thức
-              <select id="retryStrategy"><option value="realign">Giữ lời · căn lại timing</option><option value="recognize">Nhận diện lại · căn timing</option></select>
+            <div><b data-i18n="retry.title">Regenerate CHECK</b><small data-i18n="retry.detail">Chỉ chạy AI trên vùng câu CHECK; câu OK không thay đổi.</small></div>
+            <label><span data-i18n="retry.method">Phương thức</span>
+              <select id="retryStrategy"><option value="realign" data-i18n="retry.realign">Giữ lời · căn lại timing</option><option value="recognize" data-i18n="retry.recognize">Nhận diện lại · căn timing</option></select>
             </label>
-            <button id="retrySelected" class="quiet" type="button" disabled>Generate lại câu đã chọn</button>
-            <button id="retryAll" class="primary" type="button">Generate lại tất cả CHECK</button>
+            <button id="retrySelected" class="quiet" type="button" disabled data-i18n="retry.selected">Generate lại câu đã chọn</button>
+            <button id="retryAll" class="primary" type="button" data-i18n="retry.all">Generate lại tất cả CHECK</button>
           </div>
           <section id="retryComparison" class="retry-comparison" hidden aria-labelledby="retryTitle">
-            <div class="panel-heading"><div><p class="eyebrow">CHECK / SO SÁNH</p><h3 id="retryTitle">Kết quả regenerate</h3></div><span id="retryCount" class="pill"></span></div>
-            <p class="small muted">Nghe và so sánh trước khi chọn. Câu cũ không bị ghi đè; bản xuất mới được lưu riêng. CHECK chưa chắc chắn vẫn được giữ.</p>
-            <div class="retry-actions"><button id="retryBack" class="quiet" type="button">← Kết quả gốc</button><button id="retrySelectAll" class="quiet" type="button">Chọn tất cả phương án</button><button id="retryApply" class="primary" type="button" disabled>Áp dụng đã chọn (0)</button></div>
+            <div class="panel-heading"><div><p class="eyebrow" data-i18n="retry.eyebrow">CHECK / SO SÁNH</p><h3 id="retryTitle" data-i18n="retry.result">Kết quả regenerate</h3></div><span id="retryCount" class="pill"></span></div>
+            <p class="small muted" data-i18n="retry.compare_hint">Nghe và so sánh trước khi chọn. Câu cũ không bị ghi đè; bản xuất mới được lưu riêng. CHECK chưa chắc chắn vẫn được giữ.</p>
+            <div class="retry-actions"><button id="retryBack" class="quiet" type="button" data-i18n="retry.back">← Kết quả gốc</button><button id="retrySelectAll" class="quiet" type="button" data-i18n="retry.select_all">Chọn tất cả phương án</button><button id="retryApply" class="primary" type="button" disabled>Áp dụng đã chọn (0)</button></div>
             <div id="retryCards"></div>
           </section>
         <div class="result-grid">
           <div class="table-area">
-            <div class="table-toolbar"><label class="search"><span>⌕</span><input id="searchLines" placeholder="Tìm trong lyrics…" aria-label="Tìm lyrics"></label><label class="check-filter"><input id="onlyCheck" type="checkbox"> Chỉ CHECK</label><span id="filteredCount" class="muted small"></span></div>
-            <div class="table-wrap"><table><thead><tr><th>#</th><th>Bắt đầu</th><th>Kết thúc</th><th>Lời bài hát</th><th>Review</th><th>Confidence</th></tr></thead><tbody id="lineRows"></tbody></table><p id="noMatches" class="empty-notice" hidden>Không tìm thấy câu phù hợp.</p></div>
-            <div id="lineDetail" class="line-detail"><span class="muted small">Chọn một câu để xem các đơn vị timing và lý do CHECK.</span></div>
+            <div class="table-toolbar"><label class="search"><span>⌕</span><input id="searchLines" placeholder="Tìm trong lyrics…" aria-label="Tìm lyrics" data-i18n-placeholder="search.placeholder" data-i18n-aria-label="search.aria" dir="auto"></label><label class="check-filter"><input id="onlyCheck" type="checkbox"> <span data-i18n="search.only_check">Chỉ CHECK</span></label><span id="filteredCount" class="muted small"></span></div>
+            <div class="table-wrap"><table><thead><tr><th>#</th><th data-i18n="table.start">Bắt đầu</th><th data-i18n="table.end">Kết thúc</th><th data-i18n="table.lyrics">Lời bài hát</th><th data-i18n="table.review">Review</th><th data-i18n="table.confidence">Confidence</th></tr></thead><tbody id="lineRows"></tbody></table><p id="noMatches" class="empty-notice" hidden data-i18n="table.no_matches">Không tìm thấy câu phù hợp.</p></div>
+            <div id="lineDetail" class="line-detail"><span class="muted small" data-i18n="table.detail_hint">Chọn một câu để xem các đơn vị timing và lý do CHECK.</span></div>
           </div>
           <aside class="export-card" id="exportCard">
-            <p class="eyebrow">OUTPUT</p><h3>Xuất phụ đề</h3>
-            <label class="export-option"><input type="radio" name="exportMode" value="plain" checked><span><b>ASS thường</b><small>Timing theo câu</small></span></label>
-            <label class="export-option"><input type="radio" name="exportMode" value="k"><span><b>Karaoke · k</b><small>Đổi màu từng âm</small></span></label>
-            <label class="export-option"><input type="radio" name="exportMode" value="kf"><span><b>Karaoke · kf</b><small>Quét màu theo thời gian</small></span></label>
-            <button id="exportAss" class="primary full" type="button">↓ Xuất file .ass</button>
-            <div class="export-links"><button id="exportLyrics" class="quiet full" type="button">↓ Lyrics .txt</button><button id="exportWords" class="quiet full" type="button">↓ Words .json</button><button id="exportResult" class="quiet full" type="button">↓ Result .json</button></div>
-            <button id="reuseLyrics" class="text-button full" type="button">Dùng lời này để căn lại ↻</button>
-            <p class="small muted">Mọi kiểu xuất sử dụng cùng timeline đã lưu. Không cần nhận diện lại AI.</p>
+            <p class="eyebrow" data-i18n="export.eyebrow">OUTPUT</p><h3 data-i18n="export.title">Xuất phụ đề</h3>
+            <label class="export-option"><input type="radio" name="exportMode" value="plain" checked><span><b data-i18n="export.plain">ASS thường</b><small data-i18n="export.plain_desc">Timing theo câu</small></span></label>
+            <label class="export-option"><input type="radio" name="exportMode" value="k"><span><b data-i18n="export.k">Karaoke · k</b><small data-i18n="export.k_desc">Đổi màu từng âm</small></span></label>
+            <label class="export-option"><input type="radio" name="exportMode" value="kf"><span><b data-i18n="export.kf">Karaoke · kf</b><small data-i18n="export.kf_desc">Quét màu theo thời gian</small></span></label>
+            <button id="exportAss" class="primary full" type="button" data-i18n="export.ass">↓ Xuất file .ass</button>
+            <div class="export-links"><button id="exportLyrics" class="quiet full" type="button" data-i18n="export.lyrics">↓ Lyrics .txt</button><button id="exportWords" class="quiet full" type="button" data-i18n="export.words">↓ Words .json</button><button id="exportResult" class="quiet full" type="button" data-i18n="export.result">↓ Result .json</button></div>
+            <button id="reuseLyrics" class="text-button full" type="button" data-i18n="export.reuse">Dùng lời này để căn lại ↻</button>
+            <p class="small muted" data-i18n="export.note">Mọi kiểu xuất sử dụng cùng timeline đã lưu. Không cần nhận diện lại AI.</p>
           </aside>
         </div>
       </div>
     </section>
-    <footer>Auto Subtitle Timing Studio <span>•</span> Backend local <span>•</span> Model & project files remain on your device.</footer>
+    <footer><bdi data-i18n="app.title">Auto Subtitle Timing Studio</bdi> <span>•</span> <bdi data-i18n="footer.backend">Backend local</bdi> <span>•</span> <bdi data-i18n="privacy.footer">Model & project files remain on your device.</bdi></footer>
   </main>
 </div>
-<dialog id="authDialog"><form method="dialog" id="authForm"><h2>Kết nối backend</h2><p class="muted">Nhập API key của backend local (không lưu ra ngoài trình duyệt).</p><label>API key<input id="apiKeyInput" type="password" autocomplete="off" minlength="24"></label><div class="dialog-actions"><button class="quiet" value="cancel">Đóng</button><button class="primary" value="connect">Kết nối</button></div></form></dialog>
+<dialog id="authDialog"><form method="dialog" id="authForm"><h2 data-i18n="auth.title">Kết nối backend</h2><p class="muted" data-i18n="auth.note">Nhập API key của backend local (không lưu ra ngoài trình duyệt).</p><label><strong data-i18n="connection.auth_key">API key</strong><input dir="ltr" id="apiKeyInput" type="password" autocomplete="off" minlength="24"></label><div class="dialog-actions"><button class="quiet" value="cancel" data-i18n="auth.close">Đóng</button><button class="primary" value="connect" data-i18n="auth.connect">Kết nối</button></div></form></dialog>
 </body>
 </html>
