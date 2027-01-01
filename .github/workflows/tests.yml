@@ -29,7 +29,7 @@ jobs:
           node-version: '22'
       - run: node --check frontend/studio.js
       - run: node --check frontend/i18n.js
-      - run: node --test tests/studio_karaoke.test.js tests/studio_theme.test.js tests/studio_history.test.js tests/studio_i18n.test.js
+      - run: node --test tests/studio_karaoke.test.js tests/studio_theme.test.js tests/studio_history.test.js tests/studio_i18n.test.js tests/studio_preview.test.js
       - run: python -m unittest discover -s tests -v
       - run: python -m aegisub_ai reflow examples/demo.words.json --profile examples/demo.profile.json -o outputs/demo.ass
 

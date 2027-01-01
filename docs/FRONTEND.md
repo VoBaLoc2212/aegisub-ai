@@ -228,7 +228,7 @@ locale choices**. The stable v3.5.1 list has 33 translations plus English
 | Swedish, Thai, Turkish, Ukrainian, Vietnamese, Chinese Simplified/Traditional | sv, th, tr, uk-UA, vi, zh-CN, zh-TW |
 
 The independently authored offline catalogs in `frontend/locales/` have
-274 stable message keys each (9,590 catalog entries in total). The
+291 stable message keys each (10,185 catalog entries in total). The
 interpolation validator rejects missing/extra keys, empty strings and
 different placeholder sets. English and Vietnamese have synchronized
 built-in fallback copies in `frontend/i18n.js`; the remaining catalogs
@@ -253,3 +253,30 @@ not authorize API calls. Docker's frontend build copies only these assets
 and uses the same exact allowlist in Nginx; the private API and job data
 remain behind the existing backend. No Docker image build/pull or live
 container restart is part of localization verification.
+
+## Preview appearance and media transport
+
+The original Studio dashboard retains its preview panel, subtitle timeline,
+review grid, light/dark themes and 35 interface locales. The preview now offers
+Aegisub-style opaque color controls: **Color 1 / Primary** applies to sung
+karaoke and plain text (default RGB \`#FFE849\` / ASS \`&H0049E8FF\`), while
+**Color 2 / Secondary** applies to unsung karaoke (default RGB \`#FFFFFF\` /
+ASS \`&H00FFFFFF\`). Native color pickers change the preview immediately;
+the swatches display the corresponding ASS byte order \`&H00BBGGRR\`.
+Reset restores both defaults. Valid RGB preferences are stored only in the
+current browser under \`aegisub-studio-preview-colors\`. Corrupt or inaccessible
+storage falls back safely. The text outline and shadow remain dark to aid
+readability. No preview style change affects ASS export styles, bytes,
+timing, CHECK, uploaded files, jobs, model configuration or retry results.
+
+A separate transport below the player contains play/pause, seek, elapsed and
+total time, five-second backward/forward jumps, mute, volume and video
+fullscreen. Fullscreen includes the preview and transport so the exit control
+remains accessible. The seek axis is LTR even in RTL locales. Native buttons
+and range controls are keyboard accessible and synchronized with the actual
+audio/video element, not a simulated timer. Controls are disabled when there
+is no playable media; seek controls also require a finite duration, and
+fullscreen requires a video and browser fullscreen support. If the browser
+cannot decode media, backend processing/export remains available. Original
+timeline and row seeking, comparison audition, and \`k\`, \`kf\`, plain and
+off preview modes remain unchanged.
