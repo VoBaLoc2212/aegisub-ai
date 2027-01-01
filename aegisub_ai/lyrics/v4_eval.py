@@ -189,10 +189,74 @@ def counts_for_flags(total, misses, sizes, flags):
     return total
 
 
+V4_COUNT_FIELDS={"v4_corrected_lines":"corrected_lines","v4_moved_lines":"moved_lines"}
+
+
+def decode_counts(result):
+    """Read operation counts from V4 design, not legacy recognition metrics."""
+    metadata=result.get("v4")
+    if not isinstance(metadata,dict):
+        metadata={}
+    counts={}
+    for field,key in V4_COUNT_FIELDS.items():
+        value=metadata.get(key)
+        if value is not None and (type(value) is not int or value<0 or value>len(result["lines"])):
+            raise ValueError("Invalid V4 decoder count: "+key)
+        counts[field]=value
+    return counts
+
+
+def summarize_decode_counts(songs):
+    """Null means incomplete metadata, never inferred zero; retain coverage."""
+    totals={};measured={}
+    for field in V4_COUNT_FIELDS:
+        observed=[c[field] for c in songs.values() if c[field] is not None]
+        measured[field]=len(observed)
+        totals[field]=sum(observed) if observed and len(observed)==len(songs) else None
+    return totals,measured
+
+
+def validation_candidates(records,lex,baseline,configs,thresholds):
+    """Replay one decode per song/config, independent of CHECK thresholds."""
+    candidates=[];calibrators={};diagnostics=[]
+    for idx,cfg in enumerate(configs):
+        parts=[];total=Counter();songs={}
+        for sid,base,ref,(a,b,p) in records:
+            got,matrix=design(base,a,b,p,cfg,lex)
+            if sid in songs:
+                raise ValueError("Duplicate validation song")
+            songs[sid]=decode_counts(got)
+            misses,sizes=outcomes(got,ref)
+            parts.append((matrix,misses,sizes,np.array([mandatory(l) for l in got["lines"]])))
+            total.update(assessment(got,ref))
+        decoded,measured=summarize_decode_counts(songs)
+        diagnostics.append(dict(config_index=idx,config=cfg,counts=decoded,
+                                measured_songs=measured,songs=songs))
+        x,m,n,protected=[np.concatenate(v) for v in zip(*parts)]
+        # Leave an entire song out of calibrator training for each
+        # validation prediction; no reference-based decode or test labels.
+        groups=np.repeat(np.arange(len(parts)),[len(p[0]) for p in parts])
+        pred=np.empty(len(x))
+        for g in np.unique(groups):
+            keep=groups!=g
+            pred[~keep]=risk(fit(x[keep],m[keep],n[keep]),x[~keep])
+        calibrators[idx]=fit(x,m,n)
+        for threshold in thresholds:
+            flags=protected|(pred>=threshold)
+            counts=counts_for_flags(total,m,n,flags)
+            counts.update(decoded)
+            gates,eligible=eligibility(baseline,counts)
+            candidates.append(dict(config_index=idx,config=cfg,threshold=threshold,
+                                   counts=counts,metrics=metrics(counts),gates=gates,
+                                   eligible=eligible,aspirations=aspirations(counts)))
+        print("V4 config",idx,cfg["mode"],metrics(total),flush=True)
+    return candidates,calibrators,diagnostics
+
+
 def validate(run,device,diagnostic=False,expanded_root=None,feature_index=None):
     if device!="cuda":
         raise ValueError("Existing Singing V3 baseline replay requires the staged CUDA runtime")
-    if (run/"validation.json").exists() or (run/"locked.json").exists():
+    if any((run/name).exists() for name in ("validation.json","locked.json","validation-decode-counts.json")):
         raise FileExistsError("Validation results already frozen")
     net,meta,lex=load(run,device)
     rows,snapshot,context=evaluation_context(meta,"validation",expanded_root,feature_index)
@@ -208,31 +272,7 @@ def validate(run,device,diagnostic=False,expanded_root=None,feature_index=None):
     for sid,base,ref,ev in records:
         baseline.update(assessment(base,ref))
     print("V4 validation baseline",metrics(baseline),flush=True)
-    candidates=[];calibrators={}
-    for idx,cfg in enumerate(CONFIGS):
-        parts=[];total=Counter()
-        for sid,base,ref,(a,b,p) in records:
-            got,matrix=design(base,a,b,p,cfg,lex)
-            misses,sizes=outcomes(got,ref)
-            parts.append((matrix,misses,sizes,np.array([mandatory(l) for l in got["lines"]])))
-            total.update(assessment(got,ref))
-        x,m,n,protected=[np.concatenate(v) for v in zip(*parts)]
-        # Leave an entire song out of calibrator training for each
-        # validation prediction; no reference-based decode or test labels.
-        groups=np.repeat(np.arange(len(parts)),[len(p[0]) for p in parts])
-        pred=np.empty(len(x))
-        for g in np.unique(groups):
-            keep=groups!=g
-            pred[~keep]=risk(fit(x[keep],m[keep],n[keep]),x[~keep])
-        calibrators[idx]=fit(x,m,n)
-        for threshold in THRESHOLDS:
-            flags=protected|(pred>=threshold)
-            counts=counts_for_flags(total,m,n,flags)
-            gates,eligible=eligibility(baseline,counts)
-            candidates.append(dict(config_index=idx,config=cfg,threshold=threshold,
-                                   counts=counts,metrics=metrics(counts),gates=gates,
-                                   eligible=eligible,aspirations=aspirations(counts)))
-        print("V4 config",idx,cfg["mode"],metrics(total),flush=True)
+    candidates,calibrators,diagnostics=validation_candidates(records,lex,baseline,CONFIGS,THRESHOLDS)
     ok=[r for r in candidates if r["eligible"]]
     def rank(r):
         v=r["metrics"]
@@ -266,6 +306,11 @@ def validate(run,device,diagnostic=False,expanded_root=None,feature_index=None):
                 diagnostic=bool(not ok and diagnostic))
     if context is not None:
         report["dataset_context"]=context
+    # Separate aggregate diagnostic artifact; never overwrite historical locks or reports.
+    diagnostic_path=run/"validation-decode-counts.json"
+    save_json(dict(schema=1,split="validation",hashes=hashes,
+                   evaluated_songs=len(records),configs=diagnostics),diagnostic_path)
+    report["decode_counts_artifact"]={"file":diagnostic_path.name,"sha256":sha256(diagnostic_path)}
     save_json(report,run/"validation.json")
     lock=dict(schema=1,selected_on="validation",eligible=bool(ok),
               diagnostic=bool(not ok and diagnostic), selection=chosen,
