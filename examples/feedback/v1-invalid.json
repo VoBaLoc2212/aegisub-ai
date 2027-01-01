@@ -1,0 +1,792 @@
+[
+  {
+    "label": "unknown version",
+    "record": {
+      "schema_version": 2,
+      "event_id": "00000000000040008000000000000014",
+      "idempotency_key": "00000000000040008000000000000015",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "paired",
+        "job_id": "00000000000040008000000000000001",
+        "retry_parent_job_id": null,
+        "recording_family": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "decoder_receipt": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "source_revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "edited_revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "timing",
+      "decision": "corrected_timing",
+      "relation_status": "certain",
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "statistics",
+          "timing"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:00.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      },
+      "payload": {
+        "statistics": {
+          "before_lines": 1,
+          "after_lines": 1,
+          "before_units": 2,
+          "after_units": 2
+        },
+        "timing": {
+          "before": [
+            {
+              "start_cs": 100,
+              "end_cs": 220,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 140,
+                  "rest": false
+                },
+                {
+                  "start_cs": 140,
+                  "end_cs": 220,
+                  "rest": false
+                }
+              ]
+            }
+          ],
+          "after": [
+            {
+              "start_cs": 100,
+              "end_cs": 230,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 150,
+                  "rest": false
+                },
+                {
+                  "start_cs": 150,
+                  "end_cs": 230,
+                  "rest": false
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "label": "float time",
+    "record": {
+      "schema_version": 1,
+      "event_id": "00000000000040008000000000000014",
+      "idempotency_key": "00000000000040008000000000000015",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "paired",
+        "job_id": "00000000000040008000000000000001",
+        "retry_parent_job_id": null,
+        "recording_family": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "decoder_receipt": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "source_revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "edited_revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "timing",
+      "decision": "corrected_timing",
+      "relation_status": "certain",
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "statistics",
+          "timing"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:00.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      },
+      "payload": {
+        "statistics": {
+          "before_lines": 1,
+          "after_lines": 1,
+          "before_units": 2,
+          "after_units": 2
+        },
+        "timing": {
+          "before": [
+            {
+              "start_cs": 100,
+              "end_cs": 220,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 140,
+                  "rest": false
+                },
+                {
+                  "start_cs": 140,
+                  "end_cs": 220,
+                  "rest": false
+                }
+              ]
+            }
+          ],
+          "after": [
+            {
+              "start_cs": 100.5,
+              "end_cs": 230,
+              "units": [
+                {
+                  "start_cs": 101,
+                  "end_cs": 150,
+                  "rest": false
+                },
+                {
+                  "start_cs": 150,
+                  "end_cs": 230,
+                  "rest": false
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "label": "unapproved text",
+    "record": {
+      "schema_version": 1,
+      "event_id": "00000000000040008000000000000014",
+      "idempotency_key": "00000000000040008000000000000015",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "paired",
+        "job_id": "00000000000040008000000000000001",
+        "retry_parent_job_id": null,
+        "recording_family": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "decoder_receipt": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "source_revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "edited_revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "timing",
+      "decision": "corrected_timing",
+      "relation_status": "certain",
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "statistics",
+          "timing"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:00.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      },
+      "payload": {
+        "statistics": {
+          "before_lines": 1,
+          "after_lines": 1,
+          "before_units": 2,
+          "after_units": 2
+        },
+        "timing": {
+          "before": [
+            {
+              "start_cs": 100,
+              "end_cs": 220,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 140,
+                  "rest": false
+                },
+                {
+                  "start_cs": 140,
+                  "end_cs": 220,
+                  "rest": false
+                }
+              ]
+            }
+          ],
+          "after": [
+            {
+              "start_cs": 100,
+              "end_cs": 230,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 150,
+                  "rest": false
+                },
+                {
+                  "start_cs": 150,
+                  "end_cs": 230,
+                  "rest": false
+                }
+              ]
+            }
+          ]
+        },
+        "text": {
+          "before": [
+            {
+              "text": "mu",
+              "units": []
+            }
+          ],
+          "after": [
+            {
+              "text": "ne",
+              "units": []
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "label": "same correction",
+    "record": {
+      "schema_version": 1,
+      "event_id": "00000000000040008000000000000014",
+      "idempotency_key": "00000000000040008000000000000015",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "paired",
+        "job_id": "00000000000040008000000000000001",
+        "retry_parent_job_id": null,
+        "recording_family": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "decoder_receipt": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "source_revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "edited_revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "timing",
+      "decision": "corrected_timing",
+      "relation_status": "certain",
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "statistics",
+          "timing"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:00.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      },
+      "payload": {
+        "statistics": {
+          "before_lines": 1,
+          "after_lines": 1,
+          "before_units": 2,
+          "after_units": 2
+        },
+        "timing": {
+          "before": [
+            {
+              "start_cs": 100,
+              "end_cs": 220,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 140,
+                  "rest": false
+                },
+                {
+                  "start_cs": 140,
+                  "end_cs": 220,
+                  "rest": false
+                }
+              ]
+            }
+          ],
+          "after": [
+            {
+              "start_cs": 100,
+              "end_cs": 220,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 140,
+                  "rest": false
+                },
+                {
+                  "start_cs": 140,
+                  "end_cs": 220,
+                  "rest": false
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "label": "incompatible source revision",
+    "record": {
+      "schema_version": 1,
+      "event_id": "00000000000040008000000000000014",
+      "idempotency_key": "00000000000040008000000000000015",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "paired",
+        "job_id": "00000000000040008000000000000001",
+        "retry_parent_job_id": null,
+        "recording_family": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "decoder_receipt": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "source_revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "edited_revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "timing",
+      "decision": "corrected_timing",
+      "relation_status": "certain",
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "statistics",
+          "timing"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:00.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      },
+      "payload": {
+        "statistics": {
+          "before_lines": 1,
+          "after_lines": 1,
+          "before_units": 2,
+          "after_units": 2
+        },
+        "timing": {
+          "before": [
+            {
+              "start_cs": 100,
+              "end_cs": 220,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 140,
+                  "rest": false
+                },
+                {
+                  "start_cs": 140,
+                  "end_cs": 220,
+                  "rest": false
+                }
+              ]
+            }
+          ],
+          "after": [
+            {
+              "start_cs": 100,
+              "end_cs": 230,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 150,
+                  "rest": false
+                },
+                {
+                  "start_cs": 150,
+                  "end_cs": 230,
+                  "rest": false
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "label": "preference same candidate",
+    "record": {
+      "schema_version": 1,
+      "event_id": "00000000000040008000000000000020",
+      "idempotency_key": "00000000000040008000000000000021",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "paired",
+        "job_id": "00000000000040008000000000000001",
+        "retry_parent_job_id": null,
+        "recording_family": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "decoder_receipt": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "source_revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "edited_revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "event_kind": "preference",
+      "operation": "preference",
+      "decision": "preferred_b",
+      "relation_status": "certain",
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "statistics",
+          "timing"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:00.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      },
+      "payload": {
+        "statistics": {
+          "before_lines": 1,
+          "after_lines": 1,
+          "before_units": 2,
+          "after_units": 2
+        },
+        "timing": {
+          "before": [
+            {
+              "start_cs": 100,
+              "end_cs": 220,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 140,
+                  "rest": false
+                },
+                {
+                  "start_cs": 140,
+                  "end_cs": 220,
+                  "rest": false
+                }
+              ]
+            }
+          ],
+          "after": [
+            {
+              "start_cs": 100,
+              "end_cs": 230,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 150,
+                  "rest": false
+                },
+                {
+                  "start_cs": 150,
+                  "end_cs": 230,
+                  "rest": false
+                }
+              ]
+            }
+          ]
+        },
+        "preference": {
+          "task": "timing",
+          "candidate_a": "1111111111111111111111111111111111111111111111111111111111111111",
+          "candidate_b": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      }
+    }
+  },
+  {
+    "label": "raw path",
+    "record": {
+      "schema_version": 1,
+      "event_id": "00000000000040008000000000000014",
+      "idempotency_key": "00000000000040008000000000000015",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "paired",
+        "job_id": "00000000000040008000000000000001",
+        "retry_parent_job_id": null,
+        "recording_family": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "decoder_receipt": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "source_revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "edited_revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "timing",
+      "decision": "corrected_timing",
+      "relation_status": "certain",
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "statistics",
+          "timing"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:00.000Z",
+        "withdrawn_at": null,
+        "rights_confirmed": false
+      },
+      "payload": {
+        "statistics": {
+          "before_lines": 1,
+          "after_lines": 1,
+          "before_units": 2,
+          "after_units": 2
+        },
+        "timing": {
+          "before": [
+            {
+              "start_cs": 100,
+              "end_cs": 220,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 140,
+                  "rest": false
+                },
+                {
+                  "start_cs": 140,
+                  "end_cs": 220,
+                  "rest": false
+                }
+              ]
+            }
+          ],
+          "after": [
+            {
+              "start_cs": 100,
+              "end_cs": 230,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 150,
+                  "rest": false
+                },
+                {
+                  "start_cs": 150,
+                  "end_cs": 230,
+                  "rest": false
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "source_file": "synthetic/path"
+    }
+  },
+  {
+    "label": "no consent",
+    "record": {
+      "schema_version": 1,
+      "event_id": "00000000000040008000000000000014",
+      "idempotency_key": "00000000000040008000000000000015",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "paired",
+        "job_id": "00000000000040008000000000000001",
+        "retry_parent_job_id": null,
+        "recording_family": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "decoder_receipt": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "source_revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "edited_revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "timing",
+      "decision": "corrected_timing",
+      "relation_status": "certain",
+      "consent": null,
+      "payload": {
+        "statistics": {
+          "before_lines": 1,
+          "after_lines": 1,
+          "before_units": 2,
+          "after_units": 2
+        },
+        "timing": {
+          "before": [
+            {
+              "start_cs": 100,
+              "end_cs": 220,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 140,
+                  "rest": false
+                },
+                {
+                  "start_cs": 140,
+                  "end_cs": 220,
+                  "rest": false
+                }
+              ]
+            }
+          ],
+          "after": [
+            {
+              "start_cs": 100,
+              "end_cs": 230,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 150,
+                  "rest": false
+                },
+                {
+                  "start_cs": 150,
+                  "end_cs": 230,
+                  "rest": false
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "label": "withdrawal before grant",
+    "record": {
+      "schema_version": 1,
+      "event_id": "00000000000040008000000000000014",
+      "idempotency_key": "00000000000040008000000000000015",
+      "created_at": "2027-01-01T00:00:01.000Z",
+      "parent_event_ids": [],
+      "supersedes_event_id": null,
+      "provenance": {
+        "pairing": "paired",
+        "job_id": "00000000000040008000000000000001",
+        "retry_parent_job_id": null,
+        "recording_family": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "audio_track": 0,
+        "time_base": "cs",
+        "model_receipt": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "decoder_receipt": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "source_revision": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "edited_revision": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "event_kind": "explicit_confirmation",
+      "operation": "timing",
+      "decision": "corrected_timing",
+      "relation_status": "certain",
+      "consent": {
+        "version": 1,
+        "destination": "local_only",
+        "scopes": [
+          "statistics",
+          "timing"
+        ],
+        "purposes": [
+          "local_review"
+        ],
+        "granted_at": "2027-01-01T00:00:00.000Z",
+        "withdrawn_at": "2026-01-01T00:00:00.000Z",
+        "rights_confirmed": false
+      },
+      "payload": {
+        "statistics": {
+          "before_lines": 1,
+          "after_lines": 1,
+          "before_units": 2,
+          "after_units": 2
+        },
+        "timing": {
+          "before": [
+            {
+              "start_cs": 100,
+              "end_cs": 220,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 140,
+                  "rest": false
+                },
+                {
+                  "start_cs": 140,
+                  "end_cs": 220,
+                  "rest": false
+                }
+              ]
+            }
+          ],
+          "after": [
+            {
+              "start_cs": 100,
+              "end_cs": 230,
+              "units": [
+                {
+                  "start_cs": 100,
+                  "end_cs": 150,
+                  "rest": false
+                },
+                {
+                  "start_cs": 150,
+                  "end_cs": 230,
+                  "rest": false
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+]
