@@ -1,0 +1,348 @@
+{
+  "manifest_receipt": "dbaa157f6a4a420a0f838a2461c079eb79aa3a247ebd1850c9ee7834b831d0e1",
+  "report": {
+    "evidence": "synthetic_only",
+    "external_transfer_allowed": false,
+    "inputs": 34,
+    "known_recording_groups": 25,
+    "mapped_line_references": 30,
+    "mapped_unit_references": 58,
+    "reconciles": true,
+    "relations": {
+      "omission": 1,
+      "one_to_one": 21,
+      "repeat_ambiguous": 1,
+      "rest_change": 1,
+      "unit_merge": 2,
+      "unit_split": 3,
+      "unknown": 4,
+      "unmatched": 1
+    },
+    "tasks": {
+      "alignment": {
+        "dispositions": {
+          "blocked": 3,
+          "duplicate": 2,
+          "eligible": 8,
+          "excluded": 5,
+          "not_applicable": 5,
+          "quarantined": 11
+        },
+        "eligible_examples": 8,
+        "eligible_label_targets": 17,
+        "eligible_line_references": 8,
+        "eligible_recording_groups": 7,
+        "eligible_unit_references": 17,
+        "family_primary_dispositions": {
+          "blocked": 2,
+          "duplicate": 0,
+          "eligible": 7,
+          "excluded": 2,
+          "not_applicable": 5,
+          "quarantined": 9
+        },
+        "label_target_kind": "unit_intervals",
+        "line_references_by_disposition": {
+          "blocked": 2,
+          "duplicate": 2,
+          "eligible": 8,
+          "excluded": 2,
+          "not_applicable": 5,
+          "quarantined": 11
+        },
+        "reasons": {
+          "acoustic_evidence_missing": 1,
+          "base_target_conflict": 2,
+          "feature_clock_incompatible": 1,
+          "fixed_ids_required": 1,
+          "heldout_family_overlap": 1,
+          "implicit_activity": 1,
+          "locked_line_anchor_violation": 1,
+          "no_target": 4,
+          "original_ai_not_target": 1,
+          "producer_unverified": 1,
+          "profile_only": 1,
+          "recording_or_clock_mismatch": 1,
+          "same_approved_target": 2,
+          "synthetic_mechanics_only": 8,
+          "target_conflict": 2,
+          "unit_mapping_missing": 1,
+          "unpaired_or_ambiguous": 2,
+          "unresolved_unit_relation": 1,
+          "unreviewed_draft": 1,
+          "withdrawn": 1
+        },
+        "reconciles": true,
+        "training_allowed": false,
+        "unattributed_input_records": 4,
+        "unit_references_by_disposition": {
+          "blocked": 4,
+          "duplicate": 4,
+          "eligible": 17,
+          "excluded": 4,
+          "not_applicable": 9,
+          "quarantined": 20
+        }
+      },
+      "duration": {
+        "dispositions": {
+          "blocked": 5,
+          "duplicate": 2,
+          "eligible": 6,
+          "excluded": 5,
+          "not_applicable": 5,
+          "quarantined": 11
+        },
+        "eligible_examples": 6,
+        "eligible_label_targets": 12,
+        "eligible_line_references": 6,
+        "eligible_recording_groups": 5,
+        "eligible_unit_references": 12,
+        "family_primary_dispositions": {
+          "blocked": 4,
+          "duplicate": 0,
+          "eligible": 5,
+          "excluded": 2,
+          "not_applicable": 5,
+          "quarantined": 9
+        },
+        "label_target_kind": "spoken_unit_intervals",
+        "line_references_by_disposition": {
+          "blocked": 4,
+          "duplicate": 2,
+          "eligible": 6,
+          "excluded": 2,
+          "not_applicable": 5,
+          "quarantined": 11
+        },
+        "reasons": {
+          "acoustic_evidence_missing": 1,
+          "base_target_conflict": 2,
+          "feature_clock_incompatible": 1,
+          "fixed_bounds_or_rest_changed": 2,
+          "fixed_ids_required": 1,
+          "heldout_family_overlap": 1,
+          "implicit_activity": 1,
+          "locked_line_anchor_violation": 1,
+          "no_target": 4,
+          "original_ai_not_target": 1,
+          "producer_unverified": 1,
+          "profile_only": 1,
+          "recording_or_clock_mismatch": 1,
+          "same_approved_target": 2,
+          "synthetic_mechanics_only": 6,
+          "target_conflict": 2,
+          "unit_mapping_missing": 1,
+          "unpaired_or_ambiguous": 2,
+          "unresolved_unit_relation": 1,
+          "unreviewed_draft": 1,
+          "withdrawn": 1
+        },
+        "reconciles": true,
+        "training_allowed": false,
+        "unattributed_input_records": 4,
+        "unit_references_by_disposition": {
+          "blocked": 9,
+          "duplicate": 4,
+          "eligible": 12,
+          "excluded": 4,
+          "not_applicable": 9,
+          "quarantined": 20
+        }
+      },
+      "pause": {
+        "dispositions": {
+          "blocked": 3,
+          "duplicate": 0,
+          "eligible": 2,
+          "excluded": 5,
+          "not_applicable": 13,
+          "quarantined": 11
+        },
+        "eligible_examples": 2,
+        "eligible_label_targets": 2,
+        "eligible_line_references": 2,
+        "eligible_recording_groups": 2,
+        "eligible_unit_references": 5,
+        "family_primary_dispositions": {
+          "blocked": 2,
+          "duplicate": 0,
+          "eligible": 2,
+          "excluded": 2,
+          "not_applicable": 10,
+          "quarantined": 9
+        },
+        "label_target_kind": "rest_targets",
+        "line_references_by_disposition": {
+          "blocked": 2,
+          "duplicate": 0,
+          "eligible": 2,
+          "excluded": 2,
+          "not_applicable": 13,
+          "quarantined": 11
+        },
+        "reasons": {
+          "acoustic_evidence_missing": 1,
+          "base_target_conflict": 2,
+          "feature_clock_incompatible": 1,
+          "heldout_family_overlap": 1,
+          "implicit_activity": 1,
+          "locked_line_anchor_violation": 1,
+          "no_explicit_rest_label": 9,
+          "no_target": 4,
+          "original_ai_not_target": 1,
+          "producer_unverified": 1,
+          "profile_only": 1,
+          "recording_or_clock_mismatch": 1,
+          "synthetic_mechanics_only": 2,
+          "target_conflict": 2,
+          "unit_mapping_missing": 1,
+          "unpaired_or_ambiguous": 2,
+          "unresolved_unit_relation": 1,
+          "unreviewed_draft": 1,
+          "withdrawn": 1
+        },
+        "reconciles": true,
+        "training_allowed": false,
+        "unattributed_input_records": 4,
+        "unit_references_by_disposition": {
+          "blocked": 4,
+          "duplicate": 0,
+          "eligible": 5,
+          "excluded": 4,
+          "not_applicable": 25,
+          "quarantined": 20
+        }
+      },
+      "segmentation": {
+        "dispositions": {
+          "blocked": 0,
+          "duplicate": 0,
+          "eligible": 2,
+          "excluded": 5,
+          "not_applicable": 16,
+          "quarantined": 11
+        },
+        "eligible_examples": 2,
+        "eligible_label_targets": 2,
+        "eligible_line_references": 2,
+        "eligible_recording_groups": 2,
+        "eligible_unit_references": 3,
+        "family_primary_dispositions": {
+          "blocked": 0,
+          "duplicate": 0,
+          "eligible": 2,
+          "excluded": 2,
+          "not_applicable": 12,
+          "quarantined": 9
+        },
+        "label_target_kind": "changed_cut_positions",
+        "line_references_by_disposition": {
+          "blocked": 0,
+          "duplicate": 0,
+          "eligible": 2,
+          "excluded": 2,
+          "not_applicable": 15,
+          "quarantined": 11
+        },
+        "reasons": {
+          "conflicting_or_overlapping_target": 2,
+          "heldout_family_overlap": 1,
+          "implicit_activity": 1,
+          "locked_cut_violation": 1,
+          "no_target": 16,
+          "original_ai_not_target": 1,
+          "producer_unverified": 1,
+          "profile_only": 1,
+          "recording_or_clock_mismatch": 1,
+          "synthetic_mechanics_only": 2,
+          "target_conflict": 2,
+          "unpaired_or_ambiguous": 2,
+          "unresolved_unit_relation": 1,
+          "unreviewed_draft": 1,
+          "withdrawn": 1
+        },
+        "reconciles": true,
+        "training_allowed": false,
+        "unattributed_input_records": 4,
+        "unit_references_by_disposition": {
+          "blocked": 0,
+          "duplicate": 0,
+          "eligible": 3,
+          "excluded": 4,
+          "not_applicable": 31,
+          "quarantined": 20
+        }
+      },
+      "sustain": {
+        "dispositions": {
+          "blocked": 7,
+          "duplicate": 1,
+          "eligible": 3,
+          "excluded": 5,
+          "not_applicable": 5,
+          "quarantined": 13
+        },
+        "eligible_examples": 3,
+        "eligible_label_targets": 3,
+        "eligible_line_references": 3,
+        "eligible_recording_groups": 2,
+        "eligible_unit_references": 6,
+        "family_primary_dispositions": {
+          "blocked": 6,
+          "duplicate": 0,
+          "eligible": 2,
+          "excluded": 2,
+          "not_applicable": 5,
+          "quarantined": 10
+        },
+        "label_target_kind": "explicit_annotations",
+        "line_references_by_disposition": {
+          "blocked": 6,
+          "duplicate": 1,
+          "eligible": 3,
+          "excluded": 2,
+          "not_applicable": 5,
+          "quarantined": 13
+        },
+        "reasons": {
+          "acoustic_evidence_missing": 1,
+          "base_target_conflict": 2,
+          "conflicting_sustain_annotations": 2,
+          "explicit_sustain_label_missing": 4,
+          "feature_clock_incompatible": 1,
+          "fixed_ids_required": 1,
+          "heldout_family_overlap": 1,
+          "implicit_activity": 1,
+          "locked_line_anchor_violation": 1,
+          "no_target": 4,
+          "original_ai_not_target": 1,
+          "producer_unverified": 1,
+          "profile_only": 1,
+          "recording_or_clock_mismatch": 1,
+          "same_approved_target": 1,
+          "synthetic_mechanics_only": 3,
+          "target_conflict": 2,
+          "unit_mapping_missing": 1,
+          "unpaired_or_ambiguous": 2,
+          "unresolved_unit_relation": 1,
+          "unreviewed_draft": 1,
+          "withdrawn": 1
+        },
+        "reconciles": true,
+        "training_allowed": false,
+        "unattributed_input_records": 4,
+        "unit_references_by_disposition": {
+          "blocked": 13,
+          "duplicate": 2,
+          "eligible": 6,
+          "excluded": 4,
+          "not_applicable": 9,
+          "quarantined": 24
+        }
+      }
+    },
+    "training_allowed": false
+  },
+  "schema": "ka02-fixture-report-v1"
+}
