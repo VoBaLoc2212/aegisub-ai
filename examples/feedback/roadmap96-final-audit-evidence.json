@@ -1,8 +1,8 @@
 {
   "schema": "roadmap96-final-audit-evidence-v1",
   "status": "draft_incomplete",
-  "review_base": "285ba5b58df8f74fad4f43bf094ef612a0911855",
-  "receipt_snapshot_merge": "5bd8c5d122175e4418ceeb07c5db9eb360f88803",
+  "review_base": "0121790a7c8e02adfd9e326f08117ad0cfe53c30",
+  "receipt_snapshot_merge": "edbe0faae193783f98831cdc314a1a0432375e92",
   "roadmap": 96,
   "actual_candidate_eligible": false,
   "actual_captured_for_research": 0,
@@ -181,9 +181,18 @@
     },
     {
       "issue": 108,
-      "state": "pending",
+      "state": "verified_disposition",
       "track": "model_research",
-      "disposition": "AI reviewer calibration disposition not yet verified"
+      "disposition": "synthetic reviewer diagnostics; all RLAIF labels excluded",
+      "pr": 170,
+      "head": "08b132668ad6ba3de28e389becbed3ae390a9e48",
+      "merge": "8f203381ad0857b796a674f7cb2cefc374732e0a",
+      "ci_run": 53168715149,
+      "issue_completion_comment": 8286077011,
+      "pr_completion_comment": 8286077878,
+      "required_ci_reported_success": true,
+      "tests": "184 Node;871 Python (869/2);189 docs/ADR",
+      "result": "36 synthetic cases,29 concordant/3 disputed/4 unknown; learned reviewers abstained36/36; all human review"
     },
     {
       "issue": 109,
@@ -202,15 +211,33 @@
     },
     {
       "issue": 110,
-      "state": "pending",
+      "state": "verified_disposition",
       "track": "model_research",
-      "disposition": "reward model safety decision not yet verified"
+      "disposition": "synthetic hard constraints and proxy; actual reward no-go",
+      "pr": 171,
+      "head": "560ebd366d3f81826b4b4f7d157b9d7b412a3d59",
+      "merge": "ea54f394231c22c074ae9c020a82a14e40951612",
+      "ci_run": 53169356012,
+      "issue_completion_comment": 8286166171,
+      "pr_completion_comment": 8286166924,
+      "required_ci_reported_success": true,
+      "tests": "184 Node;880 Python (878/2);191 docs/ADR",
+      "result": "28 cases:18 hard reject/3 neutral/2 abstain/5 scored; proxy agreement4/6, all-known4/8, harm1/8"
     },
     {
       "issue": 111,
-      "state": "pending",
+      "state": "verified_disposition",
       "track": "model_research",
-      "disposition": "bounded RLHF/RLAIF disposition not yet verified"
+      "disposition": "explicitly deferred actual RLHF/RLAIF",
+      "pr": 172,
+      "head": "b3f03162ff595f88d57e4c0bc5a912e5eed09ea1",
+      "merge": "b0234f8e3469112556429029eb160f1e487a83aa",
+      "ci_run": 53169953155,
+      "issue_completion_comment": 8286289838,
+      "pr_completion_comment": 8286290611,
+      "required_ci_reported_success": true,
+      "tests": "184 Node;894 Python (892/2);193 docs/ADR",
+      "result": "Seven arms UNRUN, zero optimizer steps/reward/actual score/candidate; synthetic support/ESS guards only"
     },
     {
       "issue": 112,
@@ -229,9 +256,18 @@
     },
     {
       "issue": 113,
-      "state": "pending",
+      "state": "verified_disposition",
       "track": "distribution",
-      "disposition": "reversible update mock not yet merged"
+      "disposition": "mock update verified; production no-go",
+      "pr": 173,
+      "head": "117cd1d34fa97ae5c1620c1dd644ec287e832574",
+      "merge": "f8d1ca03f2af2a1873a124febccda18677b6c126",
+      "ci_run": 53170660335,
+      "issue_completion_comment": 8286408846,
+      "pr_completion_comment": 8286409627,
+      "required_ci_reported_success": true,
+      "tests": "196 Node;896 Python (894/2);9 Chrome;195 docs/ADR",
+      "result": "Verified signed stage and explicit activation, pre/posthealth rollback and interrupted recovery, job pins, old-skill gates; 23+2551=2574B retained"
     },
     {
       "issue": 114,
@@ -361,9 +397,18 @@
     },
     {
       "issue": 128,
-      "state": "pending",
+      "state": "verified_disposition",
       "track": "model_research",
-      "disposition": "dry-run proposal receipt not yet verified"
+      "disposition": "dry-run proposal guard only; actual schedule blocked",
+      "pr": 174,
+      "head": "47ca782b155270672ed4150c331d74f90e527a59",
+      "merge": "edbe0faae193783f98831cdc314a1a0432375e92",
+      "ci_run": 53171434714,
+      "issue_completion_comment": 8286538266,
+      "pr_completion_comment": 8286539159,
+      "required_ci_reported_success": true,
+      "tests": "196 Node;912 Python (910/2);197 docs/ADR",
+      "result": "Synthetic 19 waiting,20 yields1 across restart/3 workers,41 acoustic yields1; zero actual proposals/work; withdrawal invalidates"
     },
     {
       "issue": 129,
