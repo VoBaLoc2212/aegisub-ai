@@ -349,8 +349,8 @@ time ruler when no waveform is available), not a simulated spectrogram.
 
 The single compact neutral karaoke strip sits below the waveform.
 In normal mode it displays contiguous unit text cells separated by
-thin cyan lines, without a numeric input in each cell. Click a cell
-or an audio-region body to select and audition exactly that unit.
+thin cyan lines, without a numeric input in each cell. Click a strip cell to audition that unit. Click a waveform body to
+select it without playback, then press Space to audition exactly that unit.
 The selected unit's editable centisecond duration appears in one
 adjacent compact control. Unless Loop is explicitly checked, the
 audition stops at the unit end. A waveform click outside a karaoke
@@ -443,8 +443,8 @@ Entering Split / Merge starts a separate working karaoke line while
 the existing subtitle remains unchanged. Clicking a split or merge
 boundary immediately redraws the timed labels on the waveform. Drag
 a provisional internal boundary or edit the focused duration without
-leaving split mode. Click a timed waveform body to select and hear
-that exact working unit; Space in the waveform/strip auditions the
+leaving split mode. Click a timed waveform body to select it without starting playback;
+Space in the waveform/strip auditions the
 focused unit. If you split or merge again, the operation uses the
 **current provisional intervals** (including earlier timing edits),
 preserving unaffected units, gaps and the merged units' outer
@@ -553,8 +553,11 @@ up to zoom in, down to zoom out. The minimum requested interval is 10 cs
 clamp the actual interval. The current visible span is shown in seconds.
 The initial view still fits the selected line, but an explicit zoom can
 zoom inside it. Zoom is centered on a visible selected karaoke unit or
-the current view midpoint. The horizontal scrollbar pans without seeking
-playback or changing line timings. The V slider scales waveform amplitude
+the current view midpoint. The horizontal scrollbar and mouse wheel pan
+without seeking playback or changing line timings. Hover the waveform
+and roll down to move later/right or up to move earlier/left. Wheel
+movement scales with zoom and clamps to the available media. Normal
+page scrolling elsewhere and Ctrl/Meta-wheel remain unchanged. The V slider scales waveform amplitude
 from 0.25× to 4× solely for display; Vol sets media volume independently.
 The waveform still has 10 ms peak resolution; zoom does not synthesize
 new audio information. Controls are session-local and keyboard usable.
