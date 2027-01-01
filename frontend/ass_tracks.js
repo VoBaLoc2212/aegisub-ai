@@ -133,5 +133,21 @@
     if(!selected||!selected.rows.length)fail("choose_track");
     return {rows:structuredClone(selected.rows),selected: selected.rows.length,other:report.valid-selected.rows.length,excluded:report.excluded.length};
   }
-  return Object.freeze({LIMITS,parse,selection});
+  function extent(rows){
+    let start=Infinity,end=-Infinity,count=0;
+    for(const row of rows||[]){
+      if(!Number.isSafeInteger(row.start)||!Number.isSafeInteger(row.end)||row.start<0||row.end<=row.start)continue;
+      count++;start=Math.min(start,row.start);end=Math.max(end,row.end);
+    }
+    return count?{count,start,end,span:end-start}:{count:0,start:null,end:null,span:0};
+  }
+  function replacementSummary(report,id,previousRows=[],mediaDuration=0){
+    const track=report.tracks.find(t=>t.id===id);
+    if(!track||!track.rows.length)fail("choose_track");
+    const previous=extent(previousRows),next=extent(track.rows);
+    return {previous,next,other:report.valid-track.rows.length,excluded:report.excluded.length,
+      startDelta:previous.count?next.start-previous.start:null,endDelta:previous.count?next.end-previous.end:null,
+      outOfMedia:Number.isSafeInteger(mediaDuration)&&mediaDuration>0&&next.end>mediaDuration};
+  }
+  return Object.freeze({LIMITS,parse,selection,replacementSummary});
 });

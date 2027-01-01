@@ -31,7 +31,10 @@ metadata fields: source_job_id and origin (editor, imported, legacy).
 This is ordinary local timeline metadata, not a feedback event or
 digest calculation. An ASS import remains imported through subsequent
 editing; old records without metadata remain legacy. An exact return
-to the original resets the origin to editor. Undo/cancel never turn
+to the original resets editor-origin changes to editor. A deliberate full
+ASS import (#124) preserves imported origin even if the canonical payload
+matches the original; it still supplies no correction or pairing proof.
+Undo restores the prior origin. Undo/cancel never turn
 an imported or legacy record into a verified acoustic pair.
 
 A stale tab whose loaded edited timeline differs from the newest saved

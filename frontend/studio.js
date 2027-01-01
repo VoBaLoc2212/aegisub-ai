@@ -596,6 +596,23 @@ function editBuildResult(base,rows,jobId){
   return result;
 }
 function editTimelineKey(id){return "studio.manual.timeline.v1:"+id}
+function editStorageRevision(id,store=window.localStorage){
+  return {current:store.getItem(editTimelineKey(id)),legacy:store.getItem("studio.manual.v1:"+id)};
+}
+function editCheckRevision(id,expected,store=window.localStorage){
+  const actual=editStorageRevision(id,store);
+  if(!expected||actual.current!==expected.current||actual.legacy!==expected.legacy)
+    throw Object.assign(Error("saved_revision_changed"),{code:"saved_revision_changed"});
+  return actual;
+}
+function editWriteRevision(id,lines,origin,expected,store=window.localStorage){
+  const actual=editCheckRevision(id,expected,store);
+  const raw=JSON.stringify({version:1,lines,source_job_id:id,origin});
+  // One atomic browser Storage write. Do not mutate visible results until
+  // it succeeds; no duplicated previous revision is persisted.
+  store.setItem(editTimelineKey(id),raw);
+  return {current:raw,legacy:actual.legacy};
+}
 // The ordinary loader and explicit review share the same saved revision read.
 // Strict review does not accept malformed/unknown provenance; the ordinary
 // editor retains its existing tolerant legacy restore behavior.
@@ -619,7 +636,7 @@ function editReadSavedTimeline(id,strict=false){
 function editLoadSavedResult(id,base){
   try{
     const saved=editReadSavedTimeline(id);
-    if(saved.status==="ready"&&!editSameRows(editResultRows(base),saved.rows))return editBuildResult(base,saved.rows,id);
+    if(saved.status==="ready"&&(saved.origin==="imported"||!editSameRows(editResultRows(base),saved.rows)))return editBuildResult(base,saved.rows,id);
   }catch{/* Ignore incompatible source; ordinary editor remains intact. */}
   return null;
 }
@@ -954,7 +971,7 @@ function editWaveGain(level){return Math.pow(2,(Math.max(0,Math.min(100,Number(l
 function manualLabel(vi,en){return document.documentElement.lang?.startsWith("vi")?vi:en}
 function manualButtons(){
   feedbackUI?.refresh();personalProfileUI?.refresh();const b=$("manualEdit"),toggle=$("manualOriginal");if(!b||!toggle)return;
-  b.textContent="✎  "+manualLabel("Chỉnh sửa thủ công","Manual editor");
+  b.textContent="✎  "+manualLabel("Chỉnh sửa thủ công","Manual editor");if($("standaloneAss"))$("standaloneAss").textContent=manualLabel("Mở ASS để chỉnh sửa (không Generate)","Open ASS editor (no generation)");
   const edited=!!state.result?.manual_edited,hasSaved=!!state.editedResult;
   b.hidden=!!state.retry||hasSaved&&!edited;
   toggle.hidden=!!state.retry||!hasSaved;
@@ -965,6 +982,8 @@ function installManual(){
   const b=el("button",undefined,"manual-open");b.id="manualEdit";b.type="button";
   $("retryControls").insertAdjacentElement("beforebegin",b);
   b.onclick=()=>openManual(true);
+  const standalone=el("button",undefined,"quiet");standalone.id="standaloneAss";standalone.type="button";
+  $("resultEmpty").append(standalone);standalone.onclick=()=>openManual(false);
   const toggle=el("button",undefined,"manual-open");toggle.id="manualOriginal";toggle.type="button";
   b.insertAdjacentElement("afterend",toggle);
   toggle.onclick=()=>{
@@ -975,10 +994,10 @@ function installManual(){
   manualButtons();
 }
 async function openManual(fromJob){
-  const t=manualLabel, source=fromJob?state.result:null, file=state.previewFile;
-  if(!fromJob||!source||!state.job||state.retry||$("manualDialog")?.open)return;
+  const t=manualLabel,source=fromJob?state.result:{lines:[],duration:0},file=fromJob?state.previewFile:null;
+  if($("manualDialog")?.open||fromJob&&(!source||!state.job||state.retry)||!fromJob&&state.uploading)return;
 
-  feedbackInvalidate("editor_busy");
+  if(fromJob)feedbackInvalidate("editor_busy");
   const dialog=el("dialog",undefined,"manual");
   dialog.id="manualDialog";
   dialog.setAttribute("aria-labelledby","meTitle");
@@ -1065,8 +1084,17 @@ async function openManual(fromJob){
     q("HintText").setAttribute("aria-live",kind==="error"?"assertive":"polite");
   };
   const help=t("Space phát đúng câu · Ctrl P phát từ vị trí · Kéo mốc câu hoặc karaoke · [ và ] lấy thời gian đang phát · Nhấn Lưu thay đổi để cập nhật timeline.","Space plays the current line · Ctrl P plays from position · Drag line or karaoke boundaries · [ and ] mark playback time · Save changes to update the result timeline.");
-  const rows=editResultRows(source),jobId=state.job.id;
-  let savedOrigin=source.manual_edited?(editReadSavedTimeline(jobId).origin||"legacy"):"editor";
+  const rows=editResultRows(source),jobId=fromJob?state.job.id:null;
+  const prior=fromJob?editReadSavedTimeline(jobId):null;
+  let persistedOrigin=prior?.status==="ready"?prior.origin:"editor",savedOrigin=persistedOrigin,savedRevision=null;
+  if(fromJob)try{
+    const token=editStorageRevision(jobId),raw=token.current??token.legacy;
+    // The loaded editor must agree with the current persisted revision before
+    // a later write can be authorized, including a stale already-open tab.
+    if(prior.status==="missing"&&raw===null&&!source.manual_edited||
+       prior.status==="ready"&&prior.raw===raw&&editSameRows(prior.rows,rows))savedRevision=token;
+  }catch{/* Allow editing/export, not a blind overwrite. */}
+  q("Save").hidden=!fromJob;
   let lines=rows,idx=Math.max(0,fromJob?state.selectedLine:0), draft,dirty=false,pending=false;
   let undo=[],redo=[],url="",peaks=null,span=800,left=0,right=800,drag=null,limit=null,frame=0,stopTimer=0,token=0;
   let selectedUnit=-1,splitSession=null,pendingOperation=false,waveClick=null;
@@ -1787,7 +1815,7 @@ async function openManual(fromJob){
     const f=e.target.files[0];e.target.value="";
     if(!f||importBusy||!requireNoSplit())return;
     importBusy=true;q("Import").disabled=true;
-    const stillCurrent=()=>dialog.open&&state.job?.id===jobId&&!state.retry;
+    const stillCurrent=()=>dialog.open&&(!fromJob||state.job?.id===jobId&&!state.retry);
     try{
       if(f.size>StudioAssTracks.LIMITS.bytes)throw Object.assign(Error("file_budget"),{code:"file_budget"});
       const raw=new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer());
@@ -1796,13 +1824,21 @@ async function openManual(fromJob){
       const report=StudioAssTracks.parse(raw);
       if(!stillCurrent())return;
       clearPlayback();media.pause();
-      const chosen=await StudioAssTrackPreview.preview(report,t,editStamp);
+      const chosen=await StudioAssTrackPreview.preview(report,t,editStamp,{rows:lines,mediaDuration:timelineLength(),unsaved:dirty||pending});
       if(!chosen||!stillCurrent()||!requireNoSplit())return;
-      const imported=StudioAssTracks.selection(report,chosen).rows;
-      if(!imported.every(editValid))throw Object.assign(Error("invalid_editor_rows"),{code:"invalid_editor_rows"});
-      if(!await safe()||!stillCurrent())return;
-      record(imported,0);savedOrigin="imported";load();
-      hint(t("Đã nhập track. Kiểm tra rồi Lưu thay đổi.","Track imported. Review it, then Save changes."),"success");
+      const picked=StudioAssTracks.selection(report,chosen),imported=picked.rows;
+      if(!imported.length||!imported.every(editValid))throw Object.assign(Error("invalid_editor_rows"),{code:"invalid_editor_rows"});
+      const confirmText=t("Thay toàn bộ timeline có thể chỉnh sửa: ","Replace the entire editable timeline: ")+lines.length+" → "+imported.length+
+        t(" dòng. Không nối thêm dòng cũ. Bản AI gốc, media và bản đã lưu chưa thay đổi. Có thể hoàn tác."," rows. No old rows will be appended. AI original, media and last saved revision remain unchanged. You can undo.")+
+        (dirty||pending?" "+t("Có thay đổi chưa lưu; hoàn tác có thể khôi phục chúng.","There are unsaved changes; undo can restore them."):"");
+      if(lines.length||dirty||pending){
+        if(!await confirmInApp(confirmText,{destructive:true,accept:t("Thay timeline","Replace timeline")})||!stillCurrent()||!requireNoSplit())return;
+      }
+      // Capture the whole manual state, including a pending draft and its
+      // provenance, as exactly one transaction before changing anything.
+      const before=draftSnapshot();record(imported,0,before);savedOrigin="imported";load();
+      hint(fromJob?t("Đã thay toàn bộ track. Kiểm tra rồi Lưu thay đổi.","Entire track replaced. Review it, then Save changes."):
+        t("Đã nhập track độc lập. Chỉnh sửa và xuất ASS.","Standalone track imported. Edit and export ASS."),"success");
     }catch(error){if(stillCurrent())hint(t("Không thể đọc ASS UTF-8 hợp lệ trong giới hạn 5 MiB. Timeline vẫn giữ nguyên.","Cannot read a valid UTF-8 ASS within the 5 MiB limit. Timeline unchanged.")+
       (typeof error?.code==="string"?" ("+error.code+")":""),"error")}
     finally{importBusy=false;if(dialog.open)q("Import").disabled=false}
@@ -1814,22 +1850,26 @@ async function openManual(fromJob){
     const link=el("a");link.href=URL.createObjectURL(blob);
     link.download=(fromJob?safeBase(true):((file?.name||"subtitle").replace(/\.[^.]*$/,"")))+"-edited.ass";
     dialog.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
-    hint(t("Đã xuất bản chỉnh sửa. Lưu thay đổi để cập nhật timeline.","Exported a copy. Save changes to update the timeline."),"success");
+    hint(fromJob?t("Đã xuất bản chỉnh sửa. Lưu thay đổi để cập nhật timeline.","Exported a copy. Save changes to update the timeline."):t("Đã xuất ASS độc lập; không tạo dự án hoặc dữ liệu học.","Standalone ASS exported; no job or learning data created."),"success");if(!fromJob)dirty=false;
   };
   q("Save").onclick=async()=>{
+    if(!fromJob){q("Export").click();return}
     if(!await validAll())return;
     let capture=null;
     if(state.job?.id!==jobId||state.retry){hint(t("Dự án đã thay đổi.","The project changed."),"error");return}
     try{
-      const base=state.originalResult||source,current=editResultRows(state.result);
-      if(!editSameRows(current,lines)){
-        const updated=editSameRows(editResultRows(base),lines)?null:editBuildResult(base,lines,jobId);
-        const origin=updated?savedOrigin:"editor";
+      const base=state.originalResult||source,current=editResultRows(state.result),sameAsAI=editSameRows(editResultRows(base),lines);
+      // An explicit full-file import remains imported even if byte-equivalent
+      // to the original payload. It is not evidence of a correction or pairing.
+      const origin=savedOrigin==="imported"?"imported":sameAsAI?"editor":savedOrigin;
+      editCheckRevision(jobId,savedRevision);
+      if(!editSameRows(current,lines)||origin!==persistedOrigin){
+        const updated=sameAsAI&&origin!=="imported"?null:editBuildResult(base,lines,jobId);
         const previousSaved=editReadSavedTimeline(jobId,true);
         const previousRows=previousSaved.status==="ready"?previousSaved.rows:editResultRows(state.editedResult||base);
-        const written=JSON.stringify({version:1,lines,source_job_id:jobId,origin});
-        window.localStorage.setItem(editTimelineKey(jobId),written);
-        savedOrigin=origin;feedbackInvalidate("saved_revision_changed");
+        savedRevision=editWriteRevision(jobId,lines,origin,savedRevision);
+        const written=savedRevision.current;
+        savedOrigin=persistedOrigin=origin;feedbackInvalidate("saved_revision_changed");
         state.originalResult=base;state.editedResult=updated;state.result=updated||base;
         state.audition=null;resetCaption();showResult();
         selectLine(Math.min(idx,lines.length-1),false);seekTo(lines[Math.min(idx,lines.length-1)].start);
@@ -1837,7 +1877,9 @@ async function openManual(fromJob){
       }
       dirty=false;q("Status").textContent=t("Đã lưu timeline","Timeline saved");
       hint(t("Đã cập nhật timeline và preview karaoke.","Timeline and karaoke preview updated."),"success");
-    }catch{hint(t("Không lưu được timeline trên trình duyệt. Hãy xuất ASS trước khi đóng.","Cannot save timeline in browser storage. Export ASS before closing."),"error");return}
+    }catch(error){hint(error?.code==="saved_revision_changed"?
+      t("Bản lưu đã thay đổi ở tab khác. Bản lưu không bị ghi đè; hãy xuất ASS hoặc mở lại dự án.","The saved revision changed in another tab. It was not overwritten; export ASS or reopen the project."):
+      t("Không lưu được timeline trên trình duyệt. Hãy xuất ASS trước khi đóng.","Cannot save timeline in browser storage. Export ASS before closing."),"error");return}
     // Draft capture is deliberately outside the successful Save transaction.
     // It must not affect ordinary timeline/preview/export success.
     if(capture)try{captureFeedbackDraft(capture)}catch{}
@@ -1855,7 +1897,7 @@ async function openManual(fromJob){
     const karaokeFocus=selectedUnit>=0&&(e.target===canvas||!!e.target.closest?.("#meUnits"));
     const action=editKeyboardAction(e,editor,pending,karaokeFocus);
     if(action){e.preventDefault();if(!e.repeat||!["Play","Listen","ListenUnit"].includes(action)){
-      if(action==="ListenUnit")toggleFocusedUnit();else q(action).click()
+      if(action==="ListenUnit")toggleFocusedUnit();else q(!fromJob&&action==="Save"?"Export":action).click()
     }}
   };
   window.addEventListener("beforeunload",unload);

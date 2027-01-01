@@ -126,10 +126,11 @@ test("fine horizontal waveform zoom reaches 10 cs and stays monotonic",()=>{
   assert.deepEqual(JSON.parse(JSON.stringify(ctx.editWaveViewport(10,1,3))),{left:0,right:3});
   assert.equal(ctx.editWaveGain(0),.25);assert.equal(ctx.editWaveGain(50),1);assert.equal(ctx.editWaveGain(100),4);
 });
-test("Manual Editor is available only from generated result, not Section 01",()=>{
+test("AI Manual Editor stays result-only; standalone ASS entry is outside Section 01",()=>{
   assert.ok(!source.includes('manualNew'));
   assert.match(source,/\$\("retryControls"\)\.insertAdjacentElement\("beforebegin",b\)/);
   assert.match(source,/b.onclick=\(\)=>openManual\(true\)/);
+  assert.match(source,/\$\("resultEmpty"\)\.append\(standalone\);standalone.onclick=\(\)=>openManual\(false\)/);
 });
 test("saved manual timeline updates edited rows and preserves unchanged AI metadata",()=>{
   const untouched={start:250,end:350,text:"demo",words:[],review:false,confidence:.9,recovered:true};
@@ -188,4 +189,30 @@ test("waveform click selects without invoking autoplay, wheel is scoped to canva
   assert.match(source,/if\(e\.ctrlKey\|\|e\.metaKey\)return;/);
   assert.match(source,/if\(drag\|\|waveClick\)return;/);
   assert.match(source,/\},\{passive:false\}\);/);
+});
+
+test("saved import provenance survives identical source rows, while normal identical edits stay original",()=>{
+  const base={duration:400,lines:[line]},store=new Map();
+  const storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
+  ctx.window={localStorage:storage};
+  const token=ctx.editStorageRevision("job");
+  ctx.editWriteRevision("job",base.lines,"imported",token);
+  assert.equal(ctx.editReadSavedTimeline("job",true).origin,"imported");
+  assert.equal(ctx.editLoadSavedResult("job",base).manual_edited,true);
+  assert.equal(ctx.editSameRows(ctx.editResultRows(base),ctx.editResultRows(ctx.editLoadSavedResult("job",base))),true);
+  ctx.editWriteRevision("job",base.lines,"editor",ctx.editStorageRevision("job"));
+  assert.equal(ctx.editLoadSavedResult("job",base),null);
+});
+test("storage failure and stale revision cannot overwrite last saved bytes",()=>{
+  const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+  const id="revision",token=ctx.editStorageRevision(id,storage);
+  const saved=ctx.editWriteRevision(id,[line],"editor",token,storage);
+  const old=storage.getItem(ctx.editTimelineKey(id));
+  const failing={...storage,setItem(){throw Error("quota")}};
+  assert.throws(()=>ctx.editWriteRevision(id,[line],"imported",saved,failing),/quota/);
+  assert.equal(storage.getItem(ctx.editTimelineKey(id)),old);
+  assert.throws(()=>ctx.editWriteRevision(id,[line],"imported",token,storage),/saved_revision_changed/);
+  assert.equal(storage.getItem(ctx.editTimelineKey(id)),old);
+  const imported=ctx.editWriteRevision(id,[line],"imported",saved,storage);
+  assert.equal(JSON.parse(imported.current).origin,"imported");
 });

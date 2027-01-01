@@ -87,3 +87,18 @@ test("Text-first format treats optional event separator as syntax, not lyric tex
   const row=A.selection(p,p.defaultId).rows[0];
   assert.deepEqual(row.words,[{start:100,end:200,text:"X,Y"}]);
 });
+test("85-to-80 replacement selects exactly one complete track and reports range deltas",()=>{
+  const {sourceRows,expectedRows,ass}=require("./ass_replacement_fixture.cjs"),p=A.parse(ass);
+  assert.equal(sourceRows.length,85);assert.equal(expectedRows.length,80);
+  assert.equal(p.total,242);assert.equal(p.valid,240);assert.equal(p.excluded.length,2);
+  assert.equal(p.ambiguous,true);assert.equal(p.defaultId,null);
+  const t=p.tracks.find(t=>t.style==="Romaji"),s=A.selection(p,t.id);
+  assert.deepEqual(s.rows,expectedRows);assert.equal(s.selected,80);assert.equal(s.other,160);assert.equal(s.excluded,2);
+  const summary=A.replacementSummary(p,t.id,sourceRows,sourceRows.at(-1).end);
+  assert.equal(summary.previous.count,85);assert.equal(summary.next.count,80);
+  assert.equal(summary.startDelta,10);assert.equal(summary.endDelta,10);assert.equal(summary.outOfMedia,true);
+  assert.equal(A.replacementSummary(p,t.id,[],0).startDelta,null);
+  assert.throws(()=>A.replacementSummary(p,null,sourceRows),/choose_track/);
+  assert.equal(s.rows[0].words.filter(w=>w.rest).length,3);
+  assert.equal(s.rows[6].words.at(-1).text," ");
+});

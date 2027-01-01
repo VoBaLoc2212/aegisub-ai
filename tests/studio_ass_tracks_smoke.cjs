@@ -60,6 +60,8 @@ try{
  assert.ok(await ev('!document.querySelector(".ass-track-actions button:last-child").disabled'));
  assert.ok(await ev('document.querySelector(".ass-track-preview [role=status]").textContent.includes("Rows to import: 1")'));
  await ev('document.querySelector(".ass-track-actions button:last-child").click()');
+ await wait(()=>ev('document.querySelector(".studio-confirm")?.open'));
+ await ev('document.querySelector(".studio-confirm-actions button:last-child").click()');
  await wait(()=>ev('!document.querySelector(".ass-track-preview")&&$("meText").value==="Hi, ru"'));
  assert.equal(await ev('$("meRows").querySelectorAll("tr").length'),1);
  assert.equal(await ev('localStorage.getItem(editTimelineKey(state.job.id))'),null);
@@ -78,6 +80,8 @@ try{
    "Dialogue: 0,0:00:02.00,0:00:03.00,Romaji,,0,0,0,,{\\k100}unselected secret beta\n";
  await upload(exact);await preview();
  await ev('(()=>{const input=document.querySelector(".ass-track-option input");if(!input.checked)input.click();document.querySelector(".ass-track-actions button:last-child").click()})()');
+ await wait(()=>ev('document.querySelector(".studio-confirm")?.open'));
+ await ev('document.querySelector(".studio-confirm-actions button:last-child").click()');
  await wait(()=>ev('!document.querySelector(".ass-track-preview")&&$("meB").value==="0:00:01.70"'));
  assert.equal(await ev('feedbackDrafts.summary().drafts[0].origin'),"editor");
  await ev('$("meSave").click()');
