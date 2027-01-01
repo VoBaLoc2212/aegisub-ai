@@ -64,3 +64,6 @@ and [ADR 0052](adr/0052-explicit-local-review-ui.md).
 
 CL01 optional unapproved local drafts, disabled by default, are documented
 in [FEEDBACK_DRAFTS.md](FEEDBACK_DRAFTS.md). Explicit review remains independent.
+
+CL07's synthetic-only reference alignment, grouped review projection and
+deduplication boundary are documented in [REFERENCE_ALIGNMENT.md](REFERENCE_ALIGNMENT.md).
