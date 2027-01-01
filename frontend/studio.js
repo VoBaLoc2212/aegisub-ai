@@ -726,6 +726,12 @@ function editWaveViewport(width,anchor,total=0){
   const left=Math.max(0,Math.min(Math.round(anchor-w/2),total>0?total-w:Infinity));
   return {left,right:left+w};
 }
+function editWheelPanTarget(left,width,maximum,delta,mode=0){
+  if(!Number.isFinite(delta)||!delta||width<=0||maximum<=0)return left;
+  const fraction=Math.min(1,Math.abs(delta)/(mode===1?12:mode===2?1:400));
+  const step=Math.max(1,Math.round(width*fraction));
+  return Math.max(0,Math.min(maximum,left+Math.sign(delta)*step));
+}
 function editWaveGain(level){return Math.pow(2,(Math.max(0,Math.min(100,Number(level)||0))-50)/25)}
 function manualLabel(vi,en){return document.documentElement.lang?.startsWith("vi")?vi:en}
 function manualButtons(){
@@ -788,7 +794,7 @@ async function openManual(fromJob){
       </div>
       <div class="me-wave-panel" dir="ltr">
         <div class="me-wave-main">
-          <canvas id="meWave" height="110" aria-label="${t("Kéo mốc câu và karaoke để căn thời gian","Drag line and karaoke boundaries to time them")}"></canvas>
+          <canvas id="meWave" height="110" aria-label="${t("Lăn chuột để cuộn ngang · Chọn âm rồi Space để nghe · Kéo mốc để căn timing","Wheel to pan · Select a unit then Space to hear · Drag boundaries to time")}"></canvas>
           <input id="mePan" type="range" min="0" max="0" step="1" value="0" aria-label="${t("Cuộn vùng âm thanh","Scroll audio view")}" title="${t("Cuộn vùng âm thanh","Scroll audio view")}">
         </div>
         <div class="me-wave-sliders">
@@ -1047,7 +1053,7 @@ async function openManual(fromJob){
       };
       box.append(strip);marks();return;
     }
-    q("KaraHelp").textContent=t("Bấm âm để nghe đúng âm · Kéo vạch trên sóng để chỉnh timing","Click a unit to hear only that unit · Drag waveform boundaries");
+    q("KaraHelp").textContent=t("Bấm âm trên dải để nghe · Click waveform chọn âm · Space nghe âm","Click a strip unit to hear it · Click waveform to select · Space auditions");
     if(!draft.words.length){box.append(el("span",t("Chọn Tách / Gộp để chia karaoke theo ý muốn.","Choose Split / Merge to customize karaoke units."),"me-unit-empty"));return}
     const strip=el("div",undefined,"me-unit-strip");strip.setAttribute("role","group");strip.setAttribute("aria-label",t("Các âm karaoke","Karaoke units"));
     draft.words.forEach((w,i)=>{
@@ -1371,7 +1377,9 @@ async function openManual(fromJob){
     if(!waveClick||waveClick.pointerId!==e.pointerId)return;
     const c=waveClick;waveClick=null;
     if(!cancel&&!c.cancelled){
-      if(c.unit>=0)auditionUnit(c.unit);
+      if(c.unit>=0){
+        clearPlayback();media.pause();selectedUnit=c.unit;units();paint();
+      }
       else {if(!splitSession)selectedUnit=-1;manualSeek(c.time);units()}
     }
     if(canvas.hasPointerCapture?.(c.pointerId))canvas.releasePointerCapture(c.pointerId);
@@ -1386,10 +1394,20 @@ async function openManual(fromJob){
   q("Gain").oninput=()=>{waveGain=editWaveGain(q("Gain").value);q("Gain").setAttribute("aria-valuetext",waveGain.toFixed(2)+"×");paint()};
   q("Volume").oninput=()=>{media.volume=Number(q("Volume").value)/100;q("Volume").setAttribute("aria-valuetext",q("Volume").value+"%")};
   q("Gain").setAttribute("aria-valuetext","1.00×");q("Volume").setAttribute("aria-valuetext","100%");
-  q("Pan").oninput=()=>{
-    if(drag){syncWaveView();return}
-    const width=right-left;left=Number(q("Pan").value);right=left+width;syncWaveView();paint();
-  };
+  function panWaveTo(target){
+    if(drag||waveClick){syncWaveView();return}
+    const width=right-left,maximum=Number(q("Pan").max);
+    left=Math.max(0,Math.min(maximum,Math.round(target)));right=left+width;syncWaveView();paint();
+  }
+  q("Pan").oninput=()=>panWaveTo(Number(q("Pan").value));
+  canvas.addEventListener("wheel",e=>{
+    if(e.ctrlKey||e.metaKey)return;
+    const delta=e.deltaY||e.deltaX;if(!Number.isFinite(delta)||!delta)return;
+    e.preventDefault();
+    if(drag||waveClick)return;
+    const next=editWheelPanTarget(left,right-left,Number(q("Pan").max),delta,e.deltaMode);
+    if(next!==left)panWaveTo(next);
+  },{passive:false});
   function playbackButton(id,playing,label,key){
     const button=q(id);button.replaceChildren(document.createTextNode((playing?"Ⅱ ":"▶ ")+label+" "),el("kbd",key));
     button.setAttribute("aria-pressed",String(playing));

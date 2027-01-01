@@ -138,3 +138,24 @@ test("editor uses one Save changes action, no clear-draft action",()=>{
   assert.ok(!source.includes('q("Clear")'));
   assert.match(source,/state\.editedResult=updated;state\.result=updated\|\|base/);
 });
+test("wheel pan moves forward/back proportionally, clamped to the same viewport",()=>{
+  assert.equal(ctx.editWheelPanTarget(100,400,1000,100,0),200);
+  assert.equal(ctx.editWheelPanTarget(100,400,1000,-100,0),0);
+  assert.equal(ctx.editWheelPanTarget(100,400,1000,3,1),200);
+  assert.equal(ctx.editWheelPanTarget(100,400,1000,1,2),500);
+  assert.equal(ctx.editWheelPanTarget(5,10,500,-100,0),2);
+  assert.equal(ctx.editWheelPanTarget(5,10,500,1,0),6);
+  assert.equal(ctx.editWheelPanTarget(490,100,500,1000,0),500);
+  assert.equal(ctx.editWheelPanTarget(0,100,0,120,0),0);
+  assert.equal(ctx.editWheelPanTarget(300,100,500,0,0),300);
+  assert.equal(ctx.editWheelPanTarget(300,100,500,NaN,0),300);
+});
+test("waveform click selects without invoking autoplay, wheel is scoped to canvas",()=>{
+  const click=source.slice(source.indexOf("function finishWaveClick"),source.indexOf("canvas.onpointerup"));
+  assert.match(click,/clearPlayback\(\);media\.pause\(\);selectedUnit=c\.unit;units\(\);paint\(\)/);
+  assert.doesNotMatch(click,/auditionUnit\(/);
+  assert.match(source,/canvas\.addEventListener\("wheel",e=>\{/);
+  assert.match(source,/if\(e\.ctrlKey\|\|e\.metaKey\)return;/);
+  assert.match(source,/if\(drag\|\|waveClick\)return;/);
+  assert.match(source,/\},\{passive:false\}\);/);
+});
