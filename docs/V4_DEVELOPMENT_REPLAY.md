@@ -88,7 +88,4 @@ suggests boundary sensitivity but may be offset by worsened pairs.
 Coverage counts are not character edits. Recommend only supported Phase 1
 or Phase 2 work or stop; no automatic test inference or model release.
 
-This document describes the harness; actual outcomes and runtime belong
-in the subsequent aggregate Phase 0 report after both real commands
-complete. Synthetic tests use only invented fixtures and mock source
-artifacts, not real dataset replay.
+Both real commands completed under Issue #38. See the [Phase 0 diagnostic report](V4_PHASE0_DIAGNOSTIC_REPORT.md) for aggregate outcomes, runtime and conditional experiment decision. The synthetic tests use only invented fixtures and mock source artifacts.
