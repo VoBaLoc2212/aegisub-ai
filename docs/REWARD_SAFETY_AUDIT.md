@@ -1,11 +1,24 @@
 # F9a: conditional reward safety audit and reward card
 
 **Issue #110 / Roadmap #96; NO-GO for actual reward fitting or policy update.**
-This isolated preparation reads the synthetic candidate reports for
-#107, #108 and #109. Their integration is a separate prerequisite,
-not asserted by this branch. No actual supervised or learned reward
-was fitted; no real human, unseen recording, audio, model or frozen
-evidence is touched. The incumbent remains unchanged.
+This isolated preparation reads the synthetic reports for #107 and
+#109, now merged, and the #108 candidate awaiting integration.
+No actual supervised or learned reward was fitted; no real human,
+unseen recording, audio, model or frozen evidence is touched.
+The incumbent remains unchanged.
+
+Verified integration receipts for the prerequisites:
+
+| Issue | PR / verified head | Squash merge | Required CI |
+|---|---|---|---|
+| #107 | [#168](https://github.com/VoBaLoc2212/auto-subtitle-timing/pull/168), 62fb3549558b80892eb50dd188f092fe3b2c5bec | 285ba5b58df8f74fad4f43bf094ef612a0911855 | [53167434547](https://github.com/VoBaLoc2212/auto-subtitle-timing/actions/runs/53167434547), success |
+| #109 | [#169](https://github.com/VoBaLoc2212/auto-subtitle-timing/pull/169), 866f0202015ea9174dbfe2b2f5e20cfebbf0aab2 | 5bd8c5d122175e4418ceeb07c5db9eb360f88803 | [53168108358](https://github.com/VoBaLoc2212/auto-subtitle-timing/actions/runs/53168108358), success |
+| #108 | [#170](https://github.com/VoBaLoc2212/auto-subtitle-timing/pull/170), candidate 08b132668ad6ba3de28e389becbed3ae390a9e48 | pending final verification | [53168715149](https://github.com/VoBaLoc2212/auto-subtitle-timing/actions/runs/53168715149), pending at preparation |
+
+The #108 candidate already has local full verification (184 Node,
+871 Python: 869 passed, 2 skipped; 189 document checks).
+Its final receipt must be checked before integration of this task;
+the reported research disposition is no-go even with successful CI.
 
 ## Start condition and provenance
 
