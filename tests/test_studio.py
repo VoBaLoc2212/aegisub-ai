@@ -82,7 +82,7 @@ class StudioTests(unittest.TestCase):
                     self.assertEqual(asset.headers["cross-origin-resource-policy"],"same-origin")
                     self.assertEqual(asset.headers["x-content-type-options"],"nosniff")
                     self.assertNotIn(KEY,asset.text)
-                    self.assertEqual(len(asset.json()),291,locale)
+                    self.assertEqual(len(asset.json()),292,locale)
                 self.assertEqual(c.get("/api/v1/jobs").status_code,401)
                 for name in ("missing.json","zh-cn.json","en.JSON","en.json.bak",
                              "index.html","%2e%2e%2findex.html","nested%2fen.json",
