@@ -4,9 +4,9 @@ The Manual Editor's **Open ASS** opens a local, bounded discovery preview rather
 than flattening every Dialogue into a single track. Nothing is saved or
 collected by opening the preview. Select exactly one supported track and then
 explicitly import it; cancel leaves the editor untouched. The existing editor
-save flow remains separate. CL04 (#124) owns complete transactional replacement
-and provenance/undo refinements; this change does not verify recordings or
-create training labels.
+save flow remains separate. CL04 (#124) now adds complete transactional replacement and provenance/undo
+refinements; see [ASS_REPLACEMENT.md](ASS_REPLACEMENT.md). Import does not
+verify recordings or create training labels.
 
 ## Support matrix
 

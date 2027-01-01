@@ -665,6 +665,16 @@ Reproducible synthetic tests are in tests/studio_preview.test.js and
 tests/studio_playback_highlight_smoke.cjs. Run the latter with Node from
 the isolated Windows workspace worktree; it uses a silent generated WAV
 and synthetic canvas WebM, no private media.
+### Atomic full ASS replacement (issue #124)
+
+Open ASS previews counts, ranges, unsupported rows and possible timing
+offsets, then confirms replacement of the entire editable timeline (not
+append). Undo/redo restores the previous working draft and origin as
+one transaction; Save alone persists the selected track. The original AI
+result, media and prior saved timeline remain unchanged until a successful
+Save. Open ASS in the empty result area also supports a standalone,
+export-only editor without generation. Full behavior and synthetic evidence:
+[ASS_REPLACEMENT.md](ASS_REPLACEMENT.md).
 ### Local feedback review snapshot (roadmap #96)
 
 The explicit source-bound snapshot adapter is described in
