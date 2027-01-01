@@ -47,7 +47,7 @@ their own timing clock, show progress and cancel, abort/stale-guard
 on replacement/close. No fake waveform, project record, model or
 external upload.
 
-## Behavior reference and consequences
+## Consequences
 
 Official Aegisub audio_karaoke.cpp AcceptSplit (lines 411–420) and
 audio_timing_karaoke.cpp GetPrimaryPlaybackRange (lines 210–220)
@@ -66,7 +66,7 @@ request cannot promise immediate interruption of server-side decode;
 the backend bounds processing and removes its temporary input.
 Tests cover atomicity, timing preservation, rest ASS roundtrip,
 focused audition, actual pointer gestures and the mock frontend
-waveform contract; backend tests verify actual local extraction from synthetic WAV and MP4.
-The local front-end suite passes 49 tests, and the isolated Chrome
+waveform contract; backend tests verify actual local extraction from synthetic WAV, MP4 and a late-starting PCM MOV.
+The local front-end suite passes 50 tests, and the isolated Chrome
 scenario passes 14 interaction checks including grid status. No private
 media or native application access is required.
