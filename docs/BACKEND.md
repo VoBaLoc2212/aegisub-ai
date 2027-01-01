@@ -384,3 +384,7 @@ locked directory remains in quarantine and is reported in
 only committed deletion markers. Linked/reparse-point paths are rejected;
 unknown quarantine names are not purged. This is not an undo feature or
 secure erasure: users should export any desired artifacts before deletion.
+
+## Local feedback (F3)
+
+The explicit authenticated local contribution and receipt/withdrawal API is documented in [LOCAL_FEEDBACK_QUEUE.md](LOCAL_FEEDBACK_QUEUE.md). It never runs during ordinary subtitle save/export; no remote transport or training is enabled.
