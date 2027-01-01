@@ -52,8 +52,8 @@ def cache_view(r, cache_dir):
 def cohort_selection(rows,snapshot,extra,cohort):
     """A profile must select only verified train IDs, never held-out IDs."""
     timed={str(r["id"]) for r in rows if r["split"]=="train"}
-    weak=str(extra["id"])
-    full=timed|{weak}
+    weak={str(r["id"]) for r in (extra if isinstance(extra,list) else [extra])}
+    full=timed|weak
     if cohort is None:
         return full,None
     from .v4_cohort import read_cohort
@@ -63,7 +63,7 @@ def cohort_selection(rows,snapshot,extra,cohort):
         raise ValueError("Cohort includes unavailable or held-out train IDs")
     if (set(map(str,meta["selected_ids"]))!=selected
             or set(map(str,meta["timing_ids"]))!=selected&timed
-            or set(map(str,meta["recognition_only_ids"]))!=selected&{weak}
+            or set(map(str,meta["recognition_only_ids"]))!=selected&weak
             or meta["source_manifest_sha256"]!=snapshot["manifest_sha256"]):
         raise ValueError("Cohort profile identity mismatch")
     return selected,dict(meta,full_source_train_ids=sorted(full),
@@ -114,6 +114,26 @@ def cohort_optimization(parts,rows,extra_identity,cohort_info,stages):
 
 def collect(parent,cohort=None):
     rows,snapshot,extra=load_corpus(parent=parent)
+    return _collect_verified(rows,snapshot,extra,cohort)
+
+
+def collect_expanded(parent,root,feature_index,cohort=None):
+    """Opt-in staging/clip preflight; not a changed-corpus resume or train run."""
+    from .v4_expanded import verify_expanded, verify_feature_index
+    rows,snapshot,extra,lineage=verify_expanded(root,parent)
+    feature_id=verify_feature_index(rows,extra,feature_index)
+    result=_collect_verified(rows,snapshot,extra,cohort)
+    # Recheck exact receipt after loading the actual cached arrays.
+    index=inside(PROJECT,feature_index)
+    expected=json.loads(index.read_text(encoding="utf-8-sig"))
+    expected={str(e["id"]):(e["mixed"],e["foreground"]) for e in expected}
+    actual={e["id"]:(e["mixed"],e["foreground"]) for e in result[4]}
+    if actual!=expected or sha256(index)!=feature_id:
+        raise ValueError("Feature identity changed while collecting clips")
+    return result,lineage
+
+
+def _collect_verified(rows,snapshot,extra,cohort=None):
     selected,cohort_info=cohort_selection(rows,snapshot,extra,cohort)
     parts={"train":[],"validation":[]}
     identities=[]
@@ -153,38 +173,49 @@ def collect(parent,cohort=None):
                 continue
             for view in (x,fg):
                 parts[r["split"]].append(Clip(view,y,ids,a,b,lo,hi,str(r["id"])))
-    # Transcript-only recording: no per-frame timings, counts, or pseudo labels.
-    wav=inside(PROJECT,extra["wav"])
-    transcripts=inside(PROJECT,extra["transcripts"])
-    x,h=cache_view(extra,CACHE)
-    fg,hfg=cache_view(extra,FOREGROUND)
-    if len(x)!=len(fg) or abs(len(x)-float(extra["audio_seconds"])*50)>2:
-        raise ValueError("Transcript-only clock mismatch")
-    identities.append(dict(id=str(extra["id"]),split="train",mixed=h,foreground=hfg))
+    # Transcript-only sources: no per-frame timings, counts, or pseudo labels.
     n_extra=0
-    use_weak=str(extra["id"]) in selected
-    if use_weak:
-        for s in transcripts.read_text(encoding="utf8").splitlines():
-            row=json.loads(s)
-            a=max(0,row["clip_start_cs"]//2)
-            b=min(len(x),(row["clip_end_cs"]+1)//2)
-            ids=encode_text(row["units"])
-            if not ids or b-a<minimum_frames(ids):
-                omitted["train"]["clips"]+=2
-                omitted["train"]["characters"]+=2*len(ids)
-                continue
-            for view in (x,fg):
-                parts["train"].append(Clip(view,None,ids,a,b,a,b,str(extra["id"])))
-                n_extra+=1
-    if (use_weak and not n_extra) or not all(parts.values()):
+    weak_identities={}
+    expanded=isinstance(extra,list)
+    for weak in extra if expanded else [extra]:
+        wav=inside(PROJECT,weak["wav"])
+        transcripts=inside(PROJECT,weak["transcripts"])
+        x,h=cache_view(weak,CACHE)
+        fg,hfg=cache_view(weak,FOREGROUND)
+        if len(x)!=len(fg) or abs(len(x)-float(weak["audio_seconds"])*50)>2:
+            raise ValueError("Transcript-only clock mismatch")
+        sid=str(weak["id"])
+        identities.append(dict(id=sid,split="train",mixed=h,foreground=hfg))
+        usable=0
+        if sid in selected:
+            for line in transcripts.read_text(encoding="utf-8-sig" if expanded else "utf8").splitlines():
+                if expanded and not line.strip():
+                    continue
+                row=json.loads(line)
+                a=max(0,row["clip_start_cs"]//2)
+                b=min(len(x),(row["clip_end_cs"]+1)//2)
+                ids=encode_text(row["units"])
+                if not ids or b-a<minimum_frames(ids):
+                    omitted["train"]["clips"]+=2
+                    omitted["train"]["characters"]+=2*len(ids)
+                    continue
+                for view in (x,fg):
+                    parts["train"].append(Clip(view,None,ids,a,b,a,b,sid))
+                    usable+=1
+            if not usable:
+                raise ValueError("Missing training data")
+        n_extra+=usable
+        weak_identities[sid]=dict(audio=sha256(wav),group=str(weak["group"]),transcript=sha256(transcripts))
+    if not all(parts.values()):
         raise ValueError("Missing training data")
-    extra_identity=dict(audio=sha256(wav),group=str(extra["group"]),transcript=sha256(transcripts))
+    extra_identity=weak_identities if expanded else next(iter(weak_identities.values()))
     result=(parts,rows,snapshot,extra_identity,identities,omitted,n_extra)
-    if cohort_info is not None:
+    if cohort_info is not None or expanded:
         actual={p.row for p in parts["train"] if p.ids or p.y is not None}
         if actual!=selected:
             raise ValueError("Selected cohort includes a row without usable optimization clips")
-        return (*result,cohort_info)
+        if cohort_info is not None:
+            return (*result,cohort_info)
     return result
 
 
