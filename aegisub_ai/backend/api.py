@@ -1,4 +1,4 @@
-"""Authenticated loopback FastAPI backend for persistent Aegisub AI jobs."""
+"""Authenticated loopback FastAPI backend for persistent Auto Subtitle Timing jobs."""
 
 import hmac
 import hashlib
@@ -111,7 +111,7 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
                 manager.stop()
 
     app = FastAPI(
-        title="Aegisub AI Backend", version="1.0.0",
+        title="Auto Subtitle Timing Backend", version="1.0.0",
         description="Local job API for audio/video karaoke generation, datasets and supervised training.",
         lifespan=lifespan,
     )

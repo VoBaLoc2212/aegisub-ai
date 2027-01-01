@@ -22,7 +22,7 @@ def main():
     p.add_argument("--interactive", action="store_true")
     a = p.parse_args()
     if a.interactive:
-        print("Aegisub AI · Học từ audio gốc và ASS thủ công")
+        print("Auto Subtitle Timing · Học từ audio gốc và ASS thủ công")
         print(
             "Đặt các cặp cùng tên trong dataset/train. Có thể để bài kiểm tra trong dataset/test."
         )

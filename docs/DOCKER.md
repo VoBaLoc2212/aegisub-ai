@@ -78,7 +78,7 @@ docker compose ps
 Invoke-RestMethod http://127.0.0.1:8765/ready
 ```
 
-Open [Aegisub-AI Studio](http://127.0.0.1:8765/studio) or
+Open [Auto Subtitle Timing Studio](http://127.0.0.1:8765/studio) or
 [Swagger API](http://127.0.0.1:8765/docs).
 Compose uses `pull_policy: never` for both local application images
 (`aegisub-ai-frontend:local` and `aegisub-ai-backend:local`), so startup does
@@ -183,3 +183,10 @@ mounts, and security settings were statically validated with the installed
 Compose CLI and local configuration unit tests. No Docker engine image pull, build, container startup, or
 real inference run is claimed here. Windows local backend tests and Studio frontend tests are
 separate from Docker runtime verification.
+
+## Repository rename compatibility
+
+The source project is now Auto Subtitle Timing. The existing Compose project
+name and local image tags remain unchanged deliberately so existing local
+containers, images, volume and command workflows do not fork into a second
+runtime. New clones use the renamed GitHub repository.

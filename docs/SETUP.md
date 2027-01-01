@@ -14,8 +14,8 @@ to the models.
 Install Python 3.12 and Git. Clone the public source repository and run:
 
 ```powershell
-git clone https://github.com/VoBaLoc2212/aegisub-ai.git
-cd aegisub-ai
+git clone https://github.com/VoBaLoc2212/auto-subtitle-timing.git
+cd auto-subtitle-timing
 .\setup.bat
 .\studio.bat
 ```

@@ -1,4 +1,4 @@
-# Aegisub AI Studio
+# Auto Subtitle Timing Studio
 
 [README](../README.md) · [Architecture](ARCHITECTURE.md) · [Backend API](BACKEND.md) · [Docker Compose](DOCKER.md) · [Workspace rule](WORKSPACE.md)
 

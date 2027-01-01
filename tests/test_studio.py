@@ -34,7 +34,7 @@ class StudioTests(unittest.TestCase):
             page=c.get("/studio")
             self.assertEqual(page.status_code,200)
             self.assertIn(KEY,page.text)
-            self.assertIn("Aegisub AI Studio",page.text)
+            self.assertIn("Auto Subtitle Timing Studio",page.text)
             self.assertIn("frame-ancestors 'none'",page.headers["content-security-policy"])
             self.assertEqual(page.headers["cache-control"],"no-store")
             for name in ("studio.js","studio.css"):
