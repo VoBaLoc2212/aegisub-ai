@@ -9,7 +9,15 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
 from .manager import PROJECT
 
-ASSETS={"studio.css":"text/css","studio.js":"application/javascript"}
+ASSETS={"studio.css":"text/css","studio.js":"application/javascript","i18n.js":"application/javascript"}
+LOCALE_IDS=frozenset({
+    'ar', 'be', 'bg', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'eu', 'fa',
+    'fi', 'fr-FR', 'gl', 'hu', 'id', 'it', 'ja', 'ko', 'lt', 'nl', 'pl', 'pt-BR',
+    'pt-PT', 'ru', 'sr-Cyrl-RS', 'sr-Latn-RS', 'sv', 'th', 'tr', 'uk-UA', 'vi', 'zh-CN', 'zh-TW',
+})
+LOCALE_ASSETS={locale+'.json' for locale in LOCALE_IDS}
+ASSET_HEADERS={"Cache-Control":"no-store","Cross-Origin-Resource-Policy":"same-origin",
+               "X-Content-Type-Options":"nosniff"}
 HEADERS={
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; "
                                "connect-src 'self'; media-src 'self' blob:; img-src 'self' data: blob:; "
@@ -52,10 +60,37 @@ def install_studio(app,token,directory=None):
         page=page.replace("__STUDIO_CONTAINER__","1" if os.environ.get("AEGISUB_STUDIO_CONTAINER")=="1" else "0")
         return HTMLResponse(page,headers=HEADERS)
 
+    def confined_asset(candidate: Path, parent: Path):
+        """Only regular files at the exact expected path; do not follow aliases."""
+        try:
+            path=candidate.resolve()
+            if path!=candidate or path.parent!=parent or not path.is_file():
+                raise HTTPException(404,"Studio asset not found")
+        except (OSError, RuntimeError):
+            raise HTTPException(404,"Studio asset not found") from None
+        return path
+
     @app.get("/studio/assets/{name}",include_in_schema=False)
     def asset(name:str):
-        path=(directory/name).resolve()
-        if name not in ASSETS or path.parent!=directory or not path.is_file():
+        if name not in ASSETS:
             raise HTTPException(404,"Studio asset not found")
-        return FileResponse(path,media_type=ASSETS[name],headers={"Cache-Control":"no-store",
-                            "Cross-Origin-Resource-Policy":"same-origin","X-Content-Type-Options":"nosniff"})
+        path=confined_asset(directory/name,directory)
+        return FileResponse(path,media_type=ASSETS[name],headers=ASSET_HEADERS)
+
+    @app.get("/studio/assets/locales/",include_in_schema=False)
+    def locale_directory():
+        raise HTTPException(404,"Studio asset not found")
+
+    @app.get("/studio/assets/locales/{name}",include_in_schema=False)
+    def locale_asset(name:str):
+        if name not in LOCALE_ASSETS:
+            raise HTTPException(404,"Studio asset not found")
+        # A redirected/symlinked locales directory is not an authorized asset root.
+        root=directory/"locales"
+        try:
+            if root.resolve()!=root:
+                raise HTTPException(404,"Studio asset not found")
+        except (OSError, RuntimeError):
+            raise HTTPException(404,"Studio asset not found") from None
+        path=confined_asset(root/name,root)
+        return FileResponse(path,media_type="application/json",headers=ASSET_HEADERS)

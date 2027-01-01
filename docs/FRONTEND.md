@@ -200,3 +200,56 @@ original source media, training data and model files are protected. The
 UI refreshes history after success and clears the current editor only when
 its selected project was actually deleted. Skipped jobs and outstanding
 filesystem cleanup are reported rather than implying everything was erased.
+
+## Interface language
+
+Studio's **Ngôn ngữ** (Language) setting switches the application interface
+without creating, restarting or changing an AI job. The choice is stored
+under `studio.locale` in the current browser's localStorage, independently
+of the light/dark theme. Vietnamese remains the default for existing
+usage. Invalid or unavailable preferences do not make the application
+unusable: the last valid language or built-in Vietnamese/English catalog
+remains available. No cloud translation or external script is used.
+
+This is interface localization, not a new speech-recognition model or a
+change to the input lyrics language. The locale set matches the [Aegisub
+development translation list](https://github.com/TypesettingTools/Aegisub/blob/master/po/LINGUAS)
+as inspected 2027-01-01: 34 translated catalogs plus English, for **35
+locale choices**. The stable v3.5.1 list has 33 translations plus English
+(34); Swedish is included to match the current development list.
+
+| Locales | IDs |
+|---|---|
+| Arabic, Belarusian, Bulgarian, Catalan, Czech, Danish | ar, be, bg, ca, cs, da |
+| German, Greek, English, Spanish, Basque, Persian | de, el, en, es, eu, fa |
+| Finnish, French, Galician, Hungarian, Indonesian, Italian | fi, fr-FR, gl, hu, id, it |
+| Japanese, Korean, Lithuanian, Dutch, Polish | ja, ko, lt, nl, pl |
+| Brazilian/European Portuguese, Russian, Serbian Cyrillic/Latin | pt-BR, pt-PT, ru, sr-Cyrl-RS, sr-Latn-RS |
+| Swedish, Thai, Turkish, Ukrainian, Vietnamese, Chinese Simplified/Traditional | sv, th, tr, uk-UA, vi, zh-CN, zh-TW |
+
+The independently authored offline catalogs in `frontend/locales/` have
+274 stable message keys each (9,590 catalog entries in total). The
+interpolation validator rejects missing/extra keys, empty strings and
+different placeholder sets. English and Vietnamese have synchronized
+built-in fallback copies in `frontend/i18n.js`; the remaining catalogs
+are loaded only from same-origin whitelisted static URLs.
+
+Static leaf labels, accessible labels, titles, placeholders and dynamically
+bound labels can be translated without replacing the user's lyrics,
+filenames, backend logs, model IDs or exact output timings. Arabic and
+Persian use RTL interface direction; the timeline/canvas seek axis,
+numeric timecodes, media controls and ASS export remain LTR. Mixed-script
+display names may be bidi-isolated for readability, but the original
+filename or lyrics are never changed before API submission or export.
+Backend-specific error detail and log text may remain in its original
+language. Languages are authored translations, not certified professional
+localizations; native-speaker review remains welcome.
+
+Local FastAPI serves `/studio/assets/i18n.js` and only the 35 known
+`/studio/assets/locales/<locale>.json` assets with same-origin,
+no-store and nosniff headers. Unknown names, path escapes and symlinked
+aliases are rejected. Static source catalogs contain no API key and do
+not authorize API calls. Docker's frontend build copies only these assets
+and uses the same exact allowlist in Nginx; the private API and job data
+remain behind the existing backend. No Docker image build/pull or live
+container restart is part of localization verification.

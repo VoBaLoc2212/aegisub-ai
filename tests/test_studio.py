@@ -5,9 +5,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from aegisub_ai.backend.api import create_app
+from aegisub_ai.backend.studio import install_studio, LOCALE_IDS
 
 KEY="studio-local-test-key-not-production-123456"
 
@@ -37,12 +39,84 @@ class StudioTests(unittest.TestCase):
             self.assertIn("Auto Subtitle Timing Studio",page.text)
             self.assertIn("frame-ancestors 'none'",page.headers["content-security-policy"])
             self.assertEqual(page.headers["cache-control"],"no-store")
-            for name in ("studio.js","studio.css"):
+            for name in ("studio.js","studio.css","i18n.js"):
                 asset=c.get("/studio/assets/"+name)
                 self.assertEqual(asset.status_code,200)
                 self.assertNotIn(KEY,asset.text)
             self.assertEqual(c.get("/studio/assets/index.html").status_code,404)
             self.assertEqual(c.get("/api/v1/jobs").status_code,401)
+
+    def test_exact_locale_assets_are_static_and_do_not_grant_api_access(self):
+        # Locale catalogs are public source UI text, never authenticated data.
+        # Direct loopback and unauthenticated remote clients receive only the
+        # same source bytes; API access still requires its independent key.
+        for host in ("127.0.0.1","192.0.2.1"):
+            with self.client(host) as c:
+                self.assertEqual(len(LOCALE_IDS),35)
+                for locale in sorted(LOCALE_IDS):
+                    asset=c.get(f"/studio/assets/locales/{locale}.json")
+                    self.assertEqual(asset.status_code,200,locale)
+                    self.assertTrue(asset.headers["content-type"].startswith("application/json"))
+                    self.assertEqual(asset.headers["cache-control"],"no-store")
+                    self.assertEqual(asset.headers["cross-origin-resource-policy"],"same-origin")
+                    self.assertEqual(asset.headers["x-content-type-options"],"nosniff")
+                    self.assertNotIn(KEY,asset.text)
+                    self.assertEqual(len(asset.json()),274,locale)
+                self.assertEqual(c.get("/api/v1/jobs").status_code,401)
+                for name in ("missing.json","zh-cn.json","en.JSON","en.json.bak",
+                             "index.html","%2e%2e%2findex.html","nested%2fen.json",
+                             "%2e%2e%252findex.html"):
+                    self.assertEqual(c.get("/studio/assets/locales/"+name).status_code,404,name)
+        with self.client() as c:
+            self.assertEqual(c.get("/studio/assets/locales/en.json",
+                                   headers={"Host":"evil.example"}).status_code,400)
+
+    def test_locale_allowlist_does_not_serve_extra_files_or_private_paths(self):
+        # Isolated source fixture; no actual frontend files are modified.
+        directory=self.root/"source";directory.mkdir()
+        locales=directory/"locales";locales.mkdir()
+        (locales/"en.json").write_text('{"ok":"fixture"}',encoding="utf8")
+        (locales/"private.json").write_text(KEY,encoding="utf8")
+        (directory/"private.txt").write_text(KEY,encoding="utf8")
+        (directory/"index.html").write_text("__STUDIO_API_KEY__",encoding="utf8")
+        (locales/"nested").mkdir()
+        (locales/"nested"/"en.json").write_text(KEY,encoding="utf8")
+        app=FastAPI();install_studio(app,KEY,directory=directory)
+        with TestClient(app) as c:
+            self.assertEqual(c.get("/studio/assets/locales/en.json").json(),{"ok":"fixture"})
+            for url in ("/studio/assets/locales/private.json",
+                        "/studio/assets/locales/nested/en.json",
+                        "/studio/assets/locales/../private.txt",
+                        "/studio/assets/locales/%2e%2e%2fprivate.txt",
+                        "/studio/assets/locales/index.html",
+                        "/studio/assets/private.txt",
+                        "/studio/assets/locales/"):
+                r=c.get(url,follow_redirects=False)
+                self.assertEqual(r.status_code,404,url)
+                self.assertNotIn(KEY,r.text)
+
+    def test_locale_assets_reject_symlinked_file_and_directory(self):
+        directory=self.root/"symlink_source";directory.mkdir()
+        locales=directory/"locales";locales.mkdir()
+        private=self.root/"private.json";private.write_text(KEY,encoding="utf8")
+        try:
+            (locales/"en.json").symlink_to(private)
+        except (OSError,NotImplementedError):
+            self.skipTest("symlinks unavailable in this Windows execution context")
+        app=FastAPI();install_studio(app,KEY,directory=directory)
+        with TestClient(app) as c:
+            self.assertEqual(c.get("/studio/assets/locales/en.json").status_code,404)
+        # The locales directory itself must not resolve to another directory.
+        (locales/"en.json").unlink()
+        locales.rmdir()
+        external=self.root/"elsewhere";external.mkdir()
+        (external/"en.json").write_text(KEY,encoding="utf8")
+        try:
+            locales.symlink_to(external,target_is_directory=True)
+        except (OSError,NotImplementedError):
+            self.skipTest("directory symlinks unavailable")
+        with TestClient(app) as c:
+            self.assertEqual(c.get("/studio/assets/locales/en.json").status_code,404)
 
     def test_remote_cannot_read_key(self):
         with patch.dict(os.environ,{"AEGISUB_STUDIO_CONTAINER":"0"}):

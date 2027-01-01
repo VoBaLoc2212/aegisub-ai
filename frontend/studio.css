@@ -137,3 +137,34 @@
 /* History actions preserve the existing list/sidebar geometry. */
 .history-actions{display:flex;gap:6px;flex-wrap:wrap}.history-actions button{flex:1;min-width:0;white-space:normal}
 @media(max-width:900px){.history-actions{order:5;flex-basis:100%}}
+/* Localized controls use the original header geometry; text may wrap in
+   constrained viewports, but the editor's timeline axis remains invariant. */
+.language-setting{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;font-size:12px;color:var(--muted)}
+.language-setting select{width:auto;max-width:13rem;min-width:0;font-size:12px;padding:5px 7px}
+.header-actions{flex-wrap:wrap;min-width:0;justify-content:flex-end}
+.field-grid label>strong,.field-foot label>strong,#authForm label>strong,label[for=lyrics]>strong{font-weight:inherit}
+#timeline,.timeline-heading .mono,#durationBadge,#progressText,input[type=number],.player-stage,.preview-caption{direction:ltr;unicode-bidi:isolate}
+#fileName,.job-item b{unicode-bidi:plaintext;overflow-wrap:anywhere}
+[dir=rtl] .sidebar{border-right:0;border-left:1px solid var(--edge)}
+[dir=rtl] .job-item,[dir=rtl] .mode-choice,[dir=rtl] th,[dir=rtl] .export-card p:last-child{text-align:right}
+[dir=rtl] .step{border-right:0;border-left:1px solid var(--edge)}
+[dir=rtl] .step:last-child{border-left:0}
+[dir=rtl] .advanced summary span{margin-left:8px;margin-right:auto}
+[dir=rtl] .search span{left:auto;right:11px}
+[dir=rtl] .search input{padding:8px 29px 8px 10px!important}
+[dir=rtl] .badge+.badge{margin-left:0;margin-right:3px}
+/* Times remain left-to-right even when subtitle columns mirror. */
+[dir=rtl] #lineRows td:nth-child(1),[dir=rtl] #lineRows td:nth-child(2),[dir=rtl] #lineRows td:nth-child(3),[dir=rtl] .unit small{direction:ltr;unicode-bidi:isolate;text-align:right}
+:root:not([data-theme="dark"])[dir=rtl] tbody tr.selected{box-shadow:inset -3px 0 #306bb3}
+@media(max-width:900px){[dir=rtl] .sidebar{border-left:0;border-right:0}[dir=rtl] .brand{margin-right:0;margin-left:auto}}
+@media(max-width:620px){.language-setting{gap:5px;font-size:11px}.language-setting select{font-size:11px;max-width:10rem}}
+
+/* Localized labels and long job names must not widen the mobile page. */
+.topbar>div:first-child{min-width:0;overflow-wrap:anywhere}
+@media(max-width:620px){
+  .topbar{flex-wrap:wrap}
+  .topbar>div:first-child{flex:1 1 100%}
+  .header-actions{flex:1 1 100%;flex-direction:row;justify-content:flex-start;align-items:center;flex-wrap:wrap;max-width:100%}
+  .theme-setting,.language-setting,.connection{max-width:100%;white-space:normal}
+  .theme-setting select,.language-setting select{max-width:100%}
+}

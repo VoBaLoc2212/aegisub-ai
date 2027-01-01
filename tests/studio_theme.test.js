@@ -50,7 +50,7 @@ test("timeline palette switches between distinct colors matching both legends",(
 test("default page has an accessible two-option selector; classic overrides are scoped",()=>{
   const html=fs.readFileSync(path.join(root,"frontend","index.html"),"utf8");
   assert.match(html,/<html[^>]*data-theme="light"/);
-  assert.match(html,/<label[^>]*for="themeSelect"[^>]*>.*<select id="themeSelect">.*<option value="light">.*<option value="dark">/);
+  assert.match(html,/<label[^>]*for="themeSelect"[^>]*>.*<select id="themeSelect">.*<option value="light"[^>]*>.*<option value="dark"[^>]*>/);
   const css=fs.readFileSync(path.join(root,"frontend","studio.css"),"utf8");
   const light=css.split("/* Classic desktop-inspired palette.")[1].split("/* The selector")[0];
   for(const line of light.split("\n")){
