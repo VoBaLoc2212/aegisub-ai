@@ -177,3 +177,6 @@ synthetic 85-to-80 browser replacement smoke includes the non-default
 ordinal warning check (track 2 versus waveform ordinal 0) and preserves
 ordinary Save/export. This issue deliberately does not activate actual
 pairing or alter existing recognition/timing systems.
+
+CL07's synthetic-only reference alignment, grouped review projection and
+deduplication boundary are documented in [REFERENCE_ALIGNMENT.md](REFERENCE_ALIGNMENT.md).

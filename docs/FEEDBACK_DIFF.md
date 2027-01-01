@@ -99,3 +99,6 @@ signed unit deltas, exact whitespace, timed rests, intentional style,
 explicit unchanged confirmation, ASS k/kf roundtrip and bounded blocks.
 These are fixture results, not real-song model accuracy or validation.
 No media, training dataset, checkpoint or frozen holdout is accessed.
+
+CL07's synthetic-only reference alignment, grouped review projection and
+deduplication boundary are documented in [REFERENCE_ALIGNMENT.md](REFERENCE_ALIGNMENT.md).
