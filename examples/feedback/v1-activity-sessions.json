@@ -1,0 +1,97 @@
+{
+  "budget": 4,
+  "sessions": [
+    {
+      "id": "A",
+      "checks": 0,
+      "activity": [],
+      "decision": "missing"
+    },
+    {
+      "id": "B",
+      "checks": 0,
+      "activity": [
+        "export"
+      ],
+      "decision": "confirmed_unchanged"
+    },
+    {
+      "id": "C",
+      "checks": 3,
+      "activity": [
+        "retry"
+      ],
+      "decision": "correction"
+    },
+    {
+      "id": "D",
+      "checks": 1,
+      "activity": [
+        "retry",
+        "regeneration"
+      ],
+      "decision": "correction"
+    },
+    {
+      "id": "E",
+      "checks": 0,
+      "activity": [
+        "edited_save"
+      ],
+      "decision": "correction"
+    },
+    {
+      "id": "F",
+      "checks": 8,
+      "activity": [
+        "export"
+      ],
+      "decision": "correction"
+    },
+    {
+      "id": "G",
+      "checks": 6,
+      "activity": [
+        "retry"
+      ],
+      "decision": "confirmed_unchanged"
+    },
+    {
+      "id": "H",
+      "checks": 2,
+      "activity": [
+        "edited_save",
+        "retry"
+      ],
+      "decision": "missing"
+    },
+    {
+      "id": "I",
+      "checks": 10,
+      "activity": [],
+      "decision": "correction"
+    },
+    {
+      "id": "J",
+      "checks": 4,
+      "activity": [
+        "export"
+      ],
+      "decision": "confirmed_unchanged"
+    },
+    {
+      "id": "K",
+      "checks": 1,
+      "activity": [
+        "edited_save"
+      ],
+      "decision": "uncertain"
+    },
+    {
+      "id": "L",
+      "checks": 2,
+      "activity": [],
+      "decision": "confirmed_unchanged"
+    }
+  ]
+}

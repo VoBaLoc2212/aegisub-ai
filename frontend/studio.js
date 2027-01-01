@@ -38,7 +38,7 @@ async function health(){
 }
 function setStep(n){for(let i=1;i<=3;i++)$("step"+i).className="step "+(i===n?"active":i<n?"done":"")}
 function updateLyrics(){const text=$("lyrics").value;$("lyricsCount").textContent=tx("lyrics.count",{lines:text.split(/\r?\n/).filter(x=>x.trim()).length,characters:text.length},"{lines} câu · {characters} ký tự")}
-function stopPoll(){clearTimeout(state.timer);state.timer=null;state.seq++}
+function stopPoll(){clearTimeout(state.timer);state.timer=null;state.seq++;reviewActivityPending=null}
 function clearResult(){feedbackInvalidate("source_changed");$("reattachPreview").hidden=true;state.result=null;state.originalResult=null;state.editedResult=null;state.retry=null;state.retryPending=false;state.retrySelection.clear();state.audition=null;$("retryControls").hidden=true;$("retryComparison").hidden=true;$("exportCard").hidden=false;state.selectedLine=-1;state.playhead=0;$("resultContent").hidden=true;$("resultEmpty").hidden=false;$("resultState").textContent=tx("result.empty",{},"Chưa có kết quả");$("previewEmptyResult").hidden=false;$("timelineInfo").textContent=tx("timeline.pending",{},"Sẽ hiển thị sau khi AI hoàn tất");$("karaokePreviewControls").hidden=true;stopCaptionFrame();resetCaption();resetPlaybackRows();$("lineRows").replaceChildren();updatePlaybackPosition(true)}
 function clearJob(){stopPoll();state.job=null;clearResult();$("jobStatus").hidden=true;$("workspaceTitle").textContent=tx("workspace.title",{},"Tạo phụ đề từ âm thanh");setStep(1);renderJobs()}
 function newProject(preserveLyrics=false){if(state.uploading)return;clearJob();state.file=null;detachMedia();$("media").value="";$("dropzone").hidden=false;$("fileCard").hidden=true;if(!preserveLyrics){$("lyrics").value="";$("lyricsFile").value="";}updateLyrics();notice("");$("searchLines").value="";$("onlyCheck").checked=false}
@@ -113,6 +113,7 @@ async function deleteHistory(all=false){
     const removed=new Set(result.deleted);
     for(const id of removed){state.files.delete(id);try{window.localStorage.removeItem(editTimelineKey(id))}catch{}}
     void feedbackDrafts?.removeProjects([...removed]);
+    void reviewActivity?.removeProjects([...removed]);
     if(state.job&&removed.has(state.job.id))newProject();
     await refreshJobs();
     const pending=result.cleanup_pending.length,skipped=new Set([...previewSkipped,...result.skipped].map(x=>x.id)).size;
@@ -145,11 +146,11 @@ async function submit(e){e.preventDefault();if(state.uploading)return;if(!state.
   state.uploading=true;$("generate").disabled=true;$("newProject").disabled=true;$("replaceFile").disabled=true;$("jobStatus").hidden=false;$("statusLabel").textContent=tx("upload.importing",{},"Đang nhập media");$("stageText").textContent=tx("upload.start",{},"Bắt đầu upload…");$("jobIdText").textContent="";$("jobProgress").value=0;$("progressText").textContent="0%";$("cancelJob").hidden=true;setStep(2);notice("");const submittedFile=state.file;
   try{const job=await upload(form);if(!job?.id)throw Error(tx("error.invalid_job",{},"Backend trả về job không hợp lệ"));state.files.set(job.id,submittedFile);await openJob(job.id,job);await refreshJobs()}catch(err){$("statusLabel").textContent=tx("upload.failure",{},"Upload thất bại");$("stageText").textContent=err.message;notify("error.job_create",{detail:err.message},"error","Không thể tạo job: {detail}");setStep(1)}finally{state.uploading=false;$("newProject").disabled=false;$("replaceFile").disabled=false;$("generate").disabled=!state.ready}
 }
-async function openJob(id,initial=null){stopPoll();const seq=state.seq;clearResult();$("jobStatus").hidden=false;$("logText").textContent=tx("job.no_log",{},"Chưa có log.");try{const job=initial||await json("/jobs/"+id);if(seq!==state.seq)return;state.job=job;const file=state.files.get(id)||state.files.get(job.params?.media_source_id)||state.files.get(job.params?.source_job_id);if(file)state.files.set(id,file);showFile(file||null);if(!file)$("previewNote").textContent=tx("preview.saved",{},"Dự án đã lưu vẫn xuất được ASS. Có thể chọn lại media đúng phiên bản để xem trước.");upsertJob(job);renderJob(job);if(terminal.has(job.status)){if(job.status==="succeeded")await loadResult(id,seq);else await loadLog(id,seq)}else state.timer=setTimeout(()=>poll(id,seq),850)}catch(e){if(seq===state.seq){notify("error.job_open",{detail:e.message},"error","Không mở được job: {detail}");$("jobStatus").hidden=true}}}
+async function openJob(id,initial=null,activity=null){stopPoll();const seq=state.seq;reviewActivityPending=activity?{id,token:activity}:null;clearResult();$("jobStatus").hidden=false;$("logText").textContent=tx("job.no_log",{},"Chưa có log.");try{const job=initial||await json("/jobs/"+id);if(seq!==state.seq)return;state.job=job;const file=state.files.get(id)||state.files.get(job.params?.media_source_id)||state.files.get(job.params?.source_job_id);if(file)state.files.set(id,file);showFile(file||null);if(!file)$("previewNote").textContent=tx("preview.saved",{},"Dự án đã lưu vẫn xuất được ASS. Có thể chọn lại media đúng phiên bản để xem trước.");upsertJob(job);renderJob(job);if(terminal.has(job.status)){if(job.status==="succeeded")await loadResult(id,seq);else await loadLog(id,seq)}else state.timer=setTimeout(()=>poll(id,seq),850)}catch(e){if(seq===state.seq){notify("error.job_open",{detail:e.message},"error","Không mở được job: {detail}");$("jobStatus").hidden=true}}}
 function renderJob(job){rawUi($("workspaceTitle"),jobName(job));$("jobStatus").hidden=false;$("statusLabel").textContent=statusNames[job.status]||job.status;const stage=job.progress?.stage||job.status;const percent=Math.max(0,Math.min(100,Number(job.progress?.percent)||0));$("stageText").textContent=(stageNames[stage]||stage)+(job.progress?.detail?" · "+job.progress.detail:"");$("jobProgress").value=percent;$("progressText").textContent=percent+"%";$("jobIdText").textContent=tx("job.id",{id:job.id.slice(0,12)},"Job {id}");$("cancelJob").hidden=terminal.has(job.status);$("cancelJob").disabled=!!job.cancel_requested;setStep(job.status==="succeeded"?3:2);if(job.status==="failed")notice(job.error||tx("error.job_failed",{},"Backend không xử lý được job. Xem log."),"error");else if(job.status==="cancelled")notify("notice.job_cancelled",{},"","Đã hủy job. Không có file được xuất.");}
 async function poll(id,seq){if(seq!==state.seq)return;try{const job=await json("/jobs/"+id);if(seq!==state.seq)return;state.job=job;renderJob(job);upsertJob(job);if(terminal.has(job.status)){if(job.status==="succeeded")await loadResult(id,seq);else await loadLog(id,seq);return}if($("jobLog").open)await loadLog(id,seq)}catch(e){if(seq!==state.seq)return;notify("error.connection_retry",{detail:e.message},"error","Mất kết nối tạm thời: {detail}. Đang thử lại…")}if(seq===state.seq)state.timer=setTimeout(()=>poll(id,seq),1200)}
 async function loadLog(id=state.job?.id,seq=state.seq){if(!id||!state.key)return;try{const res=await api("/jobs/"+id+"/log?tail_bytes=12000");const text=await res.text();if(seq===state.seq){if(text)rawUi($("logText"),text);else msgUi($("logText"),"job.no_log",{},"Chưa có log.")}}catch(e){if(seq===state.seq)rawUi($("logText"),e.message)}}
-async function cancel(){if(!state.job||terminal.has(state.job.status))return;const id=state.job.id;try{$("cancelJob").disabled=true;const job=await json("/jobs/"+id+"/cancel",{method:"POST"});if(state.job?.id!==id)return;state.job=job;renderJob(job);upsertJob(job);notify("notice.cancel_requested",{},"","Đã gửi yêu cầu hủy job.")}catch(e){notify("error.cancel",{detail:e.message},"error","Không hủy được: {detail}");$("cancelJob").disabled=false}}
+async function cancel(){if(!state.job||terminal.has(state.job.status))return;reviewActivityPending=null;const id=state.job.id;try{$("cancelJob").disabled=true;const job=await json("/jobs/"+id+"/cancel",{method:"POST"});if(state.job?.id!==id)return;state.job=job;renderJob(job);upsertJob(job);notify("notice.cancel_requested",{},"","Đã gửi yêu cầu hủy job.")}catch(e){notify("error.cancel",{detail:e.message},"error","Không hủy được: {detail}");$("cancelJob").disabled=false}}
 async function loadResult(id,seq){
   try{
     let value,comparison=null;
@@ -161,6 +162,11 @@ async function loadResult(id,seq){
     if(!Array.isArray(value.lines)||!value.lines.length)throw Error(tx("error.timeline_invalid",{},"Không có timeline hợp lệ"));
     feedbackInvalidate("source_changed");state.originalResult=value;state.editedResult=comparison?null:editLoadSavedResult(id,value);
     state.result=state.editedResult||value;state.retry=comparison;state.retrySelection.clear();showResult();
+    if(reviewActivityPending?.id===id){const token=reviewActivityPending.token;reviewActivityPending=null;
+      const goodRetry=token.kind==="retry"&&state.job?.kind==="retry_check"&&comparison?.source_job_id===token.job&&comparison.candidates?.some(c=>c.candidate!=null);
+      const goodApply=token.kind==="regeneration"&&state.job?.params?.operation==="apply_retry"&&state.job.params.source_job_id===token.job;
+      if(state.job?.status==="succeeded"&&(goodRetry||goodApply))finishReviewActivity(token);
+    }
     if(comparison)notify("notice.retry_done",{},"success","Đã generate lại. Hãy so sánh và chọn phương án trước khi áp dụng.");else if(state.job?.params?.operation==="apply_retry")notify("notice.retry_saved",{},"success","Đã lưu bản sửa CHECK riêng. Bản gốc vẫn nguyên vẹn.");else notify("notice.align_done",{},"success","Đã căn timing và lưu kết quả.");
   }catch(e){if(seq===state.seq)notify("error.timeline_load",{detail:e.message},"error","Không tải được timeline: {detail}")}
 }
@@ -188,7 +194,7 @@ function setupRetry(){
 }
 async function startRetry(indices){
   if(!state.job||!state.result||state.result.manual_edited||state.retry||state.retryPending)return;
-  const id=state.job.id,seq=state.seq,file=state.previewFile,strategy=$("retryStrategy").value;
+  const id=state.job.id,seq=state.seq,file=state.previewFile,strategy=$("retryStrategy").value,activity=beginReviewActivity(state.job,state.originalResult,"retry");
   state.retryPending=true;updateRetryButtons();
   try{
     const spec=JSON.stringify({indices,strategy});
@@ -208,7 +214,7 @@ async function startRetry(indices){
     }
     if(file)state.files.set(job.id,file);
     upsertJob(job);
-    if(seq===state.seq)await openJob(job.id,job);
+    if(seq===state.seq)await openJob(job.id,job,activity);
     await refreshJobs();
   }catch(e){if(seq===state.seq)notify("error.retry",{detail:e.message},"error","Không generate lại được: {detail}")}
   finally{if(seq===state.seq){state.retryPending=false;updateRetryButtons()}}
@@ -250,10 +256,10 @@ function renderComparison(){
 }
 async function applyRetry(){
   if(!state.retry||!state.job||!state.retrySelection.size||state.retryPending)return;
-  const id=state.job.id,seq=state.seq,file=state.previewFile;state.retryPending=true;updateRetryButtons();
+  const id=state.job.id,seq=state.seq,file=state.previewFile,activity=beginReviewActivity(state.jobs.find(j=>j.id===state.retry.source_job_id),state.originalResult,"regeneration");state.retryPending=true;updateRetryButtons();
   try{
     const job=await json("/jobs/"+id+"/apply-retry",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({indices:[...state.retrySelection]})});
-    if(file)state.files.set(job.id,file);upsertJob(job);if(seq===state.seq)await openJob(job.id,job);await refreshJobs();
+    if(file)state.files.set(job.id,file);upsertJob(job);if(seq===state.seq)await openJob(job.id,job,activity);await refreshJobs();
   }catch(e){if(seq===state.seq)notify("error.apply_retry",{detail:e.message},"error","Không áp dụng được: {detail}")}
   finally{if(seq===state.seq){state.retryPending=false;updateRetryButtons()}}
 }
@@ -494,12 +500,13 @@ function initTheme(){
 }
 function drawTimeline(){const palette=timelinePalette(currentTheme());const canvas=$("timeline");const w=Math.max(1,Math.round(canvas.clientWidth));const h=Math.max(1,Math.round(canvas.clientHeight));const dpr=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==w*dpr||canvas.height!==h*dpr){canvas.width=w*dpr;canvas.height=h*dpr}const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle=palette.background;ctx.fillRect(0,0,w,h);const total=duration();if(!total){ctx.fillStyle=palette.empty;ctx.font="12px Segoe UI";ctx.textAlign="center";ctx.fillText(tx("timeline.empty",{},"Chưa có timeline"),w/2,h/2+4);return}const x=cs=>Math.max(0,Math.min(w,cs/total*w));ctx.textAlign="left";ctx.font="10px Consolas";for(let i=0;i<=5;i++){const px=i*w/5;ctx.strokeStyle=palette.grid;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,h);ctx.stroke();if(i<5){ctx.fillStyle=palette.label;ctx.fillText(formatTime(i*total/5).split(".")[0],px+3,14)}}for(const l of state.result?.lines||[]){ctx.fillStyle=l.recovered?palette.recovered:l.review?palette.review:palette.normal;ctx.fillRect(x(l.start),30,Math.max(1.5,x(l.end)-x(l.start)),h-47)}const cursor=x(state.playhead);ctx.strokeStyle=palette.cursor;ctx.beginPath();ctx.moveTo(cursor,18);ctx.lineTo(cursor,h-4);ctx.stroke()}
 function safeBase(ass=false){return globalThis.StudioHistoryPrivacy?.exportBase(state.job,ass)||"project-"+(typeof state.job?.id==="string"&&/^[a-f0-9]{1,32}$/.test(state.job.id)?state.job.id.slice(0,10):"local")}
-async function download(path,name,button){if(!state.job||!state.result)return;const id=state.job.id;button.disabled=true;try{const local=state.result.manual_edited?editExportPayload(state.result,path):null;const blob=local?new Blob([local.content],{type:local.type}):await (await api("/jobs/"+id+path)).blob();const url=URL.createObjectURL(blob);const a=el("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notify("notice.exported",{filename:name},"success","Đã xuất {filename}")}catch(e){notify("error.export",{detail:e.message},"error","Xuất file thất bại: {detail}")}finally{button.disabled=false}}
+async function download(path,name,button){if(!state.job||!state.result)return;const id=state.job.id,activity=beginReviewActivity(state.job,state.originalResult,"export");button.disabled=true;try{const local=state.result.manual_edited?editExportPayload(state.result,path):null;const blob=local?new Blob([local.content],{type:local.type}):await (await api("/jobs/"+id+path)).blob();const url=URL.createObjectURL(blob);const a=el("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);finishReviewActivity(activity);notify("notice.exported",{filename:name},"success","Đã xuất {filename}")}catch(e){notify("error.export",{detail:e.message},"error","Xuất file thất bại: {detail}")}finally{button.disabled=false}}
 function reattach(file){if(!file||!state.job||!state.result)return;const params=state.job.params||{};if(!allowed.has(extension(file.name))){notify("error.preview_media",{},"error","Media xem trước không hợp lệ.");return}if(params.original_filename&&file.name!==params.original_filename){notify("error.preview_name",{filename:params.original_filename},"error","Tên media không khớp bản đã nhập: {filename}");return}if(params.media_size_bytes&&file.size!==params.media_size_bytes){notify("error.preview_size",{},"error","Kích thước media không khớp bản đã nhập.");return}state.files.set(state.job.id,file);attachMedia(file);$("reattachPreview").hidden=true;$("previewNote").textContent=tx("preview.reattached",{},"Media xem trước đã được chọn lại; không upload hoặc chạy AI lại. Hãy chắc chắn đúng bản gốc.");notify("notice.preview_attached",{},"success","Đã kết nối media với timeline.")}
 function reuseLyrics(){if(!state.result)return;const text=state.result.lines.map(l=>l.words?.length?l.words.map(w=>w.text).join("|"):l.text).join("\n");const file=state.files.get(state.job?.id);newProject();$("lyrics").value=text.slice(0,30000);$("lyricsFormat").value="romaji";updateLyrics();if(file)showFile(file);else notify("notice.reuse_lyrics",{},"","Đã chuyển lyrics. Hãy chọn lại media đúng phiên bản.");$("lyrics").focus()}
 
 function refreshLocale(){
   feedbackDraftUI?.refresh();
+  reviewActivityUI?.refresh();
   if($("manualEdit"))manualButtons();
   const engine=globalThis.StudioI18n;if(!engine)return;
   if($("languageSelect"))$("languageSelect").value=engine.getLocale();
@@ -672,6 +679,20 @@ function installFeedbackSnapshot(){
       feedbackInvalidate("saved_revision_changed");
   });
 }
+let reviewActivity=null,reviewActivityUI=null,reviewActivityPending=null;
+function installReviewActivity(){
+  if(!globalThis.StudioReviewActivity)return;
+  try{
+    reviewActivity=StudioReviewActivity.browserController(document.querySelector('meta[name="aegisub-feedback-workspace"]')?.content);
+    const button=el("button",undefined,"quiet");button.type="button";button.id="reviewActivitySettings";
+    $("historyPrivacy").insertAdjacentElement("afterend",button);
+    reviewActivityUI=StudioReviewActivity.install({controller:reviewActivity,button,labels:manualLabel,
+      jobs:()=>state.jobs,confirm:confirmInApp,
+      openReview:async id=>{await openJob(id);if(state.job?.id===id&&!$("feedbackReview")?.hidden)$("feedbackReview")?.click()}});
+  }catch{/* Optional activity must never affect normal Studio actions. */}
+}
+function beginReviewActivity(job,original,kind){try{return reviewActivity?.begin(job,original,kind)||null}catch{return null}}
+function finishReviewActivity(token){if(token)try{void reviewActivity?.complete(token).catch(()=>{})}catch{}}
 function installFeedbackDrafts(){
   if(!globalThis.StudioFeedbackDrafts||!globalThis.StudioFeedbackSnapshot||!globalThis.StudioFeedbackDiff)return;
   try{
@@ -1844,18 +1865,19 @@ async function openManual(fromJob){
     finally{importBusy=false;if(dialog.open)q("Import").disabled=false}
   };
   q("Export").onclick=async()=>{
+    const activity=fromJob&&state.job?.id===jobId?beginReviewActivity(state.job,state.originalResult,"export"):null;
     if(!await validAll())return;
     if(lines.some((l,i)=>i&&l.start<lines[i-1].end)&&!await confirmInApp(t("Có câu chồng nhau hoặc sai thứ tự. Vẫn xuất?","Some lines overlap or are out of order. Export anyway?")))return;
     const blob=new Blob([editASS(lines,q("Mode").value)],{type:"text/plain;charset=utf-8"});
     const link=el("a");link.href=URL.createObjectURL(blob);
     link.download=(fromJob?safeBase(true):((file?.name||"subtitle").replace(/\.[^.]*$/,"")))+"-edited.ass";
-    dialog.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+    dialog.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),2000);finishReviewActivity(activity);
     hint(fromJob?t("Đã xuất bản chỉnh sửa. Lưu thay đổi để cập nhật timeline.","Exported a copy. Save changes to update the timeline."):t("Đã xuất ASS độc lập; không tạo dự án hoặc dữ liệu học.","Standalone ASS exported; no job or learning data created."),"success");if(!fromJob)dirty=false;
   };
   q("Save").onclick=async()=>{
     if(!fromJob){q("Export").click();return}
     if(!await validAll())return;
-    let capture=null;
+    let capture=null,activity=null;
     if(state.job?.id!==jobId||state.retry){hint(t("Dự án đã thay đổi.","The project changed."),"error");return}
     try{
       const base=state.originalResult||source,current=editResultRows(state.result),sameAsAI=editSameRows(editResultRows(base),lines);
@@ -1867,6 +1889,7 @@ async function openManual(fromJob){
         const updated=sameAsAI&&origin!=="imported"?null:editBuildResult(base,lines,jobId);
         const previousSaved=editReadSavedTimeline(jobId,true);
         const previousRows=previousSaved.status==="ready"?previousSaved.rows:editResultRows(state.editedResult||base);
+        if(updated&&JSON.stringify(previousRows.map(editPayload))!==JSON.stringify(lines.map(editPayload)))activity=beginReviewActivity(state.job,base,"edited_save");
         savedRevision=editWriteRevision(jobId,lines,origin,savedRevision);
         const written=savedRevision.current;
         savedOrigin=persistedOrigin=origin;feedbackInvalidate("saved_revision_changed");
@@ -1883,6 +1906,7 @@ async function openManual(fromJob){
     // Draft capture is deliberately outside the successful Save transaction.
     // It must not affect ordinary timeline/preview/export success.
     if(capture)try{captureFeedbackDraft(capture)}catch{}
+    finishReviewActivity(activity);
   };
   function unload(e){if(dirty||pending||splitSession){e.preventDefault();e.returnValue=""}}
   async function close(){
@@ -1910,4 +1934,4 @@ async function openManual(fromJob){
   if(!lines.length)editor.focus();
 }
 
-wire();installManual();installFeedbackSnapshot();installFeedbackDrafts();installFeedbackUI();installPersonalProfile();initLocale();initTheme();updateLyrics();drawTimeline();health();setInterval(health,5000);if(state.key){refreshJobs();loadModels()}else requestAuth();
+wire();installManual();installFeedbackSnapshot();installFeedbackDrafts();installReviewActivity();installFeedbackUI();installPersonalProfile();initLocale();initTheme();updateLyrics();drawTimeline();health();setInterval(health,5000);if(state.key){refreshJobs();loadModels()}else requestAuth();
