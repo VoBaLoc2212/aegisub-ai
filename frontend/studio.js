@@ -411,7 +411,7 @@ function reattach(file){if(!file||!state.job||!state.result)return;const params=
 function reuseLyrics(){if(!state.result)return;const text=state.result.lines.map(l=>l.words?.length?l.words.map(w=>w.text).join("|"):l.text).join("\n");const file=state.files.get(state.job?.id);newProject();$("lyrics").value=text.slice(0,30000);$("lyricsFormat").value="romaji";updateLyrics();if(file)showFile(file);else notify("notice.reuse_lyrics",{},"","Đã chuyển lyrics. Hãy chọn lại media đúng phiên bản.");$("lyrics").focus()}
 
 function refreshLocale(){
-  if($("manualNew"))manualButtons();
+  if($("manualEdit"))manualButtons();
   const engine=globalThis.StudioI18n;if(!engine)return;
   if($("languageSelect"))$("languageSelect").value=engine.getLocale();
   renderJobs();updateLyrics();setMode($("mode").value);
@@ -466,6 +466,23 @@ function editValid(line) {
     cursor=w.end;
     return valid;
   }) && (!line.words.length||line.words.map(w=>w.text).join("").trim()===line.text.trim());
+}
+function editStatus(line){
+  return line?.review?"CHECK":line?.edited?"EDITED":"OK";
+}
+// Compare only actual subtitle payload, not derived rest metadata.
+function editPayload(line){
+  return [line.start,line.end,line.text,line.words.map(w=>[w.text,w.start,w.end])];
+}
+// A validated manual correction resolves CHECK, not a provisional or no-op edit.
+function editCommittedLine(previous,next){
+  const line={...next};
+  if(previous?.review&&(!line.review||JSON.stringify(editPayload(previous))!==JSON.stringify(editPayload(line)))){
+    line.review=false;line.edited=true;
+  }else if(line.review)delete line.edited;
+  else if(previous?.edited||line.edited)line.edited=true;
+  else delete line.edited;
+  return line;
 }
 function editRetime(line,start,end){
   const scale=t=>start+Math.round((t-line.start)*(end-start)/(line.end-line.start));
@@ -621,7 +638,7 @@ function editASS(lines,mode){
       }
       if(pos<line.end)text+="{\\k"+(line.end-pos)+"}";
     }
-    return "Dialogue: 0,"+editStamp(line.start)+","+editStamp(line.end)+",Lyrics,"+(line.review?"CHECK":"")+",0,0,0,,"+text;
+    return "Dialogue: 0,"+editStamp(line.start)+","+editStamp(line.end)+",Lyrics,"+(editStatus(line)==="OK"?"":editStatus(line))+",0,0,0,,"+text;
   });
   return "\uFEFF"+EDIT_HEADER+rows.join("\n")+"\n";
 }
@@ -639,25 +656,38 @@ function editReadASS(source){
         pos=next;text+=m[2];
       }
     }
-    const row={start,end,text,words,review:f[4].trim()==="CHECK"};
+    const name=f[4].trim(),row={start,end,text,words,review:name==="CHECK"};
+    if(name==="EDITED")row.edited=true;
     if(!editValid(row)||pos>end)throw Error("Invalid timing");
     return row;
   });
   if(!rows.length)throw Error("Empty file");
   return rows;
 }
+const editMinSpan=10,editMaxSpan=6000;
+function editZoomSpan(level){
+  const n=Math.max(0,Math.min(100,Number(level)||0));
+  return Math.max(editMinSpan,Math.round(editMaxSpan*Math.pow(editMinSpan/editMaxSpan,n/100)));
+}
+function editZoomLevel(width){
+  const w=Math.max(editMinSpan,Math.min(editMaxSpan,width));
+  return Math.round(100*Math.log(w/editMaxSpan)/Math.log(editMinSpan/editMaxSpan));
+}
+function editWaveViewport(width,anchor,total=0){
+  const w=Math.max(1,Math.min(Math.round(width),total>0?total:Infinity));
+  const left=Math.max(0,Math.min(Math.round(anchor-w/2),total>0?total-w:Infinity));
+  return {left,right:left+w};
+}
+function editWaveGain(level){return Math.pow(2,(Math.max(0,Math.min(100,Number(level)||0))-50)/25)}
 function manualLabel(vi,en){return document.documentElement.lang?.startsWith("vi")?vi:en}
 function manualButtons(){
   const title=manualLabel("Chỉnh sửa thủ công","Manual editor");
-  $("manualNew").textContent="✎  "+title;
   $("manualEdit").textContent="✎  "+title;
 }
 function installManual(){
-  for(const [id,anchor] of [["manualNew","fileCard"],["manualEdit","retryControls"]]){
-    const b=el("button",undefined,"manual-open");b.id=id;b.type="button";
-    $(anchor).insertAdjacentElement(id==="manualNew"?"afterend":"beforebegin",b);
-    b.onclick=()=>openManual(id==="manualEdit");
-  }
+  const b=el("button",undefined,"manual-open");b.id="manualEdit";b.type="button";
+  $("retryControls").insertAdjacentElement("beforebegin",b);
+  b.onclick=()=>openManual(true);
   manualButtons();
 }
 async function openManual(fromJob){
@@ -694,9 +724,19 @@ async function openManual(fromJob){
         <small id="meWaveInfo" role="status"></small>
         <button type="button" id="meWaveLocal" hidden>${t("Tạo sóng âm (local)","Generate local waveform")}</button>
         <button type="button" id="meWaveCancel" hidden>${t("Hủy","Cancel")}</button>
-        ${btn("Out","−")}${btn("In","+")}
+        ${btn("Out","−")}${btn("In","+")}<output id="meZoomInfo" aria-live="off"></output>
       </div>
-      <canvas id="meWave" height="110" aria-label="${t("Kéo mốc câu và karaoke để căn thời gian","Drag line and karaoke boundaries to time them")}"></canvas>
+      <div class="me-wave-panel" dir="ltr">
+        <div class="me-wave-main">
+          <canvas id="meWave" height="110" aria-label="${t("Kéo mốc câu và karaoke để căn thời gian","Drag line and karaoke boundaries to time them")}"></canvas>
+          <input id="mePan" type="range" min="0" max="0" step="1" value="0" aria-label="${t("Cuộn vùng âm thanh","Scroll audio view")}" title="${t("Cuộn vùng âm thanh","Scroll audio view")}">
+        </div>
+        <div class="me-wave-sliders">
+          <label title="${t("Zoom ngang · kéo lên để phóng to","Horizontal zoom · up to zoom in")}"><input id="meZoom" type="range" min="0" max="100" step="1" value="32" aria-label="${t("Zoom ngang","Horizontal zoom")}" aria-orientation="vertical"><span>H</span></label>
+          <label title="${t("Độ cao sóng âm","Waveform amplitude")}"><input id="meGain" type="range" min="0" max="100" step="1" value="50" aria-label="${t("Độ cao sóng âm","Waveform amplitude")}" aria-orientation="vertical"><span>V</span></label>
+          <label title="${t("Âm lượng phát","Playback volume")}"><input id="meVolume" type="range" min="0" max="100" step="1" value="100" aria-label="${t("Âm lượng phát","Playback volume")}" aria-orientation="vertical"><span>Vol</span></label>
+        </div>
+      </div>
       <section class="me-karaoke" aria-labelledby="meKaraTitle">
         <div class="me-bar me-kara-head"><strong id="meKaraTitle">${t("Karaoke · Tách âm","Karaoke · Split units")}</strong>
           ${btn("Words",t("Tách / Gộp","Split / Merge"))}${btn("Plain",t("Bỏ timing từ","Remove word timing"))}
@@ -730,7 +770,7 @@ async function openManual(fromJob){
      <input type="search" id="meSearch" placeholder="${t("Tìm lời…","Find text…")}" aria-label="${t("Tìm lời","Find text")}">
      <label><input type="checkbox" id="meOnly"> CHECK</label><strong id="meTotal"></strong>
    </div>
-   <div class="me-grid"><table><thead><tr><th>#</th><th>${start}</th><th>${end}</th><th>Δ</th><th>${words}</th><th title="Karaoke">Kara</th><th>CHECK</th></tr></thead><tbody id="meRows"></tbody></table></div>
+   <div class="me-grid"><table><thead><tr><th>#</th><th>${start}</th><th>${end}</th><th>Δ</th><th>${words}</th><th title="Karaoke">Kara</th><th>${t("Trạng thái","Status")}</th></tr></thead><tbody id="meRows"></tbody></table></div>
    <footer id="meHint" class="me-notice" data-kind="info"><span class="me-notice-icon" aria-hidden="true">ⓘ</span><span id="meHintText" role="status" aria-live="polite"></span>${btn("DismissHint",t("Ẩn","Dismiss"))}</footer>`;
   document.body.append(dialog);
   const q=id=>$("me"+id), media=q("Media"),canvas=q("Wave"),editor=q("Text");
@@ -740,14 +780,14 @@ async function openManual(fromJob){
     q("HintText").setAttribute("aria-live",kind==="error"?"assertive":"polite");
   };
   const help=t("Space phát đúng câu · Ctrl P phát từ vị trí · Kéo mốc câu hoặc karaoke · [ và ] lấy thời gian đang phát · Bản nháp chỉ lưu tại đây.","Space plays the current line · Ctrl P plays from position · Drag line or karaoke boundaries · [ and ] mark playback time · Drafts stay local.");
-  const rows=(source?.lines||[]).map(l=>({start:l.start,end:l.end,text:l.text,review:!!l.review,
+  const rows=(source?.lines||[]).map(l=>({start:l.start,end:l.end,text:l.text,review:!!l.review,...(l.edited&&!l.review?{edited:true}:{}),
     words:(l.words||[]).some(w=>w.plain)?[]:(l.words||[]).map(w=>({text:w.text,start:w.start,end:w.end}))}));
   const identity=fromJob?state.job.id:file?[file.name,file.size,file.lastModified].join(":"):"standalone";
   const key="studio.manual.v1:"+identity;
   let lines=rows,idx=Math.max(0,fromJob?state.selectedLine:0), draft,dirty=false,pending=false;
   let undo=[],redo=[],url="",peaks=null,span=800,left=0,right=800,drag=null,limit=null,frame=0,stopTimer=0,token=0;
   let selectedUnit=-1,splitSession=null,pendingOperation=false,waveClick=null;
-  let waveformFile=null,waveRequest=null,waveDuration=0;
+  let waveformFile=null,waveRequest=null,waveDuration=0,explicitZoom=false,waveGain=1;
   const blank=at=>({start:at,end:at+250,text:"",words:[],review:false});
   const clock=()=>Math.round(media.currentTime*100)||0;
   const length=()=>Number.isFinite(media.duration)?Math.round(media.duration*100):0;
@@ -767,7 +807,9 @@ async function openManual(fromJob){
     // Keep the exact draft before a single drag/split as its undo state.
     if(editValid(draft)&&!durationInvalid(draft)&&
       !(lines[idx]?.words.length&&!draft.words.length&&originalWords?.length)){
+      draft=editCommittedLine(lines[idx],draft);
       const next=lines.slice();next[idx]=structuredClone(draft);
+      q("Check").checked=!!draft.review;
       record(next,idx,before);originalWords=null;
       q("Status").textContent=t("Chưa lưu","Unsaved")+" · "+(idx+1);
     }else{
@@ -784,7 +826,9 @@ async function openManual(fromJob){
     if(!editValid(draft)||durationInvalid(draft)){
       hint(t("Kiểm tra lời và thời gian. Mỗi từ phải nằm trong câu, không chồng nhau. Dùng H:MM:SS.cc.","Check text and H:MM:SS.cc times. Units must be ordered within the line."),"error");return false;
     }
+    draft=editCommittedLine(lines[idx],draft);
     const next=lines.slice();next[idx]=draft;
+    q("Check").checked=!!draft.review;
     record(next,idx);
     draft=structuredClone(draft);
     return true;
@@ -810,7 +854,8 @@ async function openManual(fromJob){
         pendingMark.title=t("Nháp chưa lưu: ","Uncommitted draft: ")+working.spoken+t(" âm, "," units, ")+working.rests+t(" nhịp nghỉ"," rests");
         pendingMark.setAttribute("role","img");pendingMark.setAttribute("aria-label",pendingMark.title);cell.append(pendingMark);
       }
-      tr.append(cell,el("td",l.review?"CHECK":""));
+      const status=editStatus(l),statusCell=el("td"),badge=el("span",status,"me-review-status me-review-"+status.toLowerCase());
+      statusCell.append(badge);tr.append(cell,statusCell);
       tr.onclick=()=>{tr.focus({preventScroll:true});go(i)};tr.ondblclick=()=>{editor.focus();editor.select()};
       tr.onkeydown=async e=>{if(e.key==="Enter"){e.preventDefault();if(await go(i))editor.focus()}};
       q("Rows").append(tr);shown++;
@@ -1082,7 +1127,10 @@ async function openManual(fromJob){
     if(a.end>b.start){hint(t("Hai câu đang chồng nhau.","These lines overlap."),"error");return}
     const sep=/\s$/u.test(a.text)||/^\s/u.test(b.text)?"":" ";
     const words=a.words.length&&b.words.length?[...a.words,...b.words.map((w,i)=>i?w:{...w,text:sep+w.text})]:[];
-    replace(idx,2,[{...a,end:b.end,text:a.text+sep+b.text,words,review:a.review||b.review}]);
+    const previous={...a,review:a.review||b.review,edited:a.edited||b.edited};
+    const merged={...previous,end:b.end,text:a.text+sep+b.text,words};
+    if(!editValid(merged)||durationInvalid(merged)){hint(t("Câu gộp không hợp lệ.","Merged line is invalid."),"error");return}
+    replace(idx,2,[editCommittedLine(previous,merged)]);
   };
   q("Split").onclick=async()=>{
     const cut=editor.selectionStart;
@@ -1100,7 +1148,7 @@ async function openManual(fromJob){
       last=editRetime({...last,start:boundary,words:l.words.slice(k)},pos,l.end);
     }else if(l.words.length&&!await confirmInApp(t("Tách trong một từ sẽ bỏ timing karaoke của câu. Tiếp tục?","Splitting inside a unit removes this line's karaoke. Continue?"),{destructive:true}))return;
     if(!editValid(first)||!editValid(last)){hint(t("Chọn mốc tách xa hai đầu câu hơn.","Choose a split further from the edges."),"error");return}
-    replace(idx,1,[first,last],idx+1);
+    replace(idx,1,[editCommittedLine(l,first),editCommittedLine(l,last)],idx+1);
   };
   function restoreDraft(s){
     ({lines,idx}=s);dirty=true;load(false);
@@ -1119,10 +1167,31 @@ async function openManual(fromJob){
   }
   q("Undo").onclick=()=>history(true);q("Redo").onclick=()=>history(false);
   q("Search").oninput=grid;q("Only").onchange=grid;q("DismissHint").onclick=()=>hint(help);
+  function syncWaveView(){
+    const width=right-left,total=timelineLength()||lines.reduce((end,l)=>Math.max(end,l.end),Math.max(right,draft.end));
+    const maximum=Math.max(0,total-width),pan=q("Pan"),zoom=q("Zoom");
+    pan.max=maximum;pan.value=Math.min(left,maximum);pan.disabled=!maximum;
+    pan.setAttribute("aria-valuetext",editStamp(left)+" – "+editStamp(right));
+    zoom.value=editZoomLevel(width);
+    const desc=((width)/100).toFixed(2)+" s";
+    zoom.setAttribute("aria-valuetext",desc);q("ZoomInfo").textContent=desc;
+    q("In").disabled=width<=editMinSpan;
+    q("Out").disabled=width>=Math.min(editMaxSpan,timelineLength()||editMaxSpan);
+  }
+  function setViewport(width,anchor){
+    ({left,right}=editWaveViewport(width,anchor,timelineLength()));syncWaveView();paint();
+  }
   function center(){
-    const width=Math.max(span,draft.end-draft.start+40);
-    left=Math.max(0,Math.min(Math.round((draft.start+draft.end-width)/2),timelineLength()?timelineLength()-width:Infinity));
-    right=Math.max(left+1,Math.min(timelineLength()||Infinity,left+width));paint();
+    const width=explicitZoom?span:Math.max(span,draft.end-draft.start+40);
+    const w=karaokeDraft().words[selectedUnit];
+    setViewport(width,w?(w.start+w.end)/2:(draft.start+draft.end)/2);
+  }
+  function setZoom(width){
+    if(drag)return;
+    const w=karaokeDraft().words[selectedUnit],mid=w?(w.start+w.end)/2:null;
+    const anchor=mid!==null&&mid>=left&&mid<=right?mid:(left+right)/2;
+    explicitZoom=true;span=Math.max(editMinSpan,Math.min(editMaxSpan,Math.round(width)));
+    setViewport(span,anchor);
   }
   function paint(){
     if(!dialog.open)return;
@@ -1147,7 +1216,7 @@ async function openManual(fromJob){
     const ctx=canvas.getContext("2d"),x=v=>(v-left)*W/(right-left);
     ctx.setTransform(scale,0,0,scale,0,0);ctx.fillStyle="#17112d";ctx.fillRect(0,0,W,H);
     ctx.fillStyle="#302247";ctx.fillRect(x(working.start),0,x(working.end)-x(working.start),H);
-    const tick=[10,25,50,100,200,500,1000,3000,6000].find(k=>x(left+k)>67)||12000;
+    const tick=[1,2,5,10,25,50,100,200,500,1000,3000,6000].find(k=>x(left+k)>67)||12000;
     ctx.font="10px Consolas, monospace";ctx.textAlign="left";ctx.textBaseline="alphabetic";
     for(let c=Math.ceil(left/tick)*tick;c<right;c+=tick){
       ctx.fillStyle="#a9a3d022";ctx.fillRect(x(c),0,1,H);
@@ -1159,7 +1228,7 @@ async function openManual(fromJob){
       const from=Math.floor(left+(right-left)*i/W),to=Math.ceil(left+(right-left)*(i+1)/W);
       if(from>=peaks.length||to<=0)continue;
       let y=0;for(let j=Math.max(0,from);j<to&&j<peaks.length;j++)y=Math.max(y,peaks[j]);
-      ctx.fillRect(i,centerY-y*maxWave,1,Math.max(1,y*maxWave*2));
+      y=Math.min(1,y*waveGain);ctx.fillRect(i,centerY-y*maxWave,1,Math.max(1,y*maxWave*2));
     }
     working.words.forEach((w,index)=>{
       const active=index===selectedUnit,a=x(w.start),b=x(w.end),lo=Math.max(0,a),hi=Math.min(W,b);
@@ -1254,8 +1323,16 @@ async function openManual(fromJob){
   canvas.onpointercancel=e=>{if(drag?.pointerId===e.pointerId)finishDrag(true);else finishWaveClick(e,true)};
   canvas.onlostpointercapture=e=>{if(drag?.pointerId===e.pointerId)finishDrag();else finishWaveClick(e,true)};
   canvas.onpointerleave=()=>{if(!drag)canvas.style.cursor="default"};
-  q("In").onclick=()=>{span=Math.max(100,span/2);center()};
-  q("Out").onclick=()=>{span=Math.min(6000,span*2);center()};
+  q("In").onclick=()=>setZoom((right-left)/2);
+  q("Out").onclick=()=>setZoom((right-left)*2);
+  q("Zoom").oninput=()=>setZoom(editZoomSpan(q("Zoom").value));
+  q("Gain").oninput=()=>{waveGain=editWaveGain(q("Gain").value);q("Gain").setAttribute("aria-valuetext",waveGain.toFixed(2)+"×");paint()};
+  q("Volume").oninput=()=>{media.volume=Number(q("Volume").value)/100;q("Volume").setAttribute("aria-valuetext",q("Volume").value+"%")};
+  q("Gain").setAttribute("aria-valuetext","1.00×");q("Volume").setAttribute("aria-valuetext","100%");
+  q("Pan").oninput=()=>{
+    if(drag){syncWaveView();return}
+    const width=right-left;left=Number(q("Pan").value);right=left+width;syncWaveView();paint();
+  };
   function playbackButton(id,playing,label,key){
     const button=q(id);button.replaceChildren(document.createTextNode((playing?"Ⅱ ":"▶ ")+label+" "),el("kbd",key));
     button.setAttribute("aria-pressed",String(playing));

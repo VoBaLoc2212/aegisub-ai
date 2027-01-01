@@ -366,3 +366,19 @@ dialog.studio-confirm p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:
 .manual .me-kara-mark{font-weight:650;color:inherit}
 .manual .me-kara-pending{margin-left:3px;color:#ca8b16;font-weight:bold}
 .manual tbody tr.active .me-kara-pending{color:#ffdf8f}
+/* Committed Manual Editor review states; text labels work without color. */
+.manual .me-review-status{display:inline-block;padding:2px 6px;border-radius:4px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid currentColor}
+dialog.manual .me-review-check{color:#9a5105;background:#fff1d6}
+dialog.manual .me-review-edited{color:#17613d;background:#def5e5}
+dialog.manual .me-review-ok{color:#526172;background:#eef2f5}
+:root[data-theme="dark"] dialog.manual .me-review-check{color:#ffdb98;background:#493820}
+:root[data-theme="dark"] dialog.manual .me-review-edited{color:#a6e9c3;background:#193f30}
+:root[data-theme="dark"] dialog.manual .me-review-ok{color:#c4d1e2;background:#26384e}
+/* Aegisub-inspired vertical controls beside the waveform. Up means more. */
+.manual .me-wave-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start;min-width:0}
+.manual .me-wave-main{min-width:0;display:flex;flex-direction:column;gap:3px}
+.manual .me-wave-sliders{display:flex;gap:3px;height:clamp(115px,15vh,180px);padding:3px 2px;box-sizing:border-box;border:1px solid var(--edge);border-radius:4px;background:var(--surface2)}
+.manual .me-wave-sliders label{display:flex;flex-direction:column;gap:2px;min-width:19px;justify-content:stretch;font:10px/1.1 Segoe UI,Arial,sans-serif;font-weight:650}
+.manual .me-wave-sliders input[type=range]{writing-mode:vertical-lr;direction:rtl;width:17px;min-width:17px;flex:1 1 0;margin:0;padding:0;cursor:ns-resize;accent-color:var(--blue)}
+.manual #mePan{width:100%;margin:0;padding:0;height:15px;cursor:ew-resize;direction:ltr}
+.manual #meZoomInfo{font:11px Consolas,monospace;white-space:nowrap;min-width:46px;color:var(--muted)}

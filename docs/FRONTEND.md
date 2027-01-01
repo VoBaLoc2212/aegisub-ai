@@ -34,13 +34,13 @@ these private/local cache files or trained checkpoints.
 
 ## Manual subtitle editor
 
-Choose **Manual editor** below the media picker to work locally, or open it from a completed result to edit a copy. Select the original media again when reopening a job from history. The editor never submits a job, replaces the stored AI output or sends corrections for training. Use the export button **inside the editor** for edited subtitles.
+Open **Manual editor** from a completed result to edit a copy. Section 01 (Media & lyrics) no longer contains the standalone editor button. Select the original media again when reopening a job from history. The editor never submits a job, replaces the stored AI output or sends corrections for training. Use the export button **inside the editor** for edited subtitles.
 
 1. Enter the first line, open a UTF-8 ASS file, or choose a row in the grid. Double-click a row to focus the text. Use search or the CHECK filter to find a line.
 2. Drag the green start and orange end markers. You can also enter H:MM:SS.cc or mark the playback position with the adjacent buttons. The ruler uses centiseconds. A local waveform is available for browser-decodable media up to 64 MiB and ten minutes. Larger or unsupported waveform inputs retain the time ruler. Browser playback uses the default audio track.
 3. Play or loop the selected line. Retiming scales existing karaoke intervals. Use Split / Merge in the horizontal karaoke strip to choose custom grapheme boundaries; apply or cancel the draft. Drag unit edges on the waveform or edit durations in centiseconds. Select a unit to hear it. Check the result by ear. Preview highlights at onset for k and sweeps through each unit for kf. Export supports k, kf and plain text.
 4. To split a line, place the text caret between words. An interior playhead sets the cut time, otherwise the editor uses an existing unit boundary or a proportional estimate. Merge combines the current and next lines. Check warnings for overlapping or out-of-order lines.
-5. **Save draft** explicitly stores text and timing in this browser, keyed by job or initial input file. A session started without media uses one standalone slot. Clear saved drafts from the editor on shared computers. Deleting a backend job does not clear browser storage. Export a separate ASS copy before closing.
+5. **Save draft** explicitly stores text and timing in this browser, keyed by job. Previously stored standalone drafts are not erased by removing the Section 01 button. Clear saved drafts from the editor on shared computers. Deleting a backend job does not clear browser storage. Export a separate ASS copy before closing.
 
 | Key | Action |
 |---|---|
@@ -309,7 +309,7 @@ off preview modes remain unchanged.
 
 ## Manual Editor: scoped playback and karaoke boundary editing
 
-Open **Manual editor** from the local media card or an existing result.
+Open **Manual editor** from an existing result.
 The editor is a browser-local copy, independent of the original AI result
 and retry/export workflow. It supports plain ASS and karaoke k/kf; edits
 are never sent back to the backend or model.
@@ -526,3 +526,35 @@ geometry, explicit local waveform request/cancel and stale guards.
 The browser fallback is verified with a synthetic authenticated
 mock response; actual extraction is verified separately by the
 backend tests (synthetic WAV and MP4). See [Manual waveform API](MANUAL_WAVEFORM_API.md). No native application or user media is involved.
+
+### Manual Editor review status
+
+The status column distinguishes CHECK (needs review), EDITED (a previously
+flagged line corrected or explicitly cleared by the editor) and OK (ordinary
+unflagged line). A valid committed text, line boundary, karaoke unit timing,
+or split/merge edit clears CHECK and records EDITED. Selection, audition,
+uncommitted split, cancellation and unchanged values leave CHECK unchanged.
+The CHECK checkbox can explicitly reflag a corrected line; undo/redo restores
+the prior status together with its timing and text. The CHECK-only filter
+excludes EDITED lines immediately once committed.
+
+The browser draft stores the optional edited flag and Manual Editor ASS
+export uses the Name field EDITED, just as CHECK uses Name. Reimport preserves
+both states for plain, k and kf exports. Older drafts without the edited flag
+remain compatible. The original AI result, CHECK metrics and server retries
+are immutable; the manual copy is separate and does not assert model confidence.
+
+### Precise waveform zoom
+
+The + and − buttons halve or double the current viewport. The vertical H
+slider changes horizontal zoom continuously on a logarithmic scale: drag
+up to zoom in, down to zoom out. The minimum requested interval is 10 cs
+(100 ms), with a 60-second maximum zoom-out request; known media bounds
+clamp the actual interval. The current visible span is shown in seconds.
+The initial view still fits the selected line, but an explicit zoom can
+zoom inside it. Zoom is centered on a visible selected karaoke unit or
+the current view midpoint. The horizontal scrollbar pans without seeking
+playback or changing line timings. The V slider scales waveform amplitude
+from 0.25× to 4× solely for display; Vol sets media volume independently.
+The waveform still has 10 ms peak resolution; zoom does not synthesize
+new audio information. Controls are session-local and keyboard usable.
