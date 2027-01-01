@@ -12,7 +12,7 @@ FIXED = {"A", "✦", "＋", "↻", "◉", "API / Swagger", "↗", "Tiếng Việ
          "01", "02", "03", "↑", "MP4 · MKV · WAV · MP3 · FLAC…", "♫",
          "⚙", "CPU", "NVIDIA CUDA", "▶", "CHECK", "≡", "⌕", "#", "•"}
 DYNAMIC = {"lyricsCount", "retryApply", "durationBadge", "playheadTime",
-           "progressText", "lineCount", "unitCount", "checkCount", "recoveredCount"}
+           "progressText", "lineCount", "unitCount", "checkCount", "recoveredCount", "transportCurrent", "transportDuration", "primaryAss", "secondaryAss"}
 
 
 class Markup(HTMLParser):
@@ -58,7 +58,7 @@ class Markup(HTMLParser):
         if any(tag == "script" or "data-i18n" in attrs for tag, attrs in self.stack):
             return
         tag, attrs = self.stack[-1]
-        if value not in FIXED and attrs.get("id") not in DYNAMIC:
+        if value not in FIXED | {"↶5", "5↷", "/", "◖))", "⛶"} and attrs.get("id") not in DYNAMIC:
             self.unbound.append((tag, attrs.get("id"), value))
 
 
@@ -74,7 +74,7 @@ class StudioI18nMarkupTests(unittest.TestCase):
         self.assertGreaterEqual(parser.bindings, 150)
         self.assertLess(html.index("/studio/assets/i18n.js"), html.index("/studio/assets/studio.js"))
         self.assertEqual(parser.ids["languageSelect"][1]["data-i18n-aria-label"], "settings.language")
-        for ident in ("timeline", "playheadTime", "durationBadge", "track", "playerStage"):
+        for ident in ("timeline", "playheadTime", "durationBadge", "track", "playerStage", "mediaTransport", "transportCurrent", "transportDuration", "primaryAss", "secondaryAss"):
             self.assertEqual(parser.ids[ident][1]["dir"], "ltr")
         # User-supplied text is never a static translation target.
         for ident in ("lyrics", "fileName", "caption", "lineRows"):

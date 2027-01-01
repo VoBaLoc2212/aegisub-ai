@@ -27,7 +27,7 @@ test("locale IDs exactly match upstream development set; only Arabic and Persian
 });
 test("built-in catalogs match authored English and Vietnamese JSON files exactly",()=>{
   assert.deepEqual({...EN},catalog("en"));assert.deepEqual({...VI},catalog("vi"));
-  assert.equal(Object.keys(EN).length,274);
+  assert.equal(Object.keys(EN).length,291);
   assert.deepEqual({...validateCatalog(VI)},{...VI});
 });
 test("catalog validator rejects key mismatch, blanks and differing interpolation markers",()=>{
