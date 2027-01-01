@@ -130,16 +130,14 @@ Escape cancel without requests, explicit-load-only one request, disabled
 unavailable action, settings/withdraw delegation and failed-read error
 with no automatic retry or private detail. The 45 combined Node tests
 include the original draft/activity/history/personal/review controllers
-for their cancellation, reset and pending semantics. Full browser and
-assistive-technology validation were not run in this resource-constrained
-isolated task; this is structural accessibility and mock keyboard proof,
-not a claim of native screen-reader testing.
+for their cancellation, reset and pending semantics. The optional actual Chrome harness in tests/studio_learning_status_smoke.cjs uses the existing disposable local fixture (worker disabled). It checks keyboard/focus, no extra fetch on open, explicit aggregate load, unknown evidence, bilingual narrow layout, changed Save and draft count, explicit F2 approval/withdrawal and canceled/confirmed draft erase while preserving timeline/export, and a failed read without retry. Its syntax was checked; browser execution is delegated to integrated validation. This is not a claim of native screen-reader testing.
 
 ## Reproduction
 
 From the isolated workspace environment:
 
     node --test tests/studio_learning_status.test.js
+    node tests/studio_learning_status_smoke.cjs  # optional isolated Chrome
     node --test tests/studio_feedback_drafts.test.js tests/studio_feedback_ui.test.js tests/studio_history_privacy.test.js tests/studio_review_activity.test.js tests/studio_personal_profile.test.js
     python -m unittest discover -s tests -p test_learning_status.py -v
     python -m unittest discover -s tests -p test_studio.py -v
