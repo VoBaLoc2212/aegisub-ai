@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
 from .manager import PROJECT
 
-ASSETS={"studio.css":"text/css","studio.js":"application/javascript","i18n.js":"application/javascript","feedback_contract.js":"application/javascript","feedback_snapshot.js":"application/javascript","feedback_diff.js":"application/javascript","feedback_ui.js":"application/javascript","ass_tracks.js":"application/javascript","ass_track_preview.js":"application/javascript","personal_profile.js":"application/javascript","personal_profile_ui.js":"application/javascript","feedback_drafts.js":"application/javascript","history_privacy.js":"application/javascript"}
+ASSETS={"studio.css":"text/css","studio.js":"application/javascript","i18n.js":"application/javascript","feedback_contract.js":"application/javascript","feedback_snapshot.js":"application/javascript","feedback_diff.js":"application/javascript","feedback_ui.js":"application/javascript","ass_tracks.js":"application/javascript","ass_track_preview.js":"application/javascript","personal_profile.js":"application/javascript","personal_profile_ui.js":"application/javascript","feedback_drafts.js":"application/javascript","history_privacy.js":"application/javascript","review_activity.js":"application/javascript"}
 LOCALE_IDS=frozenset({
     'ar', 'be', 'bg', 'ca', 'cs', 'da', 'de', 'el', 'en', 'es', 'eu', 'fa',
     'fi', 'fr-FR', 'gl', 'hu', 'id', 'it', 'ja', 'ko', 'lt', 'nl', 'pl', 'pt-BR',
