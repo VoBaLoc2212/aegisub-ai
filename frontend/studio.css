@@ -390,3 +390,22 @@ dialog.manual .me-review-ok{color:#526172;background:#eef2f5}
 .media-transport .karaoke-preview-controls select{min-width:0;max-width:100%;padding:5px 7px}
 .media-transport .karaoke-preview-controls .small{font-size:11px;overflow-wrap:anywhere}
 @media(max-width:620px){.media-transport .karaoke-preview-controls select{flex-basis:100%}}
+
+/* Explicit local-feedback review. Uses the Studio theme and never alters timeline layout. */
+dialog.feedback-review{width:min(94vw,960px);max-width:94vw;max-height:92dvh;overflow:auto;background:var(--surface);color:var(--text);border-color:var(--edge)}
+.feedback-review h2,.feedback-review h3,.feedback-review h4{margin:8px 0}
+.feedback-review p{overflow-wrap:anywhere;margin:6px 0}
+.feedback-review .feedback-status{padding:10px;border:1px solid var(--edge);border-radius:6px;color:var(--text)}
+.feedback-relation,.feedback-approval{border:1px solid var(--edge);border-radius:8px;padding:12px;margin:12px 0;min-width:0}
+.feedback-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.feedback-side{background:var(--surface2);border:1px solid var(--edge);border-radius:6px;padding:9px;min-width:0}
+.feedback-units{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.feedback-units span{font-size:11px;border:1px solid var(--edge);padding:3px;overflow-wrap:anywhere;max-width:100%}
+.feedback-options,.feedback-actions,.feedback-receipt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.feedback-options label,.feedback-approval label{display:inline-flex;align-items:center;gap:6px}
+.feedback-options select{width:auto;max-width:100%}
+.feedback-approval pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface2);border:1px solid var(--edge);padding:8px}
+.feedback-actions{position:sticky;bottom:0;background:var(--surface);justify-content:flex-end;padding:10px 0}
+.feedback-receipt{border-top:1px solid var(--edge);padding:8px 0;overflow-wrap:anywhere}
+.feedback-review button:focus-visible,.feedback-review input:focus-visible,.feedback-review select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(max-width:650px){dialog.feedback-review{padding:12px}.feedback-compare{grid-template-columns:1fr}.feedback-options select{width:100%}.feedback-actions button{white-space:normal}}
