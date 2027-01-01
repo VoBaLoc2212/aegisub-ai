@@ -1,5 +1,6 @@
 """Loopback-only F4b browser fixture; independent of every production route."""
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from threading import Lock
 from pathlib import Path
 import json
 import sys
@@ -28,8 +29,15 @@ def reopen():
     return MockSyncClient(directory/"client",authority,transport,synthetic=True)
 client=reopen()
 clock=1798761605
+action_lock=Lock()
 
 class Handler(BaseHTTPRequestHandler):
+    # Chrome may preconnect and leave an accepted socket idle. Do not
+    # let that starve the actual page/history request; each socket has
+    # a finite read deadline and only actions acquire the state lock.
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(60)
     def log_message(self,*_):
         pass
     def send(self,status,body,content_type):
@@ -43,11 +51,16 @@ class Handler(BaseHTTPRequestHandler):
     def reply(self,status,data):
         self.send(status,json.dumps(data).encode(),"application/json")
     def do_GET(self):
-        if self.path=="/":
+        if self.path=="/health":
+            self.reply(200,{"synthetic_mock_ready":True})
+        elif self.path=="/":
             self.send(200,(ROOT/"tests"/"mock_sync_demo.html").read_bytes(),"text/html; charset=utf-8")
         else:
             self.reply(404,{"error":"Not found"})
     def do_POST(self):
+        with action_lock:
+            self._action()
+    def _action(self):
         global client,clock
         try:
             if (self.path!="/mock" or self.headers.get("Content-Type")!="application/json"
@@ -92,7 +105,8 @@ class Handler(BaseHTTPRequestHandler):
         except (SyncError,ValueError,KeyError,TypeError):
             self.reply(400,{"error":"Mock action unavailable; local Save remains independent"})
 
-server=HTTPServer(("127.0.0.1",0),Handler)
+server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+server.daemon_threads=True
 server.timeout=.2
 (directory/"fixture.json").write_text(json.dumps({"port":server.server_port}),encoding="utf-8")
 try:
