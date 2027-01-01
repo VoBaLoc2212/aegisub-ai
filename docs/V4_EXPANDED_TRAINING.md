@@ -13,7 +13,7 @@ legacy pool has 100. Both retain exactly the original 12 validation and
 the same verified V3 parent, seed, batch size, and positive fixed update
 budget for each stage. The local feature receipts must exist and verify
 every train/validation mixed/foreground cache; they contain no test features.
-Example commands (choose the same approved budget values for both runs):
+Controlled comparison commands (choose the same approved budget values for both runs):
 
 ```powershell
 .\workspace.bat --cuda -- -m aegisub_ai.lyrics.v4_train --output outputs/training-v4/control100 --feature-index outputs/data-expansion-v3/features-legacy.json --updates-a 1000 --updates-b 750 --updates-c 750 --seed 931 --batch-size 24
@@ -22,7 +22,7 @@ Example commands (choose the same approved budget values for both runs):
 .\workspace.bat --cuda -- -m aegisub_ai.lyrics.v4_eval validation --run outputs/training-v4/expanded108 --expanded-root outputs/data-expansion-v3/corpus --feature-index outputs/data-expansion-v3/features-expanded.json
 ```
 
-These are examples, not executed runs. For fixed budgets, stage A/B/C
+Issue #30 executed these exact budgets; see the [controlled results](V4_CONTROLLED_COMPARISON.md). Use fresh output directories for any separately authorized future experiment. For fixed budgets, stage A/B/C
 uses exactly the requested number of full-size optimizer batches, shuffles
 cycles deterministically, applies cosine scheduling per update, and selects
 the terminal checkpoint at each stage (one validation measurement per
