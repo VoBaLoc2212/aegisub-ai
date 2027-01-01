@@ -362,26 +362,55 @@ def proposals(line, raw, foreground, lexicon, local=None, *, trace=None, phrase_
             records[tuple(ids_of("".join(e["units"])))]["rank"]=rank
     return ranked
 
-def new_line(line, e, mode, lexicon, segment, *, failure=None):
-    def reject(reason):
+def new_line(line, e, mode, lexicon, segment, *, failure=None, diagnostic=None):
+    def reject(reason, detail=None):
         if failure is not None:
             failure["reason"]=reason
+        if diagnostic is not None and diagnostic.get("first_rejection") is None:
+            diagnostic["first_rejection"]=detail or reason
         return None
+    if diagnostic is not None:
+        diagnostic.update(first_rejection=None,secondary_flags=[])
     if mode=="sparse":
-        result=sparse_line(line,e,lexicon,max_changed=2)
+        result=sparse_line(line,e,lexicon,max_changed=2,diagnostic=diagnostic)
         if result is None:
             return reject("sparse_mapping")
     elif mode=="aligned":
         spans=e["spans"]
         if not spans:
             return reject("aligned_missing_spans")
+        if diagnostic is not None and len(spans)==sum(map(len,e["units"])):
+            # Independent raw-span flags inspect every unit, even when the
+            # actual mapper stops after the first short/invalid interval.
+            flags=set();pos=0;previous=None
+            for token in e["units"]:
+                n=len(token)
+                raw_a=2*(e["clip"]+spans[pos][0]);raw_b=2*(e["clip"]+spans[pos+n-1][1])
+                if raw_a<line["start"] or raw_b>line["end"]:flags.add("clipped_span")
+                if previous is not None and raw_a<previous:flags.add("overlap")
+                if raw_b-raw_a<8:flags.add("short_ctc_unit")
+                previous=raw_b;pos+=n
+            diagnostic["secondary_flags"]=sorted(flags)
         words=[]; pos=0; cursor=line["start"]
         for token in e["units"]:
             n=len(token)
-            a=max(cursor,line["start"],2*(e["clip"]+spans[pos][0]))
-            b=min(line["end"],2*(e["clip"]+spans[pos+n-1][1]))
+            raw_a=2*(e["clip"]+spans[pos][0])
+            raw_b=2*(e["clip"]+spans[pos+n-1][1])
+            a=max(cursor,line["start"],raw_a)
+            b=min(line["end"],raw_b)
+            if diagnostic is not None:
+                flags=set(diagnostic["secondary_flags"])
+                if raw_a<line["start"] or raw_b>line["end"]:flags.add("clipped_span")
+                if raw_a<cursor and cursor>line["start"]:flags.add("overlap")
+                if raw_b-raw_a<8:flags.add("short_ctc_unit")
+                if b-a<8:flags.add("short_output_unit")
+                diagnostic["secondary_flags"]=sorted(flags)
             if b-a<8:
-                return reject("aligned_short_unit")
+                detail=("short_ctc_unit" if raw_b-raw_a<8 else
+                        "overlap_duration" if raw_a<cursor and cursor>line["start"] else
+                        "clipped_duration" if raw_a<line["start"] or raw_b>line["end"] else
+                        "unknown_short_duration")
+                return reject("aligned_short_unit",detail)
             words.append(dict(text=token,start=a,end=b,prob=float(e["prob"]),
                               segment=segment,plain=False))
             pos+=n;cursor=b
