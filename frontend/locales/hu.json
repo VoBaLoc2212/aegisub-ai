@@ -272,6 +272,7 @@
   "history.clear_result": "{deleted} projekt törölve; {skipped} megtartva.",
   "history.error": "Az előzmények nem törölhetők: {detail}",
   "history.active": "A futó vagy várakozó feladatok nem törölhetők.",
+  "history.privacy": "Előzmények adatvédelme",
   "history.cleanup_pending": "{count} projekt takarítása függőben van.",
   "preview.style_title": "Karaokeszínek",
   "preview.primary_color": "1. szín · Elsődleges",

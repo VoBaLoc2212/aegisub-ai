@@ -272,6 +272,7 @@
   "history.clear_result": "{deleted} پروژه حذف شد؛ {skipped} باقی ماند.",
   "history.error": "حذف تاریخچه ممکن نبود: {detail}",
   "history.active": "نمی‌توان کارهای در حال اجرا یا در صف را حذف کرد.",
+  "history.privacy": "حریم خصوصی تاریخچه",
   "history.cleanup_pending": "پاک‌سازی {count} پروژه هنوز در انتظار است.",
   "preview.style_title": "رنگ‌های کارائوکه",
   "preview.primary_color": "رنگ ۱ · اصلی",

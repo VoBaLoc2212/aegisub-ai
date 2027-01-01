@@ -272,6 +272,7 @@
   "history.clear_result": "{deleted} projekter slettet; {skipped} bevaret.",
   "history.error": "Kunne ikke slette historik: {detail}",
   "history.active": "Kan ikke slette igangværende opgaver eller opgaver i kø.",
+  "history.privacy": "Privatliv for historik",
   "history.cleanup_pending": "Oprydning af {count} projekter afventer.",
   "preview.style_title": "Karaokefarver",
   "preview.primary_color": "Farve 1 · Primær",

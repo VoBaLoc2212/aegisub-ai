@@ -272,6 +272,7 @@
   "history.clear_result": "Deleted {deleted} projects; retained {skipped}.",
   "history.error": "Could not delete history: {detail}",
   "history.active": "Cannot delete running or queued jobs.",
+  "history.privacy": "History privacy",
   "history.cleanup_pending": "Cleanup pending for {count} projects.",
   "preview.style_title": "Karaoke colors",
   "preview.primary_color": "Color 1 · Primary",

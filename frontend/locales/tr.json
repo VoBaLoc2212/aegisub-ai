@@ -272,6 +272,7 @@
   "history.clear_result": "{deleted} proje silindi; {skipped} proje korundu.",
   "history.error": "Geçmiş silinemedi: {detail}",
   "history.active": "Çalışan veya kuyruktaki işler silinemez.",
+  "history.privacy": "Geçmiş gizliliği",
   "history.cleanup_pending": "{count} proje için temizleme bekleniyor.",
   "preview.style_title": "Karaoke renkleri",
   "preview.primary_color": "Renk 1 · Birincil",

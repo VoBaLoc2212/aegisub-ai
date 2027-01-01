@@ -26,7 +26,7 @@ test("bulk deletion sends exactly confirmed snapshot, clears deleted selected jo
 });
 test("single terminal project deletion requires confirmation and correct endpoint",async()=>{
   const f=fixture();await f.context.deleteHistory(false);
-  assert.equal(f.calls.length,1);assert.equal(f.calls[0].p,"/jobs/abc");assert.equal(f.calls[0].o.method,"DELETE");assert.match(f.confirmText(),/demo.wav/);assert.equal(f.newCount(),1)
+  assert.equal(f.calls.length,1);assert.equal(f.calls[0].p,"/jobs/abc");assert.equal(f.calls[0].o.method,"DELETE");assert.match(f.confirmText(),/Project abc/);assert.doesNotMatch(f.confirmText(),/demo.wav/);assert.equal(f.newCount(),1)
 });
 test("active job cannot be removed; empty preview never sends delete",async()=>{
   const a=fixture({job:{id:"abc",kind:"subtitles",status:"running"}});await a.context.deleteHistory(false);assert.equal(a.calls.length,0);assert.equal(a.newCount(),0);

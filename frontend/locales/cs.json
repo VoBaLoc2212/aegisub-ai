@@ -272,6 +272,7 @@
   "history.clear_result": "Odstraněné projekty: {deleted}; zachované: {skipped}.",
   "history.error": "Nepodařilo se vymazat historii: {detail}",
   "history.active": "Běžící úlohy ani úlohy ve frontě nelze odstranit.",
+  "history.privacy": "Soukromí historie",
   "history.cleanup_pending": "Čeká se na vyčištění {count} projektů.",
   "preview.style_title": "Barvy karaoke",
   "preview.primary_color": "Barva 1 · Primární",

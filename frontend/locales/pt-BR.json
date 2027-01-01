@@ -272,6 +272,7 @@
   "history.clear_result": "{deleted} projetos excluídos; {skipped} mantidos.",
   "history.error": "Não foi possível excluir o histórico: {detail}",
   "history.active": "Não é possível excluir tarefas em execução ou na fila.",
+  "history.privacy": "Privacidade do histórico",
   "history.cleanup_pending": "Limpeza pendente para {count} projetos.",
   "preview.style_title": "Cores do karaokê",
   "preview.primary_color": "Cor 1 · Primária",

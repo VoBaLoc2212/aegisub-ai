@@ -272,6 +272,7 @@
   "history.clear_result": "Изтрити проекти: {deleted}; запазени: {skipped}.",
   "history.error": "Неуспешно изтриване на историята: {detail}",
   "history.active": "Текущите и чакащите задачи не могат да бъдат изтрити.",
+  "history.privacy": "Поверителност на историята",
   "history.cleanup_pending": "Предстои почистване на {count} проекта.",
   "preview.style_title": "Цветове на караокето",
   "preview.primary_color": "Цвят 1 · Основен",

@@ -109,7 +109,7 @@ class Store:
         (path / "artifacts").mkdir()
         return job_id, path
 
-    def enqueue(self, job_id, kind, params):
+    def enqueue(self, job_id, kind, params, *, collect_statistics=False):
         path = self.directory(job_id)
         atomic_json(path / "config.json", {"id": job_id, "kind": kind, "params": params})
         with self.connect() as con:
@@ -132,6 +132,9 @@ class Store:
                     and params.get("temporary_video") and params.get("media_file") in VIDEO_FILES
                     and params.get("operation") != "apply_retry"):
                 con.execute("INSERT INTO temporary_videos VALUES (?,?)", (job_id, params["media_file"]))
+            if collect_statistics:
+                from .history_private import optional_step, reserve
+                optional_step(con,lambda:reserve(con,job_id,kind,params))
             return self.unpack(con.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone())
 
     @staticmethod
@@ -220,6 +223,8 @@ class Store:
                     "UPDATE jobs SET status='cancelled',cancel_requested=1,finished_at=? WHERE id=?",
                     (now(), job_id),
                 )
+                from .history_private import optional_step, forget_pending
+                optional_step(con,lambda:forget_pending(con,job_id))
             elif row["status"] == "running":
                 con.execute("UPDATE jobs SET cancel_requested=1 WHERE id=?", (job_id,))
         if row["status"] == "queued":
@@ -237,6 +242,8 @@ class Store:
                     WHERE id=? AND status='running'""",
                 (status, now(), error, job_id),
             )
+            from .history_private import optional_step, complete
+            optional_step(con,lambda:complete(con,self,job_id))
 
         self.cleanup_videos()
 
@@ -441,6 +448,8 @@ class Store:
                     con.execute("DELETE FROM temporary_videos WHERE job_id=?", (candidate,))
                     from .feedback_queue import delete_feedback_for_job
                     delete_feedback_for_job(con, candidate)
+                    from .history_private import delete_for_job
+                    delete_for_job(con,candidate)
                     con.execute("DELETE FROM jobs WHERE id=?", (candidate,))
         except BaseException:
             # connect() has rolled back the SQLite transaction. If restoring
@@ -461,6 +470,15 @@ class Store:
     def metadata(self, job):
         path = self.directory(job["id"])
         data = {**job}
+        # Optional aliases are independent from operational params and history.
+        # Failure here cannot block access to saved jobs or exports.
+        if job["kind"] in STUDIO_KINDS:
+            from .history_private import display_for_job
+            try:
+                with self.connect() as con:
+                    data["studio_display"]=display_for_job(con,job["id"])
+            except (sqlite3.Error,OSError):
+                pass
         progress = path / "progress.json"
         manifest = path / "result_manifest.json"
         try:

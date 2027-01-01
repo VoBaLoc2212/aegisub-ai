@@ -272,6 +272,7 @@
   "history.clear_result": "Удалено проектов: {deleted}; сохранено: {skipped}.",
   "history.error": "Не удалось удалить историю: {detail}",
   "history.active": "Нельзя удалить выполняемые задания или задания в очереди.",
+  "history.privacy": "Конфиденциальность истории",
   "history.cleanup_pending": "Ожидается очистка {count} проектов.",
   "preview.style_title": "Цвета караоке",
   "preview.primary_color": "Цвет 1 · Основной",

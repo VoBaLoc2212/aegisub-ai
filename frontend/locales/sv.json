@@ -272,6 +272,7 @@
   "history.clear_result": "{deleted} projekt borttagna; {skipped} behållna.",
   "history.error": "Kunde inte ta bort historik: {detail}",
   "history.active": "Pågående jobb eller jobb i kö kan inte tas bort.",
+  "history.privacy": "Historikens integritet",
   "history.cleanup_pending": "Rensning av {count} projekt väntar.",
   "preview.style_title": "Karaokefärger",
   "preview.primary_color": "Färg 1 · Primär",

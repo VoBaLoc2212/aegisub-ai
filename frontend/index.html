@@ -18,6 +18,7 @@
   <script defer src="/studio/assets/personal_profile.js"></script>
   <script defer src="/studio/assets/personal_profile_ui.js"></script>
   <script defer src="/studio/assets/feedback_drafts.js"></script>
+  <script defer src="/studio/assets/history_privacy.js"></script>
   <script defer src="/studio/assets/studio.js"></script>
 </head>
 <body>
@@ -28,7 +29,7 @@
     <div class="sidebar-label"><span data-i18n="project.history">LỊCH SỬ DỰ ÁN</span><button id="refreshJobs" class="icon-button" title="Làm mới lịch sử" aria-label="Làm mới lịch sử" data-i18n-title="project.history.refresh" data-i18n-aria-label="project.history.refresh">↻</button></div>
     <nav id="jobsList" class="jobs" aria-label="Lịch sử công việc" data-i18n-aria-label="project.history.aria"><p class="muted small" data-i18n="project.history.loading">Đang tải…</p></nav>
     <button id="loadMoreJobs" class="quiet full" hidden data-i18n="project.history.more">Xem thêm dự án</button>
-    <div class="history-actions"><button type="button" id="deleteProject" class="quiet danger" disabled data-i18n="history.delete">Xóa dự án</button><button type="button" id="clearHistory" class="quiet danger" data-i18n="history.clear">Xóa lịch sử</button></div>
+    <div class="history-actions"><button type="button" id="historyPrivacy" class="quiet" data-i18n="history.privacy">Riêng tư lịch sử</button><button type="button" id="deleteProject" class="quiet danger" disabled data-i18n="history.delete">Xóa dự án</button><button type="button" id="clearHistory" class="quiet danger" data-i18n="history.clear">Xóa lịch sử</button></div>
     <div class="side-bottom">
       <span class="privacy-icon">◉</span><div><b data-i18n="privacy.local_first">Local-first</b><p data-i18n="privacy.description">Media và model xử lý trên máy của bạn.</p></div>
     </div>

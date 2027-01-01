@@ -272,6 +272,7 @@
   "history.clear_result": "Eliminati {deleted} progetti; conservati {skipped}.",
   "history.error": "Impossibile cancellare la cronologia: {detail}",
   "history.active": "Non è possibile eliminare attività in corso o in coda.",
+  "history.privacy": "Privacy della cronologia",
   "history.cleanup_pending": "Pulizia in sospeso per {count} progetti.",
   "preview.style_title": "Colori del karaoke",
   "preview.primary_color": "Colore 1 · Primario",

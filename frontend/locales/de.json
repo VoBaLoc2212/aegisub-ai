@@ -272,6 +272,7 @@
   "history.clear_result": "{deleted} Projekte gelöscht; {skipped} beibehalten.",
   "history.error": "Verlauf konnte nicht gelöscht werden: {detail}",
   "history.active": "Laufende Aufträge oder Aufträge in der Warteschlange können nicht gelöscht werden.",
+  "history.privacy": "Datenschutz des Verlaufs",
   "history.cleanup_pending": "Bereinigung für {count} Projekte steht noch aus.",
   "preview.style_title": "Karaoke-Farben",
   "preview.primary_color": "Farbe 1 · Primär",

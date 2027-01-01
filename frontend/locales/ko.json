@@ -272,6 +272,7 @@
   "history.clear_result": "프로젝트 {deleted}개를 삭제했고 {skipped}개는 유지했습니다.",
   "history.error": "기록을 삭제할 수 없습니다: {detail}",
   "history.active": "진행 중이거나 대기 중인 작업은 삭제할 수 없습니다.",
+  "history.privacy": "기록 개인정보 보호",
   "history.cleanup_pending": "프로젝트 {count}개의 정리가 보류 중입니다.",
   "preview.style_title": "노래방 색상",
   "preview.primary_color": "색상 1 · 기본",

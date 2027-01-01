@@ -272,6 +272,7 @@
   "history.clear_result": "Видалено проєктів: {deleted}; збережено: {skipped}.",
   "history.error": "Не вдалося видалити історію: {detail}",
   "history.active": "Неможливо видалити поточні завдання або завдання в черзі.",
+  "history.privacy": "Конфіденційність історії",
   "history.cleanup_pending": "Очищення {count} проєктів очікує завершення.",
   "preview.style_title": "Кольори караоке",
   "preview.primary_color": "Колір 1 · Основний",

@@ -272,6 +272,7 @@
   "history.clear_result": "ลบ {deleted} โครงการ และเก็บไว้ {skipped} โครงการ",
   "history.error": "ไม่สามารถลบประวัติ: {detail}",
   "history.active": "ไม่สามารถลบงานที่กำลังทำหรืออยู่ในคิวได้",
+  "history.privacy": "ความเป็นส่วนตัวของประวัติ",
   "history.cleanup_pending": "รอการล้างข้อมูลของ {count} โปรเจกต์",
   "preview.style_title": "สีคาราโอเกะ",
   "preview.primary_color": "สี 1 · สีหลัก",

@@ -45,7 +45,8 @@ class StudioTests(unittest.TestCase):
             self.assertLess(page.text.index("feedback_diff.js"),page.text.index("feedback_ui.js"))
             self.assertLess(page.text.index("feedback_ui.js"),page.text.index("feedback_drafts.js"))
             self.assertLess(page.text.index("feedback_drafts.js"),page.text.index("studio.js"))
-            for name in ("studio.js","studio.css","i18n.js","feedback_contract.js","feedback_snapshot.js","feedback_diff.js","feedback_ui.js","ass_tracks.js","ass_track_preview.js","personal_profile.js","personal_profile_ui.js","feedback_drafts.js"):
+            self.assertLess(page.text.index("history_privacy.js"),page.text.index("studio.js"))
+            for name in ("studio.js","studio.css","i18n.js","feedback_contract.js","feedback_snapshot.js","feedback_diff.js","feedback_ui.js","ass_tracks.js","ass_track_preview.js","personal_profile.js","personal_profile_ui.js","feedback_drafts.js","history_privacy.js"):
                 asset=c.get("/studio/assets/"+name)
                 self.assertEqual(asset.status_code,200)
                 self.assertNotIn(KEY,asset.text)
@@ -81,7 +82,7 @@ class StudioTests(unittest.TestCase):
                     self.assertEqual(asset.headers["cross-origin-resource-policy"],"same-origin")
                     self.assertEqual(asset.headers["x-content-type-options"],"nosniff")
                     self.assertNotIn(KEY,asset.text)
-                    self.assertEqual(len(asset.json()),291,locale)
+                    self.assertEqual(len(asset.json()),292,locale)
                 self.assertEqual(c.get("/api/v1/jobs").status_code,401)
                 for name in ("missing.json","zh-cn.json","en.JSON","en.json.bak",
                              "index.html","%2e%2e%2findex.html","nested%2fen.json",

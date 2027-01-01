@@ -272,6 +272,7 @@
   "history.clear_result": "Usunięto projektów: {deleted}; zachowano: {skipped}.",
   "history.error": "Nie można usunąć historii: {detail}",
   "history.active": "Nie można usuwać trwających zadań ani zadań w kolejce.",
+  "history.privacy": "Prywatność historii",
   "history.cleanup_pending": "Oczekiwanie na wyczyszczenie {count} projektów.",
   "preview.style_title": "Kolory karaoke",
   "preview.primary_color": "Kolor 1 · Główny",

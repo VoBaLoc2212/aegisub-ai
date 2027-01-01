@@ -272,6 +272,7 @@
   "history.clear_result": "Ištrinta projektų: {deleted}; išsaugota: {skipped}.",
   "history.error": "Nepavyko ištrinti istorijos: {detail}",
   "history.active": "Vykdomų ar eilėje esančių užduočių ištrinti negalima.",
+  "history.privacy": "Istorijos privatumas",
   "history.cleanup_pending": "Laukiama {count} projektų išvalymo.",
   "preview.style_title": "Karaokės spalvos",
   "preview.primary_color": "1 spalva · Pagrindinė",

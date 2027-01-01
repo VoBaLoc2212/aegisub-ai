@@ -272,6 +272,7 @@
   "history.clear_result": "Izbrisani projekti: {deleted}; zadržani: {skipped}.",
   "history.error": "Nije moguće obrisati istoriju: {detail}",
   "history.active": "Nije moguće izbrisati aktivne zadatke ili zadatke u redu čekanja.",
+  "history.privacy": "Privatnost istorije",
   "history.cleanup_pending": "Čišćenje za {count} projekata je na čekanju.",
   "preview.style_title": "Boje karaoka",
   "preview.primary_color": "Boja 1 · Primarna",

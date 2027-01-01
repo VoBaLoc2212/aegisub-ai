@@ -272,6 +272,7 @@
   "history.clear_result": "{deleted} projektia poistettu; {skipped} säilytetty.",
   "history.error": "Historiaa ei voitu poistaa: {detail}",
   "history.active": "Käynnissä olevia tai jonossa olevia töitä ei voi poistaa.",
+  "history.privacy": "Historian yksityisyys",
   "history.cleanup_pending": "{count} projektin siivous on kesken.",
   "preview.style_title": "Karaoken värit",
   "preview.primary_color": "Väri 1 · Ensisijainen",

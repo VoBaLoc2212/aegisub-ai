@@ -272,6 +272,7 @@
   "history.clear_result": "{deleted} proiektu ezabatu dira; {skipped} mantendu dira.",
   "history.error": "Ezin izan da historia ezabatu: {detail}",
   "history.active": "Ezin dira abian edo zain dauden zereginak ezabatu.",
+  "history.privacy": "Historiaren pribatutasuna",
   "history.cleanup_pending": "{count} proiektu garbitzeko zain daude.",
   "preview.style_title": "Karaokearen koloreak",
   "preview.primary_color": "1. kolorea · Nagusia",

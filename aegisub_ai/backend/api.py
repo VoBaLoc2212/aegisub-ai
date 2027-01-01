@@ -24,6 +24,7 @@ from .manager import Manager, PROJECT
 from .store import Store, VIDEO_FILES, HistoryConflict, HISTORY_BATCH_LIMIT
 from .studio import install_studio
 from .feedback_api import install_feedback
+from .history_api import install_private_history
 from .manual_waveform import install_waveform, MAX_UPLOAD as MAX_WAVEFORM_UPLOAD
 from .check_retry import MAX_RETRY_LINES, base_result, selected_checks, media_source, read_artifact, apply_candidates
 from .worker import digest
@@ -147,6 +148,8 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
                     if request.url.path.endswith("/manual/waveform") and int(length) > MAX_WAVEFORM_UPLOAD:
                         return JSONResponse({"detail": "Waveform media exceeds the 2 GiB upload limit"}, status_code=413)
                     limit = MAX_MEDIA if request.url.path.endswith(("/karaoke/jobs", "/subtitles/jobs", "/retry-check-video")) else MAX_ZIP
+                    if request.url.path.endswith(("/history-display", "/history-display/redact", "/local-statistics", "/local-statistics/clear")) and int(length)>8192:
+                        return JSONResponse({"detail": "Local history preference request is too large"}, status_code=413)
                     if request.url.path.endswith(("/retry-check", "/apply-retry")) and int(length) > 65536:
                         return JSONResponse({"detail": "Retry request is too large"}, status_code=413)
                     if int(length) > limit + 4 * 1024**2:
@@ -175,6 +178,7 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
     router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_key)])
     install_waveform(router)
     install_feedback(router, store)
+    install_private_history(router,store)
 
     def job_or_404(job_id):
         job = store.get(job_id)
@@ -194,12 +198,12 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         except KeyError:
             raise HTTPException(422, "Unknown, unavailable or incompatible model") from None
 
-    def create_job(kind, params, prepare=None):
+    def create_job(kind, params, prepare=None, *, collect_statistics=False):
         job_id, path = store.allocate()
         try:
             if prepare:
                 prepare(path)
-            job = store.enqueue(job_id, kind, params)
+            job = store.enqueue(job_id, kind, params,collect_statistics=collect_statistics)
         except HistoryConflict as exc:
             shutil.rmtree(path, ignore_errors=True)
             raise HTTPException(409, str(exc)) from None
@@ -447,6 +451,7 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         tag: Literal["k", "kf", "off"] = Form("k"),
         timing_model: str = Form("timing-default", max_length=64),
         lyrics_model: str = Form("lyrics-default", max_length=64),
+        studio_statistics: bool = Form(False),
     ):
         suffix = Path(media.filename or "").suffix.lower()
         # Keep a display-only basename; storage always uses the fixed safe name.
@@ -498,7 +503,8 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
             params["media_size_bytes"]=media_path.stat().st_size
             if lyrics is not None:
                 (path / "inputs" / "lyrics.txt").write_text(lyrics, encoding="utf-8")
-        return create_job("karaoke" if legacy else "subtitles", params, prepare)
+        return create_job("karaoke" if legacy else "subtitles", params, prepare,
+                          collect_statistics=studio_statistics and not legacy and mode=="align_romaji")
 
     app.include_router(router)
     install_studio(app,token,workspace_root=store.root)
