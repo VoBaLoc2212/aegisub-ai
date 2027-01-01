@@ -696,3 +696,6 @@ Open ASS discovers local karaoke/plain tracks with explicit selection and exclus
 ## Personal display timing
 
 Optional, explicit browser-only display preferences and A/B copy export; no acoustic labels or model updates. See [personal timing profile](PERSONAL_TIMING_PROFILE.md).
+
+Studio's aggregate-only local learning status and explicit existing controls
+are documented in [LEARNING_STATUS.md](LEARNING_STATUS.md) (#129).

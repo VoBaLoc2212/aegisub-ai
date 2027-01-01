@@ -47,7 +47,8 @@ class StudioTests(unittest.TestCase):
             self.assertLess(page.text.index("feedback_drafts.js"),page.text.index("studio.js"))
             self.assertLess(page.text.index("history_privacy.js"),page.text.index("studio.js"))
             self.assertLess(page.text.index("review_activity.js"),page.text.index("studio.js"))
-            for name in ("studio.js","studio.css","i18n.js","feedback_contract.js","feedback_snapshot.js","feedback_diff.js","feedback_ui.js","ass_tracks.js","ass_track_preview.js","personal_profile.js","personal_profile_ui.js","feedback_drafts.js","history_privacy.js","review_activity.js"):
+            self.assertLess(page.text.index("learning_status.js"),page.text.index("studio.js"))
+            for name in ("studio.js","studio.css","i18n.js","feedback_contract.js","feedback_snapshot.js","feedback_diff.js","feedback_ui.js","ass_tracks.js","ass_track_preview.js","personal_profile.js","personal_profile_ui.js","feedback_drafts.js","history_privacy.js","review_activity.js","learning_status.js"):
                 asset=c.get("/studio/assets/"+name)
                 self.assertEqual(asset.status_code,200)
                 self.assertNotIn(KEY,asset.text)
