@@ -1,0 +1,352 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "F10a synthetic model package metadata v1",
+  "description": "Structural schema; canonical bytes, cross-field role uniqueness, receipt hashes, compatibility, trust, inventory, and version/revocation policy are enforced by verify.cjs. Not a production schema.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/manifest"
+    },
+    {
+      "$ref": "#/$defs/channel"
+    },
+    {
+      "$ref": "#/$defs/signature"
+    }
+  ],
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+    },
+    "component": {
+      "type": "object",
+      "required": [
+        "path",
+        "role",
+        "bytes",
+        "sha256"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^components/(?!con\\.|prn\\.|aux\\.|nul\\.|com[1-9]\\.|lpt[1-9]\\.)[a-z0-9][a-z0-9_-]{0,63}\\.[a-z0-9]{1,12}$"
+        },
+        "role": {
+          "enum": [
+            "model",
+            "adapter",
+            "tokenizer",
+            "feature_extractor",
+            "license_receipt",
+            "evaluation_receipt"
+          ]
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8589934592
+        },
+        "sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "manifest": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "scope",
+        "model_family",
+        "package_version",
+        "kind",
+        "parent_digest",
+        "tokenizer",
+        "feature_extractor",
+        "minimum_studio_version",
+        "components",
+        "license",
+        "evaluation",
+        "storage"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "scope": {
+          "const": "synthetic_fixture"
+        },
+        "model_family": {
+          "$ref": "#/$defs/identifier"
+        },
+        "package_version": {
+          "$ref": "#/$defs/version"
+        },
+        "kind": {
+          "enum": [
+            "model",
+            "adapter"
+          ]
+        },
+        "parent_digest": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/digest"
+            }
+          ]
+        },
+        "tokenizer": {
+          "type": "object",
+          "required": [
+            "id",
+            "sha256"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "sha256": {
+              "$ref": "#/$defs/digest"
+            }
+          }
+        },
+        "feature_extractor": {
+          "type": "object",
+          "required": [
+            "id",
+            "sha256",
+            "sample_rate",
+            "frame_hop_cs"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/identifier"
+            },
+            "sha256": {
+              "$ref": "#/$defs/digest"
+            },
+            "sample_rate": {
+              "type": "integer",
+              "minimum": 8000,
+              "maximum": 192000
+            },
+            "frame_hop_cs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        },
+        "minimum_studio_version": {
+          "$ref": "#/$defs/version"
+        },
+        "components": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/component"
+          }
+        },
+        "license": {
+          "type": "object",
+          "required": [
+            "status",
+            "receipt_sha256"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "const": "synthetic_only"
+            },
+            "receipt_sha256": {
+              "$ref": "#/$defs/digest"
+            }
+          }
+        },
+        "evaluation": {
+          "type": "object",
+          "required": [
+            "status",
+            "receipt_sha256",
+            "comparator_digest"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "const": "synthetic_only"
+            },
+            "receipt_sha256": {
+              "$ref": "#/$defs/digest"
+            },
+            "comparator_digest": {
+              "$ref": "#/$defs/digest"
+            }
+          }
+        },
+        "storage": {
+          "type": "object",
+          "required": [
+            "installed_bytes",
+            "staging_bytes",
+            "rollback_bytes"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "installed_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 17179869184
+            },
+            "staging_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 17179869184
+            },
+            "rollback_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 17179869184
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "adapter"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "parent_digest": {
+                "$ref": "#/$defs/digest"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "channel": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "scope",
+        "channel",
+        "package_digest",
+        "sequence",
+        "approved",
+        "approval_receipt_sha256"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "scope": {
+          "const": "synthetic_fixture"
+        },
+        "channel": {
+          "enum": [
+            "candidate",
+            "stable"
+          ]
+        },
+        "package_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "approved": {
+          "type": "boolean"
+        },
+        "approval_receipt_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/digest"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "channel": {
+                "const": "stable"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "approved": {
+                "const": true
+              },
+              "approval_receipt_sha256": {
+                "$ref": "#/$defs/digest"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "approved": {
+                "const": false
+              },
+              "approval_receipt_sha256": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "signature": {
+      "type": "object",
+      "required": [
+        "algorithm",
+        "key_id",
+        "signature"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "const": "ed25519"
+        },
+        "key_id": {
+          "enum": [
+            "f10a-synthetic-package",
+            "f10a-synthetic-candidate",
+            "f10a-synthetic-stable"
+          ]
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]{86}==$"
+        }
+      }
+    }
+  }
+}
