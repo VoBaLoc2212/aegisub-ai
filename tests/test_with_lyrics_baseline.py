@@ -60,6 +60,47 @@ class WithLyricsBaselineTests(unittest.TestCase):
                 self.assertTrue(result["export"]["reopened"])
                 self.assertTrue(all(result["export"][tag] for tag in ("plain","k","kf")))
 
+    def test_optional_encoder_cold_cache_offline_falls_back_without_network(self):
+        # Isolate the actual optional loader's error path. The Hub transport is
+        # deliberately mocked; this is not a real cold-cache inference run.
+        import os
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        import numpy as np
+        from aegisub_ai.checkpoints import sha256
+        from aegisub_ai.v2 import manual_fusion
+        from aegisub_ai.lyrics import encoder
+
+        root = Path(__file__).resolve().parents[1] / "outputs"
+        root.mkdir(exist_ok=True)
+        with TemporaryDirectory(prefix=".ka01-offline-", dir=root) as tmp:
+            base = Path(tmp)
+            timing, duration, onset = (base / n for n in ("timing.bin", "duration.json", "onset.bin"))
+            timing.write_bytes(b"synthetic timing fixture")
+            duration.write_text("{}", encoding="utf8")
+            onset.write_bytes(b"synthetic onset fixture")
+            bindings = {k: sha256(p) for k, p in zip(("timing", "duration", "onset"), (timing, duration, onset))}
+            with patch.dict(os.environ, {"HF_HUB_OFFLINE": "1"}), \
+                 patch("aegisub_ai.v2.manual_fusion.BINDINGS", new=bindings), \
+                 patch("aegisub_ai.v2.onset.load_detector", return_value=(object(), {"duration_sha256": bindings["duration"]})), \
+                 patch("aegisub_ai.lyrics.encoder.Front", return_value=object()), \
+                 patch("huggingface_hub.hf_hub_download", side_effect=[OSError("synthetic cache miss"), OSError("synthetic offline miss")]) as hub, \
+                 patch("socket.socket.connect", side_effect=AssertionError("network forbidden")) as network, \
+                 patch("aegisub_ai.lyrics.encoder.features", side_effect=AssertionError("no encoder output")) as features:
+                result, receipt = manual_fusion.apply_installed(
+                    np.zeros((1, 1)), np.zeros((1, 1)), np.zeros(160), [],
+                    1, "k", timing, duration_path=duration, onset_path=onset)
+            self.assertIsNone(result)
+            self.assertEqual(receipt, {"status": "fallback", "reason": "OSError"})
+            self.assertEqual(hub.call_count, 2)
+            first, second = [call.kwargs for call in hub.call_args_list]
+            self.assertTrue(first["local_files_only"])
+            self.assertNotIn("local_files_only", second)
+            self.assertEqual(first["revision"], encoder.REVISION)
+            self.assertEqual(second["revision"], encoder.REVISION)
+            network.assert_not_called()
+            features.assert_not_called()
+
     def test_exact_units_source_spans_and_repeated_line_ids(self):
         p=self.cases[("pipe","default")]
         self.assertEqual(p["source"]["source_text"],"  Ka|ra o|ke!  ")

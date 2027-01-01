@@ -229,3 +229,13 @@ auto_romaji and multilingual jobs also reopen and render through the real
 API while both recognition and alignment calls are forbidden.
 
 No source media or actual checkpoint was read. No model was trained or promoted.
+
+### Supplemental offline loader sentinel
+
+The 36-job comparator does not change. A separate synthetic unit test exercises
+the actual optional Small encoder's cache-first loader with the Hub calls mocked
+to fail for both local-cache and offline paths under HF_HUB_OFFLINE=1. It verifies
+fallback with OSError, unchanged pinned revision, no acoustic feature invocation
+and no socket connection. This proves error routing without contacting Hub or
+reading any real cached weights; it does not certify a real cold-cache download
+or acoustic inference. The shared encoder remains required for supported paths.
