@@ -1,6 +1,8 @@
-# Aegisub AI
+# Auto Subtitle Timing
 
-Create an editable subtitle track from an audio or video file, with optional karaoke highlighting. Aegisub AI estimates word timings, groups words into lyric lines, and exports an Advanced SubStation Alpha (ASS) file. You can also train a timing profile from songs you have already timed by hand.
+Formerly named Aegisub AI. The source repository is now auto-subtitle-timing; existing workspace folders, Python imports (aegisub_ai), local Docker service/image identities and the separate private model repository remain compatible.
+
+Create an editable subtitle track from an audio or video file, with optional karaoke highlighting. Auto Subtitle Timing estimates word timings, groups words into lyric lines, and exports an Advanced SubStation Alpha (ASS) file. You can also train a timing profile from songs you have already timed by hand.
 
 [Training V4](docs/TRAINING_V4.md) · [Singing V3 timing calibration](docs/SINGING_TIMING_V2.md) · [Singing V3 preview](docs/SINGING_V3.md) · [Segmentation](docs/RECOGNITION_SEGMENTS.md) · [100-pair corpus](docs/TRAIN100_CORPUS.md) · [Fresh-clone setup](docs/SETUP.md) · [Studio frontend](docs/FRONTEND.md) · [Selective CHECK retry](docs/CHECK_RETRY.md) · [Enhanced supplied-lyrics timing](docs/MANUAL_TIMING.md) · [Docker Compose](docs/DOCKER.md) · [Strict local workspace](docs/WORKSPACE.md) · [Priority quality report](docs/PRIORITY.md) · [VAD, recovery and confidence](docs/QUALITY.md) · [Onset detection](docs/ONSET.md) · [Duration model](docs/DURATION.md) · [Automatic Japanese karaoke](docs/AUTO_ROMAJI.md) · [Lyrics fine-tuning](docs/LYRICS_FINE_TUNING.md) · [Romaji alignment](docs/ROMAJI.md) · [User guide](docs/USAGE.md) · [System architecture](docs/ARCHITECTURE.md) · [Data and evaluation](docs/DATA.md) · [Backend API](docs/BACKEND.md) · [End-to-end workflow](docs/WORKFLOW.md) · [Current project status](docs/PROJECT_STATUS.md)
 
@@ -18,8 +20,8 @@ Create an editable subtitle track from an audio or video file, with optional kar
 First installation:
 
 ```powershell
-git clone https://github.com/VoBaLoc2212/aegisub-ai.git
-cd aegisub-ai
+git clone https://github.com/VoBaLoc2212/auto-subtitle-timing.git
+cd auto-subtitle-timing
 .\setup.bat
 .\setup.bat --check
 .\studio.bat
@@ -87,7 +89,7 @@ scope. Compose configuration is tested; image runtime has not been verified.
 | Saved word timings and corrected subtitles | Open the training tab and select both files | A new profile without running recognition again |
 | No media yet | Try the sample in the browser | Eight simulated lines with precomputed timings and no audio |
 
-## Aegisub AI Studio
+## Auto Subtitle Timing Studio
 
 On Windows, run `setup.bat` after cloning to install dependencies, download
 the authorized private model release and stage public Whisper assets.
@@ -105,8 +107,8 @@ The [Docker Compose alternative](docs/DOCKER.md) separates the frontend and CPU-
 For Studio, use the [fresh-clone setup](docs/SETUP.md) above. For the older basic recognition desktop UI, use 64-bit Python 3.12 with `venv` and `pip`; double-click **start.bat** or run these commands in PowerShell.
 
 ```powershell
-git clone https://github.com/VoBaLoc2212/aegisub-ai.git
-cd aegisub-ai
+git clone https://github.com/VoBaLoc2212/auto-subtitle-timing.git
+cd auto-subtitle-timing
 .\start.bat
 ```
 

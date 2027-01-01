@@ -1,4 +1,4 @@
-# Aegisub AI job backend
+# Auto Subtitle Timing job backend
 
 [README](../README.md) · [Architecture](ARCHITECTURE.md) · [Workflow](WORKFLOW.md) · [Current status](PROJECT_STATUS.md) · [Romaji timing](ROMAJI.md) · [Lyrics fine-tuning](LYRICS_FINE_TUNING.md)
 

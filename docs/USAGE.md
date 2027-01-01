@@ -2,13 +2,13 @@
 
 [README](../README.md) · [System architecture](ARCHITECTURE.md) · [Data and evaluation](DATA.md)
 
-Aegisub AI runs on your computer. You can create subtitles for a new song, train a line timing profile from manually timed recordings, or reuse word timings you have already exported.
+Auto Subtitle Timing runs on your computer. You can create subtitles for a new song, train a line timing profile from manually timed recordings, or reuse word timings you have already exported.
 
 ## Start the application
 
 ### Windows
 
-1. Clone the repository or extract the entire ZIP to a writable folder such as `D:\Aegisub-AI`. If you downloaded a ZIP, open the extracted folder before running the launcher.
+1. Clone the repository or extract the entire ZIP to a writable folder such as `D:\auto-subtitle-timing`. If you downloaded a ZIP, open the extracted folder before running the launcher.
 2. Install [64-bit Python 3.12](https://www.python.org/downloads/windows/) with the Python launcher or add Python to your PATH.
 3. Double-click `start.bat`. On the first run, the launcher creates a virtual environment and installs the required packages. If the browser does not open automatically, copy the local address beginning with `http://127.0.0.1` from the terminal.
 4. Keep the terminal open while you work. Download anything you want to keep before closing or refreshing the page. Press **Ctrl+C** in the terminal when you are finished.
@@ -125,7 +125,7 @@ python -m unittest discover -s tests -v
 | A model download fails | Check connectivity. For offline use, place a complete CTranslate2 model in `models/small/` and choose `small`. Other sizes follow the same convention. The CLI also accepts a model directory through `--model`. |
 | A long video exhausts memory | The application decodes the full audio stream in memory and needs temporary storage. Try a short excerpt first. |
 
-Aegisub AI exports files for you to open in Aegisub. It does not control the editor or detect instrumental sections. Karaoke durations use 0.01-second units. Empty duration tags preserve pauses. Review all lines, including those without a flag.
+Auto Subtitle Timing exports files for you to open in Aegisub. It does not control the editor or detect instrumental sections. Karaoke durations use 0.01-second units. Empty duration tags preserve pauses. Review all lines, including those without a flag.
 
 ## Local processing and model sources
 

@@ -1,4 +1,4 @@
-# Aegisub AI end-to-end workflow
+# Auto Subtitle Timing end-to-end workflow
 
 [Architecture](ARCHITECTURE.md) · [Backend API](BACKEND.md) · [Current project status](PROJECT_STATUS.md) · [User guide](USAGE.md)
 
@@ -6,7 +6,7 @@
 
 ```mermaid
 flowchart TD
-    START["Aegisub AI"] --> TASK{"User task"}
+    START["Auto Subtitle Timing"] --> TASK{"User task"}
     TASK -->|Create subtitles| MEDIA["Choose audio or video"]
     TASK -->|Train model| DATA["Select existing dataset or import labeled pairs"]
     MEDIA --> LY{"Lyrics available?"}

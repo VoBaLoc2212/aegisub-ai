@@ -1,4 +1,4 @@
-# Aegisub AI project status
+# Auto Subtitle Timing project status
 
 **Snapshot:** 31 December 2026
 **Status:** Functional local system, with supplied-lyrics alignment, automatic Romaji recognition, supervised training, persistent API jobs and optional karaoke rendering.

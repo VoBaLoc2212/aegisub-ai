@@ -1,10 +1,10 @@
-# Aegisub AI architecture
+# Auto Subtitle Timing architecture
 
 [README](../README.md) · [End-to-end workflow](WORKFLOW.md) · [Backend API](BACKEND.md) · [User guide](USAGE.md) · [Data and evaluation](DATA.md) · [Current project status](PROJECT_STATUS.md)
 
 ## 1. System overview
 
-Aegisub AI is a local AI-assisted subtitle timing system. Timing generation
+Auto Subtitle Timing is a local AI-assisted subtitle timing system. Timing generation
 and karaoke presentation are separate responsibilities: the model produces
 a reusable timeline, and the exporter optionally applies karaoke tags.
 The user can create an ordinary ASS or a karaoke ASS without rerunning

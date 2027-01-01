@@ -1,1 +1,1 @@
-"""Local, asynchronous job API for Aegisub AI."""
+"""Local, asynchronous job API for Auto Subtitle Timing."""
