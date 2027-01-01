@@ -1,8 +1,8 @@
 # F9a: conditional reward safety audit and reward card
 
 **Issue #110 / Roadmap #96; NO-GO for actual reward fitting or policy update.**
-This isolated preparation reads the synthetic reports for #107 and
-#109, now merged, and the #108 candidate awaiting integration.
+This preparation uses the verified merged synthetic reports for
+#107, #108 and #109; all actual research gates remain blocked.
 No actual supervised or learned reward was fitted; no real human,
 unseen recording, audio, model or frozen evidence is touched.
 The incumbent remains unchanged.
@@ -13,12 +13,13 @@ Verified integration receipts for the prerequisites:
 |---|---|---|---|
 | #107 | [#168](https://github.com/VoBaLoc2212/auto-subtitle-timing/pull/168), 62fb3549558b80892eb50dd188f092fe3b2c5bec | 285ba5b58df8f74fad4f43bf094ef612a0911855 | [53167434547](https://github.com/VoBaLoc2212/auto-subtitle-timing/actions/runs/53167434547), success |
 | #109 | [#169](https://github.com/VoBaLoc2212/auto-subtitle-timing/pull/169), 866f0202015ea9174dbfe2b2f5e20cfebbf0aab2 | 5bd8c5d122175e4418ceeb07c5db9eb360f88803 | [53168108358](https://github.com/VoBaLoc2212/auto-subtitle-timing/actions/runs/53168108358), success |
-| #108 | [#170](https://github.com/VoBaLoc2212/auto-subtitle-timing/pull/170), candidate 08b132668ad6ba3de28e389becbed3ae390a9e48 | pending final verification | [53168715149](https://github.com/VoBaLoc2212/auto-subtitle-timing/actions/runs/53168715149), pending at preparation |
+| #108 | [#170](https://github.com/VoBaLoc2212/auto-subtitle-timing/pull/170), 08b132668ad6ba3de28e389becbed3ae390a9e48 | 8f203381ad0857b796a674f7cb2cefc374732e0a | [53168715149](https://github.com/VoBaLoc2212/auto-subtitle-timing/actions/runs/53168715149), success |
 
-The #108 candidate already has local full verification (184 Node,
-871 Python: 869 passed, 2 skipped; 189 document checks).
-Its final receipt must be checked before integration of this task;
-the reported research disposition is no-go even with successful CI.
+#108 passed local full verification (184 Node, 871 Python: 869
+passed, 2 skipped; 189 document checks), ADR/privacy and required CI;
+the local workspace matches its verified merge. The completion
+receipt is [issue comment](https://github.com/VoBaLoc2212/auto-subtitle-timing/issues/108#issuecomment-8286077011).
+The research disposition remains no-go despite successful integration.
 
 ## Start condition and provenance
 
