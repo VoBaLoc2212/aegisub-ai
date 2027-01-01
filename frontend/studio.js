@@ -669,6 +669,24 @@ function installFeedbackUI(){
     }});
   feedbackUI.refresh();
 }
+let personalProfileUI=null;
+function personalProfileContext(){
+  const job=state.job,original=state.originalResult,result=state.editedResult||original;
+  const saved=job?.id?editReadSavedTimeline(job.id,true):null;
+  const playerEnd=Number.isFinite(state.player?.duration)?Math.floor(state.player.duration*100):0;
+  return {job,original,result,saved,sequence:state.seq,rows:editResultRows(result),file:state.previewFile,
+    mediaEnd:playerEnd||Math.floor(Number(original?.duration)||0),
+    busy:!!(state.retry||state.retryPending||state.uploading||state.historyDeleting||$("manualDialog")?.open),
+    pause:()=>state.player?.pause()};
+}
+function installPersonalProfile(){
+  if(!globalThis.StudioPersonalProfile||!globalThis.StudioPersonalProfileUI)return;
+  const button=el("button",undefined,"manual-open");button.type="button";button.id="personalProfile";
+  ($("feedbackReview")||$("manualOriginal")).insertAdjacentElement("afterend",button);
+  personalProfileUI=StudioPersonalProfileUI.install({button,context:personalProfileContext,labels:manualLabel,
+    available:()=>!!(state.job?.status==="succeeded"&&state.originalResult&&!state.retry&&!state.retryPending),
+    stamp:editStamp,renderASS:editASS});
+}
 function editExportPayload(result,path){
   const rows=editResultRows(result);
   if(path.startsWith("/render?")){
@@ -910,7 +928,7 @@ function editWheelPanTarget(left,width,maximum,delta,mode=0){
 function editWaveGain(level){return Math.pow(2,(Math.max(0,Math.min(100,Number(level)||0))-50)/25)}
 function manualLabel(vi,en){return document.documentElement.lang?.startsWith("vi")?vi:en}
 function manualButtons(){
-  feedbackUI?.refresh();const b=$("manualEdit"),toggle=$("manualOriginal");if(!b||!toggle)return;
+  feedbackUI?.refresh();personalProfileUI?.refresh();const b=$("manualEdit"),toggle=$("manualOriginal");if(!b||!toggle)return;
   b.textContent="✎  "+manualLabel("Chỉnh sửa thủ công","Manual editor");
   const edited=!!state.result?.manual_edited,hasSaved=!!state.editedResult;
   b.hidden=!!state.retry||hasSaved&&!edited;
@@ -1747,7 +1765,10 @@ async function openManual(fromJob){
     const stillCurrent=()=>dialog.open&&state.job?.id===jobId&&!state.retry;
     try{
       if(f.size>StudioAssTracks.LIMITS.bytes)throw Object.assign(Error("file_budget"),{code:"file_budget"});
-      const report=StudioAssTracks.parse(new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer()));
+      const raw=new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer());
+      if(!stillCurrent())return;
+      if(StudioPersonalProfile.isMarkedASS(raw)){hint(t("Bản sao hiển thị cá nhân không phải bản sửa âm học.","Personal display copies are not acoustic corrections."),"error");return}
+      const report=StudioAssTracks.parse(raw);
       if(!stillCurrent())return;
       clearPlayback();media.pause();
       const chosen=await StudioAssTrackPreview.preview(report,t,editStamp);
@@ -1814,4 +1835,4 @@ async function openManual(fromJob){
   if(!lines.length)editor.focus();
 }
 
-wire();installManual();installFeedbackSnapshot();installFeedbackUI();initLocale();initTheme();updateLyrics();drawTimeline();health();setInterval(health,5000);if(state.key){refreshJobs();loadModels()}else requestAuth();
+wire();installManual();installFeedbackSnapshot();installFeedbackUI();installPersonalProfile();initLocale();initTheme();updateLyrics();drawTimeline();health();setInterval(health,5000);if(state.key){refreshJobs();loadModels()}else requestAuth();

@@ -433,3 +433,14 @@ dialog.ass-track-preview{width:min(760px,calc(100vw - 2rem));max-width:94vw;max-
 .ass-track-option p,.ass-track-option ul{font-size:.85rem;margin:.3rem 0}
 .ass-track-actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:12px}
 .ass-track-preview details{margin-top:12px}
+
+/* Explicit local style profile and copy preview. */
+dialog.personal-profile{width:min(94vw,940px);max-width:94vw;max-height:90dvh;overflow:auto;background:var(--surface);color:var(--text);border-color:var(--edge)}
+.personal-profile h2,.personal-profile h3{margin:.5rem 0}
+.personal-section,.personal-profile details{border:1px solid var(--edge);border-radius:8px;padding:10px;margin:10px 0;min-width:0}
+.personal-example,.personal-switch,.personal-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+.personal-ab-row{border-top:1px solid var(--edge);padding:7px;overflow-wrap:anywhere}
+.personal-ab-row div{margin:4px 0;font-variant-numeric:tabular-nums}
+.personal-profile button{margin:2px}
+.personal-profile select{width:auto;max-width:100%}
+.personal-actions{position:sticky;bottom:0;background:var(--surface);justify-content:flex-end}
