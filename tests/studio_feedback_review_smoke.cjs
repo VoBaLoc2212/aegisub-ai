@@ -82,6 +82,9 @@ try{
  assert.equal(await ev('document.querySelectorAll(".feedback-side button").length'),0);
  assert.equal(await ev('feedbackTraffic.filter(x=>x.method==="POST").length'),0);
  report.checks.defaultUncheckedNoMedia=true;
+ await wait(()=>ev('document.querySelectorAll(".feedback-status")[1]?.textContent.includes("Feedback storage")'));
+ assert.ok(await ev('document.querySelectorAll(".feedback-status")[1].textContent.includes("Browser timeline")'));
+ report.checks.aggregateUsageVisible=true;
  const select=()=>ev('(()=>{const o=document.querySelector(".feedback-options");o.querySelector("input").click();const s=o.querySelector("select");s.value="corrected_text";s.dispatchEvent(new Event("change",{bubbles:true}));o.querySelectorAll("input")[3].click();document.querySelector(".feedback-actions button").click();return true})()');
  await select();
  assert.ok(await ev('!document.querySelector(".feedback-approval").hidden'));
@@ -131,6 +134,15 @@ try{
  assert.equal(await ev('feedbackTraffic.filter(x=>x.method==="POST"&&!x.url.endsWith("/withdraw")).length'),1);
  report.checks.staleInvalidates=true;
  await ev('document.querySelector(".feedback-actions button:last-child").click()');
+ // A synthetic response at the explicit write boundary proves the visible 507
+ // handling. The real backend capacity rejection is separately exercised by API tests.
+ await ev('window.storageFetch=window.fetch;window.fetch=(url,options={})=>String(url).endsWith("/feedback")&&options.method==="POST"?Promise.resolve(new Response(JSON.stringify({detail:"Feedback storage full"}),{status:507,headers:{"Content-Type":"application/json"}})):storageFetch(url,options)');
+ await ev('$("feedbackReview").click()');await wait(()=>ev('document.querySelectorAll(".feedback-relation").length===2'));
+ await select();await ev('document.querySelector(".feedback-approval input").click();document.querySelector(".feedback-approval button").click()');
+ await wait(()=>ev('document.querySelector(".feedback-status").textContent.includes("Feedback storage is full")'));
+ assert.ok(await ev('document.querySelector(".feedback-status").textContent.includes("Saving and exporting are unaffected")'));
+ report.checks.capacityMessage=true;
+ await closeReview();await ev('window.fetch=window.storageFetch');
  await ev('window.nativeGet=Storage.prototype.getItem;Storage.prototype.getItem=function(k){if(k.startsWith("studio.manual"))throw new DOMException("blocked","SecurityError");return nativeGet.call(this,k)};$("feedbackReview").click()');
  await wait(()=>ev('document.querySelector(".feedback-status")?.textContent.includes("unavailable")||document.querySelector(".feedback-status")?.textContent.includes("Không thể")'));
  assert.equal(await ev('feedbackTraffic.filter(x=>x.method==="POST"&&!x.url.endsWith("/withdraw")).length'),1);

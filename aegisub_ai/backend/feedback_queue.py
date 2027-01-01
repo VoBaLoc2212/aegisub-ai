@@ -10,6 +10,7 @@ from ..feedback.contract import (
     FeedbackValidationError, canonical_bytes, canonical_digest, validate_record,
 )
 from .store import is_job_id, is_link
+from .feedback_storage import Budget, enforce_record_budget
 
 SCHEMA_VERSION = 1
 STATES = ("pending", "confirmed-local", "queued", "acknowledged",
@@ -444,6 +445,10 @@ class FeedbackQueue:
                     AND e.superseded_by IS NULL""", (job_id, digest)).fetchall()
                 if any(item["event_id"] != record["supersedes_event_id"] for item in overlaps):
                     raise FeedbackConflict("Source relation already has active feedback; supersession required")
+            # Check after idempotency/duplicate validation but before CAS or any
+            # new receipt mutation. Withdrawals and reads never consume capacity.
+            enforce_record_budget(con, self.store, job_id, body,
+                                  len(record["parent_event_ids"]), Budget.configured())
             at = utc_now()
             if target != current:
                 con.execute("INSERT INTO feedback_revisions VALUES (?,?,?)", (job_id, target, ordinal + 1))

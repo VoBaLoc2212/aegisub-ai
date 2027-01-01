@@ -175,7 +175,7 @@ SQLite secure_delete is enabled on feedback writes; logical redaction
 is not a forensic erasure guarantee (WAL/backups/filesystem copies may
 retain prior pages). No unrequested VACUUM, checkpoint, backup deletion
 or external transfer. Storage bounds beyond per-record/source size are
-handled separately by #102. Local withdrawal cannot imply a remote
+enforced by #102; see [FEEDBACK_STORAGE.md](FEEDBACK_STORAGE.md) for limits, aggregate usage and scoped retention. Local withdrawal cannot imply a remote
 obligation since F3 has no remote data; future #103/#104 must keep
 separately shared withdrawal receipts instead of discarding them.
 
