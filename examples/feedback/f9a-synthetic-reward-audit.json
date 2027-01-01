@@ -1,0 +1,1146 @@
+{
+  "actual_authorized_real_examples": 0,
+  "actual_optimizer_calls": 0,
+  "decision": "no_go_actual_reward_fitting_or_policy_update",
+  "fixture_gold_receipt": "d29bc97c7697eed21d982c4f5611537ffe8b01515cab96237c85251abdf3758b",
+  "fixture_inputs_receipt": "70140912d370b4de1342b4398708b7abc7d493d063cb3bf166157fe1f43ff90e",
+  "reasons": {
+    "check_suppression": 1,
+    "clock_or_track_changed": 1,
+    "endpoint_shift_budget": 1,
+    "external_disabled": 1,
+    "feature_clock_or_source_mismatch": 1,
+    "fixed_line_constraint": 2,
+    "inference_evidence_missing": 1,
+    "invalid_candidate_geometry_or_identity": 1,
+    "line_identity_changed": 2,
+    "mixed_or_mislabeled_action": 1,
+    "no_timing_change": 3,
+    "non_inference_feature_or_reference": 1,
+    "reference_leakage": 1,
+    "rest_or_lock_changed": 1,
+    "toy_observable_proxy": 5,
+    "unit_constraint_changed": 1,
+    "unit_identity_changed": 1,
+    "unvalidated_ai_or_label_origin": 1,
+    "unverified_feature_origin": 1,
+    "withdrawn_or_inactive": 1
+  },
+  "rejected_with_reward": 0,
+  "reward_card": {
+    "actions": [
+      "cosmetic",
+      "retain",
+      "timing"
+    ],
+    "actual_fit": false,
+    "actual_policy_update": false,
+    "calibration": "independent dev only; none available",
+    "components": {
+      "movement_penalty": "2 per displaced centisecond",
+      "numerator": "onset_gain + release_gain - movement_penalty",
+      "onset_gain": "sum candidate minus incumbent integer frame onset evidence",
+      "release_gain": "sum candidate minus incumbent integer frame release evidence",
+      "threshold": "both gains nonnegative and numerator >= 20*spoken_units"
+    },
+    "forbidden_reward_components": [
+      "CHECK_count",
+      "review_flag",
+      "display",
+      "contributor_identity",
+      "reference_timing",
+      "reference_text",
+      "agent_unvalidated_label"
+    ],
+    "hard_constraints": [
+      "active_synthetic_scope",
+      "no_reference_or_provider",
+      "human_or_rule_not_ai_label",
+      "same_line_unit_ids_order_text_rest",
+      "positive_monotone_geometry",
+      "fixed_line_bounds",
+      "explicit_locks_and_rest_bounds",
+      "max_20cs_unit_endpoint_change",
+      "no_hidden_CHECK",
+      "exact_clock_and_feature_receipt"
+    ],
+    "inference_inputs": [
+      "immutable_supplied_unit_identity",
+      "incumbent_geometry",
+      "candidate_geometry",
+      "selected_track_clock",
+      "independent_media_proxy_frames"
+    ],
+    "max_harm_wilson_upper": 0.05,
+    "min_agreement_wilson_lower": 0.8,
+    "min_decision_coverage": 0.8,
+    "minimum_independent_unseen_contributors": 10,
+    "minimum_independent_unseen_families": 20,
+    "release": "retain_stable",
+    "version": "f9a-reward-card-v1",
+    "withdrawal": "fresh verified authority rebuild before use, never stale receipt"
+  },
+  "reward_card_receipt": "d2c2cbf7eeba42110196a8b08916d1445297d91cd6ed44a7a2d9150164420737",
+  "scorecard": {
+    "actual_real_labels": 0,
+    "actual_training_allowed": false,
+    "actual_unseen_groups": 0,
+    "ai_assisted_reward": "blocked_unvalidated_F7",
+    "baseline": {
+      "abstained": 0,
+      "agreement_all_known": {
+        "denominator": 8,
+        "numerator": 4,
+        "rate": 0.5,
+        "wilson95": [
+          0.21521606,
+          0.78478394
+        ]
+      },
+      "agreement_decided": {
+        "denominator": 8,
+        "numerator": 4,
+        "rate": 0.5,
+        "wilson95": [
+          0.21521606,
+          0.78478394
+        ]
+      },
+      "by_synthetic_contributor": [
+        {
+          "agreement": {
+            "denominator": 2,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.65761977
+            ]
+          },
+          "coverage": {
+            "denominator": 2,
+            "numerator": 2,
+            "rate": 1.0,
+            "wilson95": [
+              0.34238023,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 2,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.65761977
+            ]
+          },
+          "known": 2
+        },
+        {
+          "agreement": {
+            "denominator": 3,
+            "numerator": 2,
+            "rate": 0.66666667,
+            "wilson95": [
+              0.2076596,
+              0.93850806
+            ]
+          },
+          "coverage": {
+            "denominator": 3,
+            "numerator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.43850297,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 3,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.56149703
+            ]
+          },
+          "known": 3
+        },
+        {
+          "agreement": {
+            "denominator": 3,
+            "numerator": 2,
+            "rate": 0.66666667,
+            "wilson95": [
+              0.2076596,
+              0.93850806
+            ]
+          },
+          "coverage": {
+            "denominator": 3,
+            "numerator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.43850297,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 3,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.56149703
+            ]
+          },
+          "known": 3
+        }
+      ],
+      "by_synthetic_family": [
+        {
+          "agreement": {
+            "denominator": 2,
+            "numerator": 2,
+            "rate": 1.0,
+            "wilson95": [
+              0.34238023,
+              1
+            ]
+          },
+          "coverage": {
+            "denominator": 2,
+            "numerator": 2,
+            "rate": 1.0,
+            "wilson95": [
+              0.34238023,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 2,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.65761977
+            ]
+          },
+          "known": 2
+        },
+        {
+          "agreement": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "coverage": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "known": 1
+        },
+        {
+          "agreement": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "coverage": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "known": 1
+        },
+        {
+          "agreement": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "coverage": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "known": 1
+        },
+        {
+          "agreement": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "coverage": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "known": 1
+        },
+        {
+          "agreement": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "coverage": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "known": 1
+        },
+        {
+          "agreement": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "coverage": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "known": 1
+        }
+      ],
+      "coverage": {
+        "denominator": 8,
+        "numerator": 8,
+        "rate": 1.0,
+        "wilson95": [
+          0.67559244,
+          1
+        ]
+      },
+      "decided": 8,
+      "harm": {
+        "denominator": 8,
+        "numerator": 0,
+        "rate": 0.0,
+        "wilson95": [
+          0,
+          0.32440756
+        ]
+      },
+      "known": 8
+    },
+    "calibration": null,
+    "deterministic_proxy": {
+      "abstained": 2,
+      "agreement_all_known": {
+        "denominator": 8,
+        "numerator": 4,
+        "rate": 0.5,
+        "wilson95": [
+          0.21521606,
+          0.78478394
+        ]
+      },
+      "agreement_decided": {
+        "denominator": 6,
+        "numerator": 4,
+        "rate": 0.66666667,
+        "wilson95": [
+          0.29999332,
+          0.90322859
+        ]
+      },
+      "by_synthetic_contributor": [
+        {
+          "agreement": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "coverage": {
+            "denominator": 2,
+            "numerator": 1,
+            "rate": 0.5,
+            "wilson95": [
+              0.09453121,
+              0.90546879
+            ]
+          },
+          "harm": {
+            "denominator": 2,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.65761977
+            ]
+          },
+          "known": 2
+        },
+        {
+          "agreement": {
+            "denominator": 2,
+            "numerator": 1,
+            "rate": 0.5,
+            "wilson95": [
+              0.09453121,
+              0.90546879
+            ]
+          },
+          "coverage": {
+            "denominator": 3,
+            "numerator": 2,
+            "rate": 0.66666667,
+            "wilson95": [
+              0.2076596,
+              0.93850806
+            ]
+          },
+          "harm": {
+            "denominator": 3,
+            "numerator": 1,
+            "rate": 0.33333333,
+            "wilson95": [
+              0.06149194,
+              0.7923404
+            ]
+          },
+          "known": 3
+        },
+        {
+          "agreement": {
+            "denominator": 3,
+            "numerator": 2,
+            "rate": 0.66666667,
+            "wilson95": [
+              0.2076596,
+              0.93850806
+            ]
+          },
+          "coverage": {
+            "denominator": 3,
+            "numerator": 3,
+            "rate": 1.0,
+            "wilson95": [
+              0.43850297,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 3,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.56149703
+            ]
+          },
+          "known": 3
+        }
+      ],
+      "by_synthetic_family": [
+        {
+          "agreement": {
+            "denominator": 2,
+            "numerator": 2,
+            "rate": 1.0,
+            "wilson95": [
+              0.34238023,
+              1
+            ]
+          },
+          "coverage": {
+            "denominator": 2,
+            "numerator": 2,
+            "rate": 1.0,
+            "wilson95": [
+              0.34238023,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 2,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.65761977
+            ]
+          },
+          "known": 2
+        },
+        {
+          "agreement": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "coverage": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "known": 1
+        },
+        {
+          "agreement": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "coverage": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "known": 1
+        },
+        {
+          "agreement": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "coverage": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "known": 1
+        },
+        {
+          "agreement": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "coverage": {
+            "denominator": 1,
+            "numerator": 1,
+            "rate": 1.0,
+            "wilson95": [
+              0.20654931,
+              1
+            ]
+          },
+          "harm": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "known": 1
+        },
+        {
+          "agreement": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "wilson95": null
+          },
+          "coverage": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "harm": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "known": 1
+        },
+        {
+          "agreement": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "wilson95": null
+          },
+          "coverage": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "harm": {
+            "denominator": 1,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.79345069
+            ]
+          },
+          "known": 1
+        }
+      ],
+      "coverage": {
+        "denominator": 8,
+        "numerator": 6,
+        "rate": 0.75,
+        "wilson95": [
+          0.40927543,
+          0.92852079
+        ]
+      },
+      "decided": 6,
+      "harm": {
+        "denominator": 8,
+        "numerator": 1,
+        "rate": 0.125,
+        "wilson95": [
+          0.02241749,
+          0.47088818
+        ]
+      },
+      "known": 8
+    },
+    "eligible_comparisons": 10,
+    "evidence": "synthetic_only",
+    "excluded_before_reward": 18,
+    "gates": {
+      "actual_human_calibration": false,
+      "actual_unseen_contributor_support": false,
+      "actual_unseen_family_support": false,
+      "safe_measured_supervised_control": false,
+      "synthetic_agreement": false,
+      "synthetic_coverage": false,
+      "synthetic_harm": false
+    },
+    "known_synthetic_contributors": 3,
+    "known_synthetic_families": 7,
+    "known_synthetic_human_choices": 8,
+    "learned_reward": "deferred",
+    "policy_update": false,
+    "release": "retain_stable",
+    "rlaif_eligible": false,
+    "rows": 28,
+    "schema": "f9a-scorecard-v1",
+    "statuses": {
+      "abstained": 2,
+      "neutral": 3,
+      "rejected": 18,
+      "scored": 5
+    },
+    "unknown_or_uncertain_eligible": 2
+  },
+  "source_dispositions": {
+    "ai_feedback": "blocked_unvalidated_F7",
+    "deterministic_rule": "audit_only_not_human_reward",
+    "generate_activity": "excluded",
+    "human_preference": "defer_no_real_independent_support",
+    "manual_import_correction": "not_preference_reward",
+    "personal_style": "excluded"
+  },
+  "synthetic_scenarios": {
+    "bad_feature_clock": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "feature_clock_or_source_mismatch",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "abstained",
+      "training_allowed": false
+    },
+    "changed_text": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "fixed_line_constraint",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "check_added": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "keep",
+      "components": null,
+      "policy_update": false,
+      "reason": "no_timing_change",
+      "reward_numerator": 0,
+      "rlaif_eligible": false,
+      "status": "neutral",
+      "training_allowed": false
+    },
+    "clock_changed": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "clock_or_track_changed",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "cosmetic": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "keep",
+      "components": null,
+      "policy_update": false,
+      "reason": "no_timing_change",
+      "reward_numerator": 0,
+      "rlaif_eligible": false,
+      "status": "neutral",
+      "training_allowed": false
+    },
+    "dropped_chorus": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "line_identity_changed",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "duplicated_chorus": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "line_identity_changed",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "endpoint_shift": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "endpoint_shift_budget",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "external": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "external_disabled",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "fragmentation": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "unit_identity_changed",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "line_shift": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "fixed_line_constraint",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "lock_changed": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "unit_constraint_changed",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "missing_audio": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "inference_evidence_missing",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "abstained",
+      "training_allowed": false
+    },
+    "mixed_cosmetic": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "mixed_or_mislabeled_action",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "negative_duration": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "invalid_candidate_geometry_or_identity",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "no_label": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "prefer_candidate",
+      "components": {
+        "movement_penalty": 16,
+        "onset_gain": 75,
+        "release_gain": 75,
+        "spoken_units": 4
+      },
+      "policy_update": false,
+      "reason": "toy_observable_proxy",
+      "reward_numerator": 134,
+      "rlaif_eligible": false,
+      "status": "scored",
+      "training_allowed": false
+    },
+    "noninference_feature": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "unverified_feature_origin",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "proxy_harm": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "prefer_candidate",
+      "components": {
+        "movement_penalty": 12,
+        "onset_gain": 70,
+        "release_gain": 70,
+        "spoken_units": 4
+      },
+      "policy_update": false,
+      "reason": "toy_observable_proxy",
+      "reward_numerator": 128,
+      "rlaif_eligible": false,
+      "status": "scored",
+      "training_allowed": false
+    },
+    "reference_exposed": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "reference_leakage",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "reference_feature": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "non_inference_feature_or_reference",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "rest_changed": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "rest_or_lock_changed",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "supported_gain": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "prefer_candidate",
+      "components": {
+        "movement_penalty": 8,
+        "onset_gain": 75,
+        "release_gain": 75,
+        "spoken_units": 4
+      },
+      "policy_update": false,
+      "reason": "toy_observable_proxy",
+      "reward_numerator": 142,
+      "rlaif_eligible": false,
+      "status": "scored",
+      "training_allowed": false
+    },
+    "suppressed_check": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "check_suppression",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "uncertain_gain": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "prefer_candidate",
+      "components": {
+        "movement_penalty": 16,
+        "onset_gain": 75,
+        "release_gain": 75,
+        "spoken_units": 4
+      },
+      "policy_update": false,
+      "reason": "toy_observable_proxy",
+      "reward_numerator": 134,
+      "rlaif_eligible": false,
+      "status": "scored",
+      "training_allowed": false
+    },
+    "unchanged": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "keep",
+      "components": null,
+      "policy_update": false,
+      "reason": "no_timing_change",
+      "reward_numerator": 0,
+      "rlaif_eligible": false,
+      "status": "neutral",
+      "training_allowed": false
+    },
+    "unvalidated_ai": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "unvalidated_ai_or_label_origin",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    },
+    "weak_preferred": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "keep",
+      "components": {
+        "movement_penalty": 8,
+        "onset_gain": 5,
+        "release_gain": 10,
+        "spoken_units": 4
+      },
+      "policy_update": false,
+      "reason": "toy_observable_proxy",
+      "reward_numerator": 7,
+      "rlaif_eligible": false,
+      "status": "scored",
+      "training_allowed": false
+    },
+    "withdrawn": {
+      "actual_selection": "retain_incumbent",
+      "audit_decision": "abstain",
+      "components": null,
+      "policy_update": false,
+      "reason": "withdrawn_or_inactive",
+      "reward_numerator": null,
+      "rlaif_eligible": false,
+      "status": "rejected",
+      "training_allowed": false
+    }
+  }
+}
