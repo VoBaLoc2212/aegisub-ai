@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Synthetic model update lab — no production update</title>
+  <link rel="stylesheet" href="update_demo.css">
+  <script defer src="../../aegisub_ai/model_packages/regression_gate.js"></script>
+  <script defer src="../../aegisub_ai/model_packages/update_mock_receipts.js"></script>
+  <script defer src="update_demo.js"></script>
+</head>
+<body>
+<main>
+  <header><h1>Model update lab</h1><p><strong>Synthetic mock only.</strong> No model, account, network, real download or production activation. The file installer and signature checks are exercised separately by Node tests.</p></header>
+  <section aria-labelledby="versionsTitle"><h2 id="versionsTitle">Available update</h2>
+    <dl>
+      <div><dt>Current version</dt><dd id="currentVersion">5.0.0 (known-good mock)</dd></div>
+      <div><dt>Proposed version</dt><dd id="proposedVersion">Not checked</dd></div>
+      <div><dt>Source</dt><dd id="source">Mock registry only</dd></div>
+      <div><dt>Compatibility</dt><dd id="compatibility">Not verified</dd></div>
+      <div><dt>Size / disk need</dt><dd id="diskNeed">262 component bytes / 70,900 bytes reserve (fixture)</dd></div>
+      <div><dt>Evaluation</dt><dd id="evaluation">Not checked</dd></div>
+      <div><dt>Production entitlement</dt><dd>None</dd></div>
+    </dl>
+  </section>
+  <fieldset><legend>Simulate conditions</legend>
+    <label><input type="checkbox" id="offline"> Offline (no mock transfer)</label>
+    <label><input type="checkbox" id="activeJob"> A synthetic job is pinned</label>
+    <label><input type="checkbox" id="lowSpace"> Insufficient local space</label>
+    <label for="scenario">Regression evidence</label>
+    <select id="scenario">
+      <option value="improved">Improved and guarded</option><option value="identical">Identical</option>
+      <option value="regressed">Regressed</option><option value="stale_parent">Stale parent</option>
+      <option value="incomplete">Incomplete receipt</option><option value="old_skill_regression">Older skill regresses</option>
+      <option value="absolute_review_drift">Review burden rises</option><option value="unchecked_rate_drift">Unchecked rate worsens</option>
+      <option value="guard_failed">Task guard fails</option>
+    </select>
+    <label for="fault">Transfer / health fault</label>
+    <select id="fault">
+      <option value="none">None</option><option value="bad_transfer">Unreliable transfer</option>
+      <option value="cancel_transfer">Canceled transfer</option><option value="crash_stage">Interrupted staging</option>
+      <option value="health_before">Health failure before pointer switch</option>
+      <option value="health_after">Health failure after pointer switch</option>
+      <option value="crash_after_pointer">Interrupted startup</option>
+    </select>
+  </fieldset>
+  <section aria-labelledby="actionsTitle"><h2 id="actionsTitle">Explicit actions</h2>
+    <p id="status" role="status" aria-live="polite" tabindex="-1">Idle. No automatic checks or transfers.</p>
+    <div class="buttons">
+      <button id="check" type="button">Check for update</button>
+      <button id="stage" type="button" disabled>Verify and stage mock</button>
+      <button id="cancel" type="button" disabled>Cancel staged update</button>
+    </div>
+    <label class="confirm"><input id="confirm" type="checkbox" disabled> I explicitly approve switching the disposable mock pointer.</label>
+    <div class="buttons">
+      <button id="activate" type="button" disabled>Activate mock version</button>
+      <button id="recover" type="button" disabled>Recover offline</button>
+      <button id="rollback" type="button" disabled>Roll back to known good mock</button>
+    </div>
+    <details><summary>Exact synthetic gate details</summary><pre id="gateDetails">No evaluation yet.</pre></details>
+    <p id="counts">Explicit checks 0 · mock transfers 0. Saved edit and receipt examples remain unchanged.</p>
+  </section>
+</main>
+</body>
+</html>
