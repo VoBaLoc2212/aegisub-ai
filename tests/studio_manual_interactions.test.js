@@ -83,3 +83,29 @@ test("in-app confirmation protects destructive action and restores focus",async(
   assert.equal(await promise,true);
   assert.doesNotMatch(source,/\b(?:window\.)?(?:alert|confirm)\s*\(/);
 });
+
+test("nearest split cuts have deterministic geometry and no illegal endpoints",()=>{
+  const points=[{offset:1,x:10},{offset:3,x:22},{offset:4,x:40}];
+  assert.equal(ctx.editNearestCut(points,11),1);
+  assert.equal(ctx.editNearestCut(points,16),1); // equal distance chooses the earlier boundary
+  assert.equal(ctx.editNearestCut([{offset:1,x:10},{offset:2,x:12}],10.5,new Set([2])),2); // nearby existing cut takes precedence
+  assert.equal(ctx.editNearestCut(points,39),4);
+  assert.equal(ctx.editNearestCut([],30),null);
+  assert.equal(ctx.editNearestCut(points,NaN),null);
+  assert.deepEqual(points.map(p=>p.offset),[1,3,4]);
+});
+test("wave click identifies only a true word region, not gaps or end boundary",()=>{
+  assert.equal(ctx.editUnitAt(line,55),0);
+  assert.equal(ctx.editUnitAt(line,109),0);
+  assert.equal(ctx.editUnitAt(line,110),-1);
+  assert.equal(ctx.editUnitAt(line,119),-1);
+  assert.equal(ctx.editUnitAt(line,120),1);
+  assert.equal(ctx.editUnitAt(line,195),-1);
+});
+test("native karaoke strip uses one duration control and no spacer buttons",()=>{
+  assert.match(source,/id="meUnitCs" type="number"/);
+  assert.match(source,/const ch=el\("span",g.text,"me-grapheme"\)/);
+  assert.doesNotMatch(source,/el\("button",splitSession.cuts.has/);
+  assert.match(source,/strip.onpointermove/);
+  assert.match(source,/ctx.textBaseline="top"/);assert.match(source,/ctx.textAlign=wide\?"center":"left"/);
+});

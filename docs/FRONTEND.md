@@ -335,40 +335,75 @@ are never sent back to the backend or model.
   audio editing. Unplayable media and invalid ranges are rejected with
   in-app status messages.
 
-### Horizontal karaoke strip and waveform
+### Native-inspired karaoke strip and waveform
 
-Under the waveform, select **Split / Merge** to show a single
-horizontally scrollable strip of visible graphemes and togglable dividers.
-Click a divider to add a boundary, or remove it to merge neighboring
-units. Apply splits makes one undoable edit; Cancel leaves text and
-timing unchanged. Unicode grapheme segmentation prevents cuts through
-combining marks, surrogate pairs or emoji sequences. Browsers without
-Intl.Segmenter offer only the safe whole-text unit. Existing explicit
-pipe-delimited lyrics continue to be supported; pipes are interpreted
-as split instructions, not emitted lyric characters.
+Karaoke text is drawn in larger, bold white type at the **top** of each
+timed audio region, centered when it fits, and left-aligned/clipped
+inside narrow regions to avoid drawing into adjacent units. The audio
+area uses a dark purple waveform palette, cyan unit separations and
+a small bottom time ruler. This is the actual decoded waveform (or the
+time ruler when no waveform is available), not a simulated spectrogram.
 
-Splitting an existing unit interpolates the new internal centisecond
-boundary by grapheme count while preserving original unit endpoints.
-Merging units spans their outer endpoints. Unchanged units keep their
-existing positions and gaps. For new text with no compatible old unit
-mapping, distribute over the line's existing bounds. Empty, whitespace-only
-or collapsed units fail closed. The normalized lyric text, line bounds
-and CHECK flag are otherwise preserved.
+The single compact neutral karaoke strip sits below the waveform.
+In normal mode it displays contiguous unit text cells separated by
+thin cyan lines, without a numeric input in each cell. Click a cell
+or an audio-region body to select and audition exactly that unit.
+The selected unit's editable centisecond duration appears in one
+adjacent compact control. Unless Loop is explicitly checked, the
+audition stops at the unit end. A waveform click outside a karaoke
+body seeks normally; a timing-handle drag does not also trigger an
+audition.
 
-Click a karaoke unit to audition that unit and highlight it, or drag
-its start/end markers on the waveform to change timing directly.
-The outer green/orange markers retime the subtitle line, and the
-purple markers adjust karaoke units; when handles coincide, the lower
-waveform strip prioritizes karaoke handles. The cursor becomes a
-horizontal resize arrow near an editable boundary. A shared adjacent
-unit boundary moves both touching units; gaps are preserved where
-possible and endpoints clamp rather than overlap or collapse neighboring
-units. Line-edge drags may not create a new/worse adjacent line overlap.
-All timings remain positive integer-centisecond intervals. Pointer
-capture keeps a drag coherent, cancellation rolls it back, and a
-completed drag is one undo/redo operation rather than one per mouse
-movement. Duration controls, text editing, line splitting/merging,
-keyboard navigation and optional plain or karaoke export remain available.
+Select **Split / Merge** for split mode. The text stays contiguous
+and letter-spaced: there are no permanent button gaps between
+characters. Existing cuts are thin cyan separators. Moving the mouse
+within the strip shows a transient vertical marker at the nearest
+legal interior grapheme boundary using the ordinary arrow cursor.
+A near existing separator (within three pixels) takes precedence and
+shows **red** to indicate removal; a new cut shows a blue/dark
+marker. Left-click adds/removes that separator immediately in the
+split draft. The marker disappears when the pointer leaves. Confirm
+with the green ✓ or cancel with the red ✕ at the left of the strip.
+A focused split strip also supports left/right arrows, Home/End,
+Enter or Space to toggle a cut, and Escape to cancel; this deliberate
+split-control keyboard scope does not intercept ordinary lyric typing
+or the selected-line playback shortcut elsewhere.
+
+Unicode grapheme segmentation prevents cuts through combining marks,
+surrogate pairs or emoji sequences. Browsers without Intl.Segmenter
+offer only the safe whole-text unit. Existing explicit pipe-delimited
+lyrics continue to be supported; pipes are split instructions, not
+emitted lyric characters. Applying a split is one undoable edit;
+cancel leaves text, CHECK and timings unchanged. Splitting an existing
+unit interpolates the new internal centisecond boundary by grapheme
+count while preserving its original endpoints; merging units spans
+their outer endpoints. Unchanged units keep their existing positions
+and gaps. For new text with no compatible old unit mapping, distribute
+over the existing line bounds. Empty, whitespace-only or collapsed
+units fail closed.
+
+The outer green/orange markers retime the subtitle line and cyan unit
+markers adjust karaoke intervals. When handles coincide, the lower
+waveform region prioritizes karaoke handles. The pointer becomes a
+horizontal resize arrow only near an editable timing boundary.
+A shared adjacent boundary moves both touching units; gaps are
+preserved where possible and endpoints clamp rather than overlap or
+collapse neighboring units. Line-edge drags may not create a new/worse
+adjacent line overlap. Pointer capture keeps a drag coherent,
+cancellation rolls it back, and one completed drag is one undo/redo
+operation. Apply or cancel an active split draft before dragging.
+
+Behavior reference, independently implemented in Studio JavaScript
+rather than copying C++: official Aegisub
+[audio_karaoke.cpp](https://github.com/TypesettingTools/Aegisub/blob/master/src/audio_karaoke.cpp)
+(blob 4869e3a1da28af1575103adff5fd82d79ee6dac7),
+[audio_display.cpp](https://github.com/TypesettingTools/Aegisub/blob/master/src/audio_display.cpp)
+(blob 5c24060be18618d241b4c99ed70ad162c750016d), and
+[audio_timing_karaoke.cpp](https://github.com/TypesettingTools/Aegisub/blob/master/src/audio_timing_karaoke.cpp)
+(blob 57b41813d7db19882cc0d3e39a1b4041bf9ca38e). Native source behavior
+informed overlay placement, separators, transient hover, removal
+color and timed selection. Studio's left-click audition is the
+user-requested web adaptation, not a claim of full native parity.
 
 ### Notifications and confirmation
 
@@ -389,8 +424,10 @@ and history confirmation uses the existing localized catalog labels.
 The new behavior is covered by deterministic Node tests and a synthetic
 isolated Chrome smoke with a five-second silent WAV and synthetic ASS
 lines. This confirms the actual Manual Editor entry point, scoped
-playback/end stop, loop/pause/scrub, Ctrl+P and text typing, custom
-Unicode splits/cancel/merge, pointer waveform drag with one undo/redo,
-draft confirmation/cancel and no browser exceptions or native
-JavaScript dialogs. No private media, lyrics, model inference, job,
+playback/end stop, loop/pause/scrub, Ctrl+P and text typing, actual unit-cell and waveform bounded audition, regular seek outside
+held units, large centered top labels, contiguous Unicode split mode,
+transient hover/red removal marker, pointer split/cancel/merge,
+keyboard fallback, pointer waveform drag with one undo/redo and no
+post-drag audition, draft confirmation/cancel and no browser exceptions
+or native JavaScript dialogs. No private media, lyrics, model inference, job,
 backend restart or deployment is necessary for these checks.

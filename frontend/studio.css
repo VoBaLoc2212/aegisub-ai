@@ -317,3 +317,32 @@ dialog.studio-confirm p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:
 .studio-confirm-actions button{width:auto;padding:8px 14px;border-radius:6px}
 .studio-confirm-actions .danger{color:#fff;background:#a63b4a;border:1px solid #c05460;font-weight:650}
 .studio-confirm-actions button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* Aegisub-style compact, contiguous karaoke strip. Existing and hover cuts
+   are painted on grapheme edges; neither occupies horizontal layout space. */
+.manual #meWave{height:clamp(115px,15vh,180px);background:#17112d;cursor:default}
+.manual .me-karaoke{padding:4px 5px 5px;border-radius:4px;margin-top:-5px}
+.manual .me-kara-head{gap:5px;margin-bottom:3px}
+.manual .me-strip-row{display:flex;align-items:stretch;gap:3px;min-width:0}
+.manual #meUnits{flex:1 1 auto;min-width:0;min-height:30px;margin:0;padding:0 4px;border-color:#8c91a0;border-radius:2px;background:#f3f4f5;color:#222;cursor:default}
+.manual #meUnits .me-unit-strip,.manual #meUnits .me-split-strip{display:flex;align-items:center;justify-content:flex-start;flex-shrink:0;min-height:29px;gap:0;white-space:pre;cursor:default;position:relative}
+.manual #meUnits button.me-unit{display:block;flex:none;max-width:none;overflow:visible;text-overflow:clip;white-space:pre;margin:0;padding:4px 7px;border:0;border-right:1px solid #3297c1;border-radius:0;background:transparent;color:#20242a;font:600 16px/1.3 Segoe UI,Arial,sans-serif;letter-spacing:.11em;cursor:default}
+.manual #meUnits button.me-unit:last-child{border-right:0}
+.manual #meUnits button.me-unit.active{background:#b9def0;color:#132e44;box-shadow:inset 0 -2px #2589b8}
+.manual #meUnits button.me-unit:hover{background:#d7e9f2;color:#20242a}
+.manual #meUnits .me-grapheme{position:relative;display:inline-block;white-space:pre;min-width:0;padding:0;font:600 16px/1.5 Segoe UI,Arial,sans-serif;letter-spacing:.15em;color:#222;cursor:default}
+.manual #meUnits .me-grapheme.cut-after::after,.manual #meUnits .me-grapheme.hover-after::before{content:"";position:absolute;right:-.5px;top:-2px;bottom:-2px;width:1px;background:#3297c1;pointer-events:none}
+.manual #meUnits .me-grapheme.hover-after::before{width:2px;background:#243d65;z-index:2;box-shadow:0 0 0 1px #ffffffb0}
+.manual #meUnits .me-split-strip:focus-visible{outline:1px dotted #526887;outline-offset:0}
+.manual .me-split-actions{display:flex;align-items:center;gap:3px;padding:0;flex:none}
+.manual .me-split-actions button{width:27px;height:29px;padding:0;border-radius:3px;font:bold 20px/1 Segoe UI,Arial,sans-serif;background:var(--surface);cursor:default}
+.manual #meCancelWords{color:#d73945;border-color:#bc575d}
+.manual #meConfirmWords{color:#23974d;border-color:#5ba16c;background:var(--surface)}
+.manual #meUnitDuration{display:flex;align-items:center;flex:none;gap:3px;font-size:11px;white-space:nowrap}
+.manual #meUnitCs{width:54px;padding:3px 4px;font-size:12px}
+.manual #meUnits .me-unit-empty{color:#545c67;padding:4px}
+
+.manual #meSplitActions{margin:0;justify-content:flex-start}
+
+/* Hovering an existing cut means remove it, as in native Aegisub. */
+.manual #meUnits .me-grapheme.cut-after.hover-after::before{background:#c5243b;box-shadow:0 0 0 1px #fff9}
