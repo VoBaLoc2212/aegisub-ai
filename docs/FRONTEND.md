@@ -34,13 +34,13 @@ these private/local cache files or trained checkpoints.
 
 ## Manual subtitle editor
 
-Open **Manual editor** from a completed result to edit a copy. Section 01 (Media & lyrics) no longer contains the standalone editor button. Select the original media again when reopening a job from history. The editor never submits a job, replaces the stored AI output or sends corrections for training. Use the export button **inside the editor** for edited subtitles.
+Open **Manual editor** from a completed result to edit a copy. Section 01 (Media & lyrics) no longer contains the standalone editor button. Select the original media again when reopening a job from history. The editor never submits a job, replaces the stored AI output or sends corrections for training. After saving, both the main result exports and editor export use the corrected timeline.
 
 1. Enter the first line, open a UTF-8 ASS file, or choose a row in the grid. Double-click a row to focus the text. Use search or the CHECK filter to find a line.
 2. Drag the green start and orange end markers. You can also enter H:MM:SS.cc or mark the playback position with the adjacent buttons. The ruler uses centiseconds. A local waveform is available for browser-decodable media up to 64 MiB and ten minutes. Larger or unsupported waveform inputs retain the time ruler. Browser playback uses the default audio track.
 3. Play or loop the selected line. Retiming scales existing karaoke intervals. Use Split / Merge in the horizontal karaoke strip to choose custom grapheme boundaries; apply or cancel the draft. Drag unit edges on the waveform or edit durations in centiseconds. Select a unit to hear it. Check the result by ear. Preview highlights at onset for k and sweeps through each unit for kf. Export supports k, kf and plain text.
 4. To split a line, place the text caret between words. An interior playhead sets the cut time, otherwise the editor uses an existing unit boundary or a proportional estimate. Merge combines the current and next lines. Check warnings for overlapping or out-of-order lines.
-5. **Save draft** explicitly stores text and timing in this browser, keyed by job. Previously stored standalone drafts are not erased by removing the Section 01 button. Clear saved drafts from the editor on shared computers. Deleting a backend job does not clear browser storage. Export a separate ASS copy before closing.
+5. **Save changes** (Ctrl+S) commits valid edits to the visible result timeline, preview, CHECK count and export. The saved revision is browser-local, keyed by job and automatically restored when reopening that result. There is no separate Save draft/Clear draft workflow. Closing with unsaved changes still asks before discarding. A confirmed project-history deletion removes the new saved timeline for the deleted job; previously saved legacy data is not erased.
 
 | Key | Action |
 |---|---|
@@ -52,7 +52,7 @@ Open **Manual editor** from a completed result to edit a copy. Section 01 (Media
 | Alt+Up / Alt+Down | Previous / next row |
 | Up / Down in a timestamp | Nudge 10 ms, or 100 ms with Shift |
 | Insert | Add at the playhead or end of the current interval |
-| Ctrl+S | Save a browser draft |
+| Ctrl+S | Save changes to result timeline |
 | Ctrl+Z / Ctrl+Y | Undo / redo, with native text undo while typing |
 
 Import is for simple ASS v4+ Dialogue rows up to 5 MiB, with plain text or k/K/kf durations. Complex tags are rejected. Export uses the Studio Lyrics template and escapes ASS control characters. Styles, effects, comments, layers and original metadata are not preserved. Keep the original file. The editor is available in Vietnamese and English, with English fallback for other interface locales.
@@ -310,9 +310,9 @@ off preview modes remain unchanged.
 ## Manual Editor: scoped playback and karaoke boundary editing
 
 Open **Manual editor** from an existing result.
-The editor is a browser-local copy, independent of the original AI result
-and retry/export workflow. It supports plain ASS and karaoke k/kf; edits
-are never sent back to the backend or model.
+The editor works on a browser-local revision of the original AI result.
+Save changes activates it in the main timeline, karaoke preview and
+exports; edits never rewrite the backend result or train the model.
 
 ### Playback shortcuts
 
@@ -414,7 +414,7 @@ user-requested web adaptation, not a claim of full native parity.
 
 Manual editor feedback appears in an accessible status band, with
 separate info, error and success styling. Potentially destructive
-operations (discard, remove timing/line, overwrite or clear drafts,
+operations (discard unsaved edits, remove timing/line,
 lossy import/merge/split, overlapping export confirmation) use a
 Studio-owned accessible modal with an explicit Cancel and affirmative
 action, default focus on Cancel, and Escape cancellation. Main project
@@ -538,7 +538,7 @@ The CHECK checkbox can explicitly reflag a corrected line; undo/redo restores
 the prior status together with its timing and text. The CHECK-only filter
 excludes EDITED lines immediately once committed.
 
-The browser draft stores the optional edited flag and Manual Editor ASS
+The saved result timeline stores the optional edited flag and Manual Editor ASS
 export uses the Name field EDITED, just as CHECK uses Name. Reimport preserves
 both states for plain, k and kf exports. Older drafts without the edited flag
 remain compatible. The original AI result, CHECK metrics and server retries
@@ -558,3 +558,30 @@ playback or changing line timings. The V slider scales waveform amplitude
 from 0.25× to 4× solely for display; Vol sets media volume independently.
 The waveform still has 10 ms peak resolution; zoom does not synthesize
 new audio information. Controls are session-local and keyboard usable.
+
+### Save changes and main preview
+
+The manual editor header has one **Save changes** action (Ctrl+S). After a
+valid commit, the current result's rows, statuses, unit count, CHECK count,
+timeline ruler, selected line and karaoke preview use the newly saved
+revision. Closing and reopening the editor resumes that revision without a
+draft picker. Reopening a job in the same browser automatically restores
+the saved timeline. The original AI output and its confidence/retry receipts
+remain immutable. Unchanged rows keep their original metadata; changed rows
+do not inherit stale confidence or review reasons. Legacy job-specific
+saved drafts can be read on upgrade without deleting their storage.
+
+The main ASS (plain/k/kf), lyrics, words and result exports are sourced from
+the active saved timeline, not from the old backend artifact. The
+**View AI original** switch allows the user to see the original and
+regenerate source CHECK lines; **View edited timeline** returns to the
+saved revision without discarding it. Source-index-based retry is
+intentionally not run against a potentially split or merged edited list.
+A storage failure leaves the unsaved edit in the editor and displays an
+error; an ASS can still be exported. This is browser-local, not a server
+revision shared across different browsers.
+
+The karaoke preview mode selector and status are inside the same video
+transport surface as Play/Pause, seek, volume and fullscreen. The mode
+remains reachable in fullscreen, and the control wraps on narrow screens.
+Color 1 and Color 2 stay in their existing preview-style area.

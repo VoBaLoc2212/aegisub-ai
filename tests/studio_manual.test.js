@@ -101,3 +101,40 @@ test("Manual Editor is available only from generated result, not Section 01",()=
   assert.match(source,/\$\("retryControls"\)\.insertAdjacentElement\("beforebegin",b\)/);
   assert.match(source,/b.onclick=\(\)=>openManual\(true\)/);
 });
+test("saved manual timeline updates edited rows and preserves unchanged AI metadata",()=>{
+  const untouched={start:250,end:350,text:"demo",words:[],review:false,confidence:.9,recovered:true};
+  const base={duration:400,lines:[{...line,confidence:.22,review_reasons:["timing"]},untouched],export:{stale:true}};
+  const before=JSON.stringify(base),rows=ctx.editResultRows(base);
+  rows[0]=ctx.editCommittedLine(rows[0],ctx.editRetime(rows[0],50,230));
+  const result=ctx.editBuildResult(base,rows,"job-a");
+  assert.equal(result.manual_edited,true);assert.equal(result.source_job_id,"job-a");
+  assert.equal(ctx.editStatus(result.lines[0]),"EDITED");assert.equal(result.lines[0].confidence,undefined);
+  assert.equal(result.lines[1].confidence,.9);assert.equal(result.lines[1].recovered,true);
+  assert.equal(result.export,undefined);assert.equal(JSON.stringify(base),before);
+  const units=ctx.karaokeTimeline(result.lines[0]);
+  assert.equal(units[1].start,118);assert.equal(ctx.karaokeFraction(units[1],118,"kf"),0);
+  assert.equal(ctx.karaokeFraction(units[1],units[1].end,"kf"),1);
+  assert.equal(ctx.editStatus(ctx.editReadASS(ctx.editExportPayload(result,"/render?karaoke=true&tag=kf").content)[0]),"EDITED");
+  assert.equal(ctx.editReadASS(ctx.editExportPayload(result,"/render?karaoke=false&tag=kf").content)[0].words.length,0);
+  assert.equal(JSON.parse(ctx.editExportPayload(result,"/artifacts/result.json").content).lines[0].end,230);
+  assert.equal(JSON.parse(ctx.editExportPayload(result,"/artifacts/words.json").content).words.at(-1).plain,true);
+  assert.equal(ctx.editExportPayload(result,"/artifacts/lyrics.txt").content,"A, B\ndemo");
+});
+test("per-job timeline restoration is isolated, validates rows and retains legacy saved data",()=>{
+  const base={duration:400,lines:[line]},rows=ctx.editResultRows(base);
+  rows[0]=ctx.editCommittedLine(rows[0],ctx.editRetime(rows[0],50,230));
+  const storage=new Map([[ctx.editTimelineKey("a"),JSON.stringify({version:1,lines:rows})],["studio.manual.v1:b",JSON.stringify({lines:rows})]]);
+  ctx.window={localStorage:{getItem:k=>storage.get(k)??null}};
+  assert.equal(ctx.editLoadSavedResult("a",base).lines[0].end,230);
+  assert.equal(ctx.editLoadSavedResult("b",base).lines[0].end,230);
+  assert.equal(ctx.editLoadSavedResult("c",base),null);
+  storage.set(ctx.editTimelineKey("b"),JSON.stringify({version:1,lines:ctx.editResultRows(base)}));
+  assert.equal(ctx.editLoadSavedResult("b",base),null);
+  storage.set(ctx.editTimelineKey("a"),'{"lines":[{"text":"invalid"}]}');
+  assert.equal(ctx.editLoadSavedResult("a",base),null);
+});
+test("editor uses one Save changes action, no clear-draft action",()=>{
+  assert.match(source,/btn\("Save",t\("Lưu thay đổi","Save changes"\)/);
+  assert.ok(!source.includes('q("Clear")'));
+  assert.match(source,/state\.editedResult=updated;state\.result=updated\|\|base/);
+});

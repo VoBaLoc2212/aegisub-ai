@@ -12,7 +12,7 @@ const videos=new Set("mp4 mkv webm mov avi flv ts mpeg m4v".split(" "));
 const statusNames=localizedNames("status",{queued:"Đang chờ",running:"Đang xử lý",succeeded:"Hoàn tất",failed:"Thất bại",cancelled:"Đã hủy"});
 const stageNames=localizedNames("stage",{queued:"Đang chờ worker local",running:"Đang bắt đầu",starting:"Khởi tạo",recognition_or_alignment:"Nhận diện / căn timing",retrying_checks:"Generate lại câu CHECK",waiting_compute:"Đang chờ tài nguyên AI",exporting:"Xuất file ASS",complete:"Hoàn tất",succeeded:"Đã lưu kết quả",cancelled:"Đã hủy",failed:"Xem chi tiết log"});
 const reasonNames=localizedNames("reason",{LOW_ONSET_STRENGTH:"Onset chưa đủ rõ",UNIT_DURATION:"Thời lượng âm bất thường",LOW_ASR_CONFIDENCE:"Nhận diện lời chưa chắc chắn",UNCERTAIN_READING:"Cách đọc Japanese chưa chắc chắn",TIMING_DRIFT:"Lệch khỏi vùng ASR",RECOVERED_LYRICS:"Lời phục hồi, cần nghe lại",UNSPECIFIED_REVIEW:"Cần kiểm tra",RETRY_CHANGED_LYRICS:"Lời nhận diện lại đã thay đổi",RETRY_UNCALIBRATED:"Chưa hiệu chỉnh confidence cho đoạn generate lại"});
-const state={key:$("aegisubKey")?.value||document.querySelector('meta[name="aegisub-studio-key"]')?.content||"",file:null,mediaUrl:null,player:null,previewFile:null,files:new Map(),job:null,result:null,selectedLine:-1,playhead:0,uploading:false,seq:0,timer:null,jobs:[],offset:0,ready:false,captionLine:null,captionMode:null,captionUnits:[],captionFrame:null,retry:null,retrySelection:new Set(),retryPending:false,audition:null,historyDeleting:false,noticeMessage:null};
+const state={key:$("aegisubKey")?.value||document.querySelector('meta[name="aegisub-studio-key"]')?.content||"",file:null,mediaUrl:null,player:null,previewFile:null,files:new Map(),job:null,result:null,originalResult:null,editedResult:null,selectedLine:-1,playhead:0,uploading:false,seq:0,timer:null,jobs:[],offset:0,ready:false,captionLine:null,captionMode:null,captionUnits:[],captionFrame:null,retry:null,retrySelection:new Set(),retryPending:false,audition:null,historyDeleting:false,noticeMessage:null};
 if(state.key.startsWith("__"))state.key="";
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(cls)e.className=cls;return e};
 const extension=name=>(name.split(".").pop()||"").toLowerCase();
@@ -40,7 +40,7 @@ function setStep(n){for(let i=1;i<=3;i++)$("step"+i).className="step "+(i===n?"a
 function setMode(mode){$("mode").value=mode;const manual=mode==="align_romaji";$("lyricsSection").hidden=!manual;$("autoInfo").hidden=manual;$("autoSettings").hidden=manual;$("manualFusionSettings").hidden=!manual;document.querySelectorAll(".mode-choice").forEach(btn=>{const active=btn.dataset.mode===mode;btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active))});$("generate").textContent=manual?"✦  "+tx("generate.manual",{},"Bắt đầu căn timing"):"✦  "+tx("generate.auto",{},"Nhận diện & căn timing")}
 function updateLyrics(){const text=$("lyrics").value;$("lyricsCount").textContent=tx("lyrics.count",{lines:text.split(/\r?\n/).filter(x=>x.trim()).length,characters:text.length},"{lines} câu · {characters} ký tự")}
 function stopPoll(){clearTimeout(state.timer);state.timer=null;state.seq++}
-function clearResult(){$("reattachPreview").hidden=true;state.result=null;state.retry=null;state.retryPending=false;state.retrySelection.clear();state.audition=null;$("retryControls").hidden=true;$("retryComparison").hidden=true;$("exportCard").hidden=false;state.selectedLine=-1;state.playhead=0;$("resultContent").hidden=true;$("resultEmpty").hidden=false;$("resultState").textContent=tx("result.empty",{},"Chưa có kết quả");$("previewEmptyResult").hidden=false;$("timelineInfo").textContent=tx("timeline.pending",{},"Sẽ hiển thị sau khi AI hoàn tất");$("karaokePreviewControls").hidden=true;stopCaptionFrame();resetCaption();$("lineRows").replaceChildren();drawTimeline()}
+function clearResult(){$("reattachPreview").hidden=true;state.result=null;state.originalResult=null;state.editedResult=null;state.retry=null;state.retryPending=false;state.retrySelection.clear();state.audition=null;$("retryControls").hidden=true;$("retryComparison").hidden=true;$("exportCard").hidden=false;state.selectedLine=-1;state.playhead=0;$("resultContent").hidden=true;$("resultEmpty").hidden=false;$("resultState").textContent=tx("result.empty",{},"Chưa có kết quả");$("previewEmptyResult").hidden=false;$("timelineInfo").textContent=tx("timeline.pending",{},"Sẽ hiển thị sau khi AI hoàn tất");$("karaokePreviewControls").hidden=true;stopCaptionFrame();resetCaption();$("lineRows").replaceChildren();drawTimeline()}
 function clearJob(){stopPoll();state.job=null;clearResult();$("jobStatus").hidden=true;$("workspaceTitle").textContent=tx("workspace.title",{},"Tạo phụ đề từ âm thanh");setStep(1);renderJobs()}
 function newProject(preserveLyrics=false){if(state.uploading)return;clearJob();state.file=null;detachMedia();$("media").value="";$("dropzone").hidden=false;$("fileCard").hidden=true;if(!preserveLyrics){$("lyrics").value="";$("lyricsFile").value="";setMode("align_romaji")}updateLyrics();notice("");$("searchLines").value="";$("onlyCheck").checked=false}
 function detachMedia(){stopCaptionFrame();resetCaption();if(state.player){state.player.pause();state.player.removeAttribute("src");state.player.load()}if(state.mediaUrl)URL.revokeObjectURL(state.mediaUrl);state.player=null;state.mediaUrl=null;state.previewFile=null;$("video").hidden=true;$("audio").hidden=true;$("emptyMedia").hidden=false;$("emptyMedia").querySelector(".play-symbol").textContent="▶";$("emptyMedia").querySelector("b").textContent=tx("preview.empty",{},"Chưa có media");$("emptyMedia").querySelector("span").textContent=tx("preview.choose",{},"Chọn audio/video để nghe và xem trước.");$("caption").hidden=true;$("durationBadge").textContent="00:00";$("previewNote").textContent=tx("preview.formats",{},"Backend hỗ trợ các định dạng rộng hơn trình duyệt. Nếu bản xem trước không phát được, vẫn có thể tạo timing.");updateTransport()}
@@ -112,7 +112,7 @@ async function deleteHistory(all=false){
     }
     if(!Array.isArray(result.deleted)||!Array.isArray(result.skipped)||!Array.isArray(result.cleanup_pending))throw Error(tx("error.invalid_data",{},"Dữ liệu không hợp lệ"));
     const removed=new Set(result.deleted);
-    for(const id of removed)state.files.delete(id);
+    for(const id of removed){state.files.delete(id);try{window.localStorage.removeItem(editTimelineKey(id))}catch{}}
     if(state.job&&removed.has(state.job.id))newProject();
     await refreshJobs();
     const pending=result.cleanup_pending.length,skipped=new Set([...previewSkipped,...result.skipped].map(x=>x.id)).size;
@@ -145,13 +145,14 @@ async function loadResult(id,seq){
     }else value=await json("/jobs/"+id+"/artifacts/result.json");
     if(seq!==state.seq)return;
     if(!Array.isArray(value.lines)||!value.lines.length)throw Error(tx("error.timeline_invalid",{},"Không có timeline hợp lệ"));
-    state.result=value;state.retry=comparison;state.retrySelection.clear();showResult();
+    state.originalResult=value;state.editedResult=comparison?null:editLoadSavedResult(id,value);
+    state.result=state.editedResult||value;state.retry=comparison;state.retrySelection.clear();showResult();
     if(comparison)notify("notice.retry_done",{},"success","Đã generate lại. Hãy so sánh và chọn phương án trước khi áp dụng.");else if(state.job?.params?.operation==="apply_retry")notify("notice.retry_saved",{},"success","Đã lưu bản sửa CHECK riêng. Bản gốc vẫn nguyên vẹn.");else notify("notice.align_done",{},"success","Đã căn timing và lưu kết quả.");
   }catch(e){if(seq===state.seq)notify("error.timeline_load",{detail:e.message},"error","Không tải được timeline: {detail}")}
 }
-function showResult(){const r=state.result;if(!r)return;$("reattachPreview").hidden=!!state.previewFile;$("karaokePreviewControls").hidden=false;$("resultEmpty").hidden=true;$("resultContent").hidden=false;$("resultState").textContent=tx("result.ready",{},"Đã sẵn sàng xuất");$("previewEmptyResult").hidden=true;const lines=r.lines;$("lineCount").textContent=lines.length;$("unitCount").textContent=lines.reduce((n,l)=>n+(l.words?.length||0),0);$("checkCount").textContent=lines.filter(l=>l.review).length;$("recoveredCount").textContent=lines.filter(l=>l.recovered).length;$("timelineInfo").textContent=tx("timeline.count",{count:lines.length},"{count} câu đã căn");$("durationBadge").textContent=formatTime(r.duration);const chips=$("modelSummary");chips.replaceChildren();for(const [key,name] of [["manual_fusion","Timing+ Onset/Duration"],["refinement","CTC"],["duration_model","Duration"],["onset_model","Onset"],["vad","VAD"],["recovery","Recovery"],["phrase_end","Phrase-end"],["confidence_model",tx("advanced.confidence",{},"Confidence")]]){if(r[key]?.status==="applied")chips.append(el("span",name+" ✓","model-chip"))}if(r.manual_fusion?.status&&r.manual_fusion.status!=="applied"&&r.manual_fusion.status!=="off"){const chip=el("span",(r.manual_fusion.status==='mixed'?tx("result.fusion_partial",{},"Timing+ một phần"):tx("result.fusion_fallback",{},"Timing+ fallback")),"model-chip");chip.title=r.manual_fusion.reason||r.manual_fusion.note||r.manual_fusion.status;chips.append(chip)}const names=new Set(state.job?.result?.artifacts?.map(a=>a.name)||[]);for(const [id,name] of [["exportLyrics","lyrics.txt"],["exportWords","words.json"],["exportResult","result.json"]])$(id).disabled=!names.has(name);renderRows();updatePlayback();if(lines.length)selectLine(0,false);setupRetry()}
+function showResult(){const r=state.result;if(!r)return;$("reattachPreview").hidden=!!state.previewFile;$("karaokePreviewControls").hidden=false;$("resultEmpty").hidden=true;$("resultContent").hidden=false;$("resultState").textContent=r.manual_edited?manualLabel("Timeline đã chỉnh sửa","Edited timeline"):tx("result.ready",{},"Đã sẵn sàng xuất");$("previewEmptyResult").hidden=true;const lines=r.lines;$("lineCount").textContent=lines.length;$("unitCount").textContent=lines.reduce((n,l)=>n+(l.words?.length||0),0);$("checkCount").textContent=lines.filter(l=>l.review).length;$("recoveredCount").textContent=lines.filter(l=>l.recovered).length;$("timelineInfo").textContent=tx("timeline.count",{count:lines.length},"{count} câu đã căn");$("durationBadge").textContent=formatTime(r.duration);const chips=$("modelSummary");chips.replaceChildren();for(const [key,name] of [["manual_fusion","Timing+ Onset/Duration"],["refinement","CTC"],["duration_model","Duration"],["onset_model","Onset"],["vad","VAD"],["recovery","Recovery"],["phrase_end","Phrase-end"],["confidence_model",tx("advanced.confidence",{},"Confidence")]]){if(r[key]?.status==="applied")chips.append(el("span",name+" ✓","model-chip"))}if(r.manual_fusion?.status&&r.manual_fusion.status!=="applied"&&r.manual_fusion.status!=="off"){const chip=el("span",(r.manual_fusion.status==='mixed'?tx("result.fusion_partial",{},"Timing+ một phần"):tx("result.fusion_fallback",{},"Timing+ fallback")),"model-chip");chip.title=r.manual_fusion.reason||r.manual_fusion.note||r.manual_fusion.status;chips.append(chip)}const names=new Set(state.job?.result?.artifacts?.map(a=>a.name)||[]);for(const [id,name] of [["exportLyrics","lyrics.txt"],["exportWords","words.json"],["exportResult","result.json"]])$(id).disabled=!r.manual_edited&&!names.has(name);manualButtons();renderRows();updatePlayback();if(lines.length)selectLine(0,false);setupRetry()}
 function updateRetryButtons(){
-  const result=state.result,available=!!result&&!state.retry&&!state.retryPending&&["align_romaji","auto_romaji"].includes(state.job?.params?.mode);
+  const result=state.result,available=!!result&&!result.manual_edited&&!state.retry&&!state.retryPending&&["align_romaji","auto_romaji"].includes(state.job?.params?.mode);
   $("retrySelected").disabled=!available||!result?.lines[state.selectedLine]?.review;
   $("retryAll").disabled=!available||!result?.lines.some(l=>l.review);
   $("retryApply").disabled=state.retryPending||!state.retrySelection.size;
@@ -160,7 +161,7 @@ function updateRetryButtons(){
 function setupRetry(){
   const comparison=state.retry;
   const supported=["align_romaji","auto_romaji"].includes(state.job?.params?.mode);
-  $("retryControls").hidden=!!comparison||!supported||!state.result.lines.some(l=>l.review);
+  $("retryControls").hidden=!!comparison||!!state.result.manual_edited||!supported||!state.result.lines.some(l=>l.review);
   $("retryComparison").hidden=!comparison;$("exportCard").hidden=!!comparison;
   const recognize=state.job?.params?.mode==="auto_romaji"&&!state.job?.params?.vocals;
   $("retryStrategy").querySelector('option[value="recognize"]').disabled=!recognize;
@@ -172,7 +173,7 @@ function setupRetry(){
   updateRetryButtons();
 }
 async function startRetry(indices){
-  if(!state.job||!state.result||state.retry||state.retryPending)return;
+  if(!state.job||!state.result||state.result.manual_edited||state.retry||state.retryPending)return;
   const id=state.job.id,seq=state.seq,file=state.previewFile,strategy=$("retryStrategy").value;
   state.retryPending=true;updateRetryButtons();
   try{
@@ -243,8 +244,8 @@ async function applyRetry(){
   finally{if(seq===state.seq){state.retryPending=false;updateRetryButtons()}}
 }
 function rowCell(tr,v,cls){const td=el("td",v,cls);tr.append(td);return td}
-function renderRows(){const body=$("lineRows");body.replaceChildren();if(!state.result)return;const search=$("searchLines").value.trim().toLowerCase();let shown=0;state.result.lines.forEach((line,i)=>{if($("onlyCheck").checked&&!line.review)return;if(search&&!line.text.toLowerCase().includes(search))return;shown++;const tr=el("tr");tr.dataset.index=String(i);tr.tabIndex=0;if(i===state.selectedLine)tr.classList.add("selected");rowCell(tr,i+1);rowCell(tr,formatTime(line.start));rowCell(tr,formatTime(line.end));rowCell(tr,line.text).dir="auto";const review=rowCell(tr,"");if(line.review)review.append(el("span","CHECK","badge warn"));else review.append(el("span","OK","badge"));if(line.recovered)review.append(el("span","+" ,"badge recover"));const c=rowCell(tr,Number.isFinite(line.confidence)?Math.round(line.confidence*100)+"%":"—","confidence-number");c.title=tx("table.confidence_tooltip",{},"Ước lượng xác suất ít nhất 90% đơn vị khớp lời và onset ±100 ms. Không phải độ đúng tuyệt đối.");tr.addEventListener("click",()=>selectLine(i,true));tr.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectLine(i,true)}});body.append(tr)});$("filteredCount").textContent=tx("search.count",{shown,total:state.result.lines.length},"{shown}/{total} câu");$("noMatches").hidden=shown!==0}
-function selectLine(i,seek){const line=state.result?.lines[i];if(!line)return;state.audition=null;state.selectedLine=i;updateRetryButtons();document.querySelectorAll("#lineRows tr").forEach(tr=>tr.classList.toggle("selected",Number(tr.dataset.index)===i));const out=$("lineDetail");out.replaceChildren();out.append(el("b",tx("table.line_detail",{index:i+1,start:formatTime(line.start),end:formatTime(line.end)},"Câu {index} · {start} – {end}")));if(line.review){out.append(el("p","CHECK: "+(line.review_reasons||[]).map(x=>reasonNames[x]||x).join(" · ")))}if(Number.isFinite(line.confidence))out.append(el("p",tx("table.calibrated_confidence",{percent:Math.round(line.confidence*100)},"Confidence hiệu chỉnh: {percent}%")));const units=el("div",undefined,"units");for(const w of line.words||[]){const item=el("span",undefined,"unit");item.append(el("b",w.text),el("small",Math.round((w.end-w.start)*10)+" ms"));units.append(item)}out.append(units);if(seek){seekTo(line.start);if(state.player){state.player.play().catch(()=>{})}}else updateCaption()}
+function renderRows(){const body=$("lineRows");body.replaceChildren();if(!state.result)return;const search=$("searchLines").value.trim().toLowerCase();let shown=0;state.result.lines.forEach((line,i)=>{if($("onlyCheck").checked&&!line.review)return;if(search&&!line.text.toLowerCase().includes(search))return;shown++;const tr=el("tr");tr.dataset.index=String(i);tr.tabIndex=0;if(i===state.selectedLine)tr.classList.add("selected");rowCell(tr,i+1);rowCell(tr,formatTime(line.start));rowCell(tr,formatTime(line.end));rowCell(tr,line.text).dir="auto";const review=rowCell(tr,"");if(line.review)review.append(el("span","CHECK","badge warn"));else if(line.edited)review.append(el("span","EDITED","badge edited"));else review.append(el("span","OK","badge"));if(line.recovered)review.append(el("span","+" ,"badge recover"));const c=rowCell(tr,Number.isFinite(line.confidence)?Math.round(line.confidence*100)+"%":"—","confidence-number");c.title=tx("table.confidence_tooltip",{},"Ước lượng xác suất ít nhất 90% đơn vị khớp lời và onset ±100 ms. Không phải độ đúng tuyệt đối.");tr.addEventListener("click",()=>selectLine(i,true));tr.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectLine(i,true)}});body.append(tr)});$("filteredCount").textContent=tx("search.count",{shown,total:state.result.lines.length},"{shown}/{total} câu");$("noMatches").hidden=shown!==0}
+function selectLine(i,seek){const line=state.result?.lines[i];if(!line)return;state.audition=null;state.selectedLine=i;updateRetryButtons();document.querySelectorAll("#lineRows tr").forEach(tr=>tr.classList.toggle("selected",Number(tr.dataset.index)===i));const out=$("lineDetail");out.replaceChildren();out.append(el("b",tx("table.line_detail",{index:i+1,start:formatTime(line.start),end:formatTime(line.end)},"Câu {index} · {start} – {end}")));if(line.review){out.append(el("p","CHECK: "+(line.review_reasons||[]).map(x=>reasonNames[x]||x).join(" · ")))}if(line.edited&&!line.review)out.append(el("p",manualLabel("EDITED · Đã chỉnh sửa thủ công","EDITED · Manually corrected")));if(Number.isFinite(line.confidence))out.append(el("p",tx("table.calibrated_confidence",{percent:Math.round(line.confidence*100)},"Confidence hiệu chỉnh: {percent}%")));const units=el("div",undefined,"units");for(const w of line.words||[]){const item=el("span",undefined,"unit");item.append(el("b",w.text),el("small",Math.round((w.end-w.start)*10)+" ms"));units.append(item)}out.append(units);if(seek){seekTo(line.start);if(state.player){state.player.play().catch(()=>{})}}else updateCaption()}
 function duration(){return state.result?.duration||Math.round((Number.isFinite(state.player?.duration)?state.player.duration:0)*100)}
 function seekTo(cs){state.playhead=Math.max(0,cs);if(state.player&&Number.isFinite(state.player.duration)){state.player.currentTime=Math.min(state.player.duration,state.playhead/100)}updatePlayback()}
 // Match ass.karaoke(): unvoiced gaps advance the clock without highlighting text.
@@ -406,7 +407,7 @@ function initTheme(){
 }
 function drawTimeline(){const palette=timelinePalette(currentTheme());const canvas=$("timeline");const w=Math.max(1,Math.round(canvas.clientWidth));const h=Math.max(1,Math.round(canvas.clientHeight));const dpr=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==w*dpr||canvas.height!==h*dpr){canvas.width=w*dpr;canvas.height=h*dpr}const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle=palette.background;ctx.fillRect(0,0,w,h);const total=duration();if(!total){ctx.fillStyle=palette.empty;ctx.font="12px Segoe UI";ctx.textAlign="center";ctx.fillText(tx("timeline.empty",{},"Chưa có timeline"),w/2,h/2+4);return}const x=cs=>Math.max(0,Math.min(w,cs/total*w));ctx.textAlign="left";ctx.font="10px Consolas";for(let i=0;i<=5;i++){const px=i*w/5;ctx.strokeStyle=palette.grid;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,h);ctx.stroke();if(i<5){ctx.fillStyle=palette.label;ctx.fillText(formatTime(i*total/5).split(".")[0],px+3,14)}}for(const l of state.result?.lines||[]){ctx.fillStyle=l.recovered?palette.recovered:l.review?palette.review:palette.normal;ctx.fillRect(x(l.start),30,Math.max(1.5,x(l.end)-x(l.start)),h-47)}const cursor=x(state.playhead);ctx.strokeStyle=palette.cursor;ctx.beginPath();ctx.moveTo(cursor,18);ctx.lineTo(cursor,h-4);ctx.stroke()}
 function safeBase(){return (jobName(state.job||{}).replace(/\.[^.]+$/,"").replace(/[<>:"/\\|?*\x00-\x1f]/g,"_").slice(0,100)||"aegisub")}
-async function download(path,name,button){if(!state.job||!state.result)return;const id=state.job.id;button.disabled=true;try{const r=await api("/jobs/"+id+path);const blob=await r.blob();const url=URL.createObjectURL(blob);const a=el("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notify("notice.exported",{filename:name},"success","Đã xuất {filename}")}catch(e){notify("error.export",{detail:e.message},"error","Xuất file thất bại: {detail}")}finally{button.disabled=false}}
+async function download(path,name,button){if(!state.job||!state.result)return;const id=state.job.id;button.disabled=true;try{const local=state.result.manual_edited?editExportPayload(state.result,path):null;const blob=local?new Blob([local.content],{type:local.type}):await (await api("/jobs/"+id+path)).blob();const url=URL.createObjectURL(blob);const a=el("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notify("notice.exported",{filename:name},"success","Đã xuất {filename}")}catch(e){notify("error.export",{detail:e.message},"error","Xuất file thất bại: {detail}")}finally{button.disabled=false}}
 function reattach(file){if(!file||!state.job||!state.result)return;const params=state.job.params||{};if(!allowed.has(extension(file.name))){notify("error.preview_media",{},"error","Media xem trước không hợp lệ.");return}if(params.original_filename&&file.name!==params.original_filename){notify("error.preview_name",{filename:params.original_filename},"error","Tên media không khớp bản đã nhập: {filename}");return}if(params.media_size_bytes&&file.size!==params.media_size_bytes){notify("error.preview_size",{},"error","Kích thước media không khớp bản đã nhập.");return}state.files.set(state.job.id,file);attachMedia(file);$("reattachPreview").hidden=true;$("previewNote").textContent=tx("preview.reattached",{},"Media xem trước đã được chọn lại; không upload hoặc chạy AI lại. Hãy chắc chắn đúng bản gốc.");notify("notice.preview_attached",{},"success","Đã kết nối media với timeline.")}
 function reuseLyrics(){if(!state.result)return;const text=state.result.lines.map(l=>l.words?.length?l.words.map(w=>w.text).join("|"):l.text).join("\n");const file=state.files.get(state.job?.id);newProject();$("lyrics").value=text.slice(0,30000);$("lyricsFormat").value="romaji";updateLyrics();if(file)showFile(file);else notify("notice.reuse_lyrics",{},"","Đã chuyển lyrics. Hãy chọn lại media đúng phiên bản.");$("lyrics").focus()}
 
@@ -420,7 +421,7 @@ function refreshLocale(){
   else if(state.player===$("audio")){msgUi($("emptyMedia").querySelector("b"),"preview.audio_loaded",{},"Audio đã nhập");rawUi($("emptyMedia").querySelector("span"),state.previewFile?.name||"")}
   if(state.player?.error)msgUi($("previewNote"),"preview.unsupported");else if(state.result&&!state.previewFile)msgUi($("previewNote"),"preview.saved");else msgUi($("previewNote"),"preview.formats");
   if(state.result){
-    msgUi($("resultState"),state.retry?"retry.comparing":"result.ready");
+    if(state.result.manual_edited)rawUi($("resultState"),manualLabel("Timeline đã chỉnh sửa","Edited timeline"));else msgUi($("resultState"),state.retry?"retry.comparing":"result.ready");
     msgUi($("timelineInfo"),"timeline.count",{count:state.result.lines.length});
     renderRows();const oldAudition=state.audition;
     if(state.selectedLine>=0)selectLine(state.selectedLine,false);
@@ -483,6 +484,53 @@ function editCommittedLine(previous,next){
   else if(previous?.edited||line.edited)line.edited=true;
   else delete line.edited;
   return line;
+}
+function editResultRows(result){
+  return (result?.lines||[]).map(l=>({start:l.start,end:l.end,text:l.text,review:!!l.review,
+    ...(l.edited&&!l.review?{edited:true}:{}),words:(l.words||[]).some(w=>w.plain)?[]:
+    (l.words||[]).map(w=>({text:w.text,start:w.start,end:w.end,...(editIsRest(w)?{rest:true}:{})}))}));
+}
+function editRowKey(line){return JSON.stringify([editPayload(line),editStatus(line)])}
+function editSameRows(a,b){return a.length===b.length&&a.every((l,i)=>editRowKey(l)===editRowKey(b[i]))}
+function editBuildResult(base,rows,jobId){
+  const exact=new Map();
+  editResultRows(base).forEach((l,i)=>{
+    const key=editRowKey(l),bucket=exact.get(key)||[];bucket.push(base.lines[i]);exact.set(key,bucket);
+  });
+  const lines=rows.map(l=>{
+    const bucket=exact.get(editRowKey(l));
+    return bucket?.length?bucket.shift():{...l,words:l.words.map(w=>({...w})),manual_edit:true};
+  });
+  const result={...base,lines,duration:rows.reduce((end,l)=>Math.max(end,l.end),Number(base.duration)||0),
+    manual_edited:true,source_job_id:jobId};
+  delete result.export;delete result.ass;
+  return result;
+}
+function editTimelineKey(id){return "studio.manual.timeline.v1:"+id}
+function editLoadSavedResult(id,base){
+  try{
+    const current=window.localStorage.getItem(editTimelineKey(id));
+    const stored=JSON.parse(current??window.localStorage.getItem("studio.manual.v1:"+id));
+    if(Array.isArray(stored?.lines)&&stored.lines.length&&stored.lines.every(editValid)){
+      const rows=editResultRows(stored);
+      if(!editSameRows(editResultRows(base),rows))return editBuildResult(base,rows,id);
+    }
+  }catch{/* Ignore corrupt/unavailable storage; source remains intact. */}
+  return null;
+}
+function editExportPayload(result,path){
+  const rows=editResultRows(result);
+  if(path.startsWith("/render?")){
+    const mode=path.includes("karaoke=false")?"plain":/(?:[?&])tag=k(?:&|$)/.test(path)?"k":"kf";
+    return {content:editASS(rows,mode),type:"text/plain;charset=utf-8"};
+  }
+  if(path==="/artifacts/lyrics.txt")return {content:rows.map(l=>l.text).join("\n"),type:"text/plain;charset=utf-8"};
+  if(path==="/artifacts/words.json"){
+    const words=rows.flatMap(l=>l.words.length?l.words:[{text:l.text,start:l.start,end:l.end,plain:true}]);
+    return {content:JSON.stringify({format:"aegisub-words-1",duration:result.duration,source:"manual_editor",words},null,2),type:"application/json"};
+  }
+  if(path==="/artifacts/result.json")return {content:JSON.stringify(result,null,2),type:"application/json"};
+  throw Error("Unsupported edited timeline export");
 }
 function editRetime(line,start,end){
   const scale=t=>start+Math.round((t-line.start)*(end-start)/(line.end-line.start));
@@ -681,18 +729,30 @@ function editWaveViewport(width,anchor,total=0){
 function editWaveGain(level){return Math.pow(2,(Math.max(0,Math.min(100,Number(level)||0))-50)/25)}
 function manualLabel(vi,en){return document.documentElement.lang?.startsWith("vi")?vi:en}
 function manualButtons(){
-  const title=manualLabel("Chỉnh sửa thủ công","Manual editor");
-  $("manualEdit").textContent="✎  "+title;
+  const b=$("manualEdit"),toggle=$("manualOriginal");if(!b||!toggle)return;
+  b.textContent="✎  "+manualLabel("Chỉnh sửa thủ công","Manual editor");
+  const edited=!!state.result?.manual_edited,hasSaved=!!state.editedResult;
+  b.hidden=!!state.retry||hasSaved&&!edited;
+  toggle.hidden=!!state.retry||!hasSaved;
+  toggle.textContent=edited?manualLabel("Xem bản AI gốc","View AI original"):manualLabel("Xem timeline đã sửa","View edited timeline");
+  toggle.title=edited?manualLabel("Bản AI gốc cho phép Generate lại CHECK; bản chỉnh sửa vẫn được giữ.","Original AI view supports CHECK retry; saved edits remain intact."):"";
 }
 function installManual(){
   const b=el("button",undefined,"manual-open");b.id="manualEdit";b.type="button";
   $("retryControls").insertAdjacentElement("beforebegin",b);
   b.onclick=()=>openManual(true);
+  const toggle=el("button",undefined,"manual-open");toggle.id="manualOriginal";toggle.type="button";
+  b.insertAdjacentElement("afterend",toggle);
+  toggle.onclick=()=>{
+    if(!state.editedResult||!state.originalResult||state.retry)return;
+    state.result=state.result.manual_edited?state.originalResult:state.editedResult;
+    state.audition=null;resetCaption();showResult();
+  };
   manualButtons();
 }
 async function openManual(fromJob){
   const t=manualLabel, source=fromJob?state.result:null, file=state.previewFile;
-  if(fromJob&&!source||$("manualDialog")?.open)return;
+  if(!fromJob||!source||!state.job||state.retry||$("manualDialog")?.open)return;
 
   const dialog=el("dialog",undefined,"manual");
   dialog.id="manualDialog";
@@ -703,7 +763,7 @@ async function openManual(fromJob){
    <header><strong id="meTitle">✎ ${t("Chỉnh sửa thủ công","Manual editor")}</strong>
     <span id="meStatus" role="status"></span>
     ${btn("Import",t("Mở ASS","Open ASS"))}<input type="file" id="meFile" accept=".ass" hidden>
-    ${btn("Save",t("Lưu nháp","Save draft"),"Ctrl S")}${btn("Clear",t("Xóa nháp","Clear draft"))}
+    ${btn("Save",t("Lưu thay đổi","Save changes"),"Ctrl S")}
     <select id="meMode" aria-label="ASS"><option value="kf">Karaoke · kf</option><option value="k">Karaoke · k</option><option value="plain">${t("Phụ đề thường","Plain subtitles")}</option></select>
     ${btn("Export",t("Xuất ASS","Export ASS"))}${btn("Close",t("Đóng","Close"))}
    </header>
@@ -779,11 +839,8 @@ async function openManual(fromJob){
     q("HintText").setAttribute("role",kind==="error"?"alert":"status");
     q("HintText").setAttribute("aria-live",kind==="error"?"assertive":"polite");
   };
-  const help=t("Space phát đúng câu · Ctrl P phát từ vị trí · Kéo mốc câu hoặc karaoke · [ và ] lấy thời gian đang phát · Bản nháp chỉ lưu tại đây.","Space plays the current line · Ctrl P plays from position · Drag line or karaoke boundaries · [ and ] mark playback time · Drafts stay local.");
-  const rows=(source?.lines||[]).map(l=>({start:l.start,end:l.end,text:l.text,review:!!l.review,...(l.edited&&!l.review?{edited:true}:{}),
-    words:(l.words||[]).some(w=>w.plain)?[]:(l.words||[]).map(w=>({text:w.text,start:w.start,end:w.end}))}));
-  const identity=fromJob?state.job.id:file?[file.name,file.size,file.lastModified].join(":"):"standalone";
-  const key="studio.manual.v1:"+identity;
+  const help=t("Space phát đúng câu · Ctrl P phát từ vị trí · Kéo mốc câu hoặc karaoke · [ và ] lấy thời gian đang phát · Nhấn Lưu thay đổi để cập nhật timeline.","Space plays the current line · Ctrl P plays from position · Drag line or karaoke boundaries · [ and ] mark playback time · Save changes to update the result timeline.");
+  const rows=editResultRows(source),jobId=state.job.id;
   let lines=rows,idx=Math.max(0,fromJob?state.selectedLine:0), draft,dirty=false,pending=false;
   let undo=[],redo=[],url="",peaks=null,span=800,left=0,right=800,drag=null,limit=null,frame=0,stopTimer=0,token=0;
   let selectedUnit=-1,splitSession=null,pendingOperation=false,waveClick=null;
@@ -1100,7 +1157,7 @@ async function openManual(fromJob){
   q("Apply").onclick=async()=>{
     if(!await commit())return;
     if(await adjacent(1)){editor.focus();editor.select()}
-    else {load(false);q("Add").focus();hint(t("Đã áp dụng. Bấm Insert để thêm câu hoặc Ctrl S để lưu nháp.","Applied. Insert adds a line. Ctrl S saves a draft."))}
+    else {load(false);q("Add").focus();hint(t("Đã áp dụng. Bấm Insert để thêm câu hoặc Ctrl S để lưu timeline.","Applied. Insert adds a line. Ctrl S saves the timeline."))}
   };
   q("Add").onclick=async()=>{
     if(!await commit())return;
@@ -1503,19 +1560,23 @@ async function openManual(fromJob){
     const link=el("a");link.href=URL.createObjectURL(blob);
     link.download=(fromJob?safeBase():((file?.name||"subtitle").replace(/\.[^.]*$/,"")))+"-edited.ass";
     dialog.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
-    hint(t("Đã xuất bản chỉnh sửa. Lưu nháp để mở lại trong Studio.","Exported a copy. Save a draft to reopen in Studio."),"success");
+    hint(t("Đã xuất bản chỉnh sửa. Lưu thay đổi để cập nhật timeline.","Exported a copy. Save changes to update the timeline."),"success");
   };
-  let overwrite=false;
   q("Save").onclick=async()=>{
     if(!await validAll())return;
-    if(overwrite&&!await confirmInApp(t("Ghi đè bản nháp đã lưu trước đó?","Replace the previously saved draft?"),{destructive:true}))return;
-    try{localStorage.setItem(key,JSON.stringify({lines,idx}));overwrite=false;dirty=false;q("Clear").disabled=false;q("Status").textContent=t("Đã lưu nháp trên máy","Draft saved locally");hint(t("Đã lưu bản nháp trên trình duyệt.","Draft saved locally."),"success")}
-    catch{hint(t("Bộ nhớ trình duyệt không khả dụng. Hãy xuất ASS.","Browser storage unavailable. Export ASS instead."),"error")}
-  };
-  q("Clear").onclick=async()=>{
-    if(!requireNoSplit())return;
-    if(!await confirmInApp(t("Xóa bản nháp trên trình duyệt?","Remove the saved browser draft?"),{destructive:true}))return;
-    try{localStorage.removeItem(key);overwrite=false;q("Clear").disabled=true;dirty=true;q("Status").textContent=t("Đã xóa nháp","Draft removed");hint(t("Đã xóa bản nháp trên trình duyệt.","Saved draft removed."),"success")}catch{hint(t("Không thể truy cập bộ nhớ trình duyệt.","Storage unavailable"),"error")}
+    if(state.job?.id!==jobId||state.retry){hint(t("Dự án đã thay đổi.","The project changed."),"error");return}
+    try{
+      const base=state.originalResult||source,current=editResultRows(state.result);
+      if(!editSameRows(current,lines)){
+        const updated=editSameRows(editResultRows(base),lines)?null:editBuildResult(base,lines,jobId);
+        window.localStorage.setItem(editTimelineKey(jobId),JSON.stringify({version:1,lines}));
+        state.originalResult=base;state.editedResult=updated;state.result=updated||base;
+        state.audition=null;resetCaption();showResult();
+        selectLine(Math.min(idx,lines.length-1),false);seekTo(lines[Math.min(idx,lines.length-1)].start);
+      }
+      dirty=false;q("Status").textContent=t("Đã lưu timeline","Timeline saved");
+      hint(t("Đã cập nhật timeline và preview karaoke.","Timeline and karaoke preview updated."),"success");
+    }catch{hint(t("Không lưu được timeline trên trình duyệt. Hãy xuất ASS trước khi đóng.","Cannot save timeline in browser storage. Export ASS before closing."),"error")}
   };
   function unload(e){if(dirty||pending||splitSession){e.preventDefault();e.returnValue=""}}
   async function close(){
@@ -1535,18 +1596,8 @@ async function openManual(fromJob){
   };
   window.addEventListener("beforeunload",unload);
   state.player?.pause();
-  q("Clear").disabled=true;
   dialog.showModal();syncPlayback();
   const observer=new ResizeObserver(()=>{if(dialog.open&&draft)paint()});observer.observe(canvas);
-  try{
-    const saved=JSON.parse(localStorage.getItem(key));
-    if(saved?.lines?.length&&saved.lines.every(editValid)){
-      q("Clear").disabled=false;
-      if(await confirmInApp(t("Mở bản nháp đã lưu trên trình duyệt này?","Resume the draft saved in this browser?"))){
-        lines=saved.lines;idx=Math.min(lines.length-1,Math.max(0,saved.idx||0));
-      }else overwrite=true;
-    }
-  }catch{}
   load(false);
   q("NoVideo").textContent=t("Chọn media để xem trước","Choose media to preview");
   if(file)attach(file);
