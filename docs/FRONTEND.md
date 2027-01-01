@@ -595,6 +595,43 @@ transport surface as Play/Pause, seek, volume and fullscreen. The mode
 remains reachable in fullscreen, and the control wraps on narrow screens.
 Color 1 and Color 2 stay in their existing preview-style area.
 
+### Synchronized line and karaoke bounds (issue #139)
+
+Editing Start/End through the time fields, arrow shortcuts, playhead-mark
+buttons or waveform line handles now preserves the absolute centisecond
+positions of interior karaoke boundaries. If the first/last unit touches the
+corresponding line edge, moving that line edge changes its duration; it does
+not proportionally stretch or shift every syllable. Existing leading,
+trailing and internal unvoiced gaps remain gaps, and explicit whitespace
+rests retain their text and positive duration. Shrinking a line may clip its
+first/last non-touching unit, but an edit that would collapse any unit to
+zero is rejected without dropping text. Plain subtitles still edit Start/End
+normally.
+
+The behavior follows the edge semantics of upstream Aegisub
+[Karaoke::SetLineTimes, Normalize, SetStartTime](https://github.com/TypesettingTools/Aegisub/blob/master/libaegisub/ass/karaoke.cpp)
+and [AudioTimingControllerKaraoke::ApplyLead / MoveMarker](https://github.com/TypesettingTools/Aegisub/blob/master/src/audio_timing_karaoke.cpp).
+The Studio implementation is independent and intentionally preserves the
+existing positive-duration contract (Aegisub can clamp a syllable to zero).
+A unit edge coincident with Start/End is a single line handle even in the
+waveform's unit zone; in the split transaction both line edges remain locked.
+To alter the duration of the final touching unit, change End outside split
+mode. Independent edges next to a real gap remain editable.
+
+Both the result list (row number) and the Manual Editor's Kara column show
+♪ for lines with actual karaoke units, with accessible labels explaining k/kf.
+Plain lines, including legacy backend plain-unit proxies, have no ♪. This is
+an indicator only; it does not modify lyrics, force an export style, or
+imply feedback consent. Saved edits continue to update preview and both ASS
+karaoke exports together, with the complete line span represented by the
+sum of positive unit and gap tags. Saving does not modify AI-original data.
+
+Reproducible synthetic checks:
+node --test tests/studio_manual.test.js tests/studio_manual_interactions.test.js
+and, on Windows from the isolated workspace worktree,
+node tests/studio_karaoke_line_sync_smoke.cjs.
+The browser checks use a separate loopback service and temporary profile;
+they test scoped manual editing, not audio-model quality.
 ### Local feedback review snapshot (roadmap #96)
 
 The explicit source-bound snapshot adapter is described in

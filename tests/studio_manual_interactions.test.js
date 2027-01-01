@@ -59,7 +59,10 @@ test("wave unit boundaries preserve positive integer timing, gaps and touching n
   assert.equal(ctx.editMoveUnitEdge(line,0,"start",1.5),null);
   assert.equal(line.words[0].end,110);
   assert.equal(ctx.editHandleAt(contiguous,50,2,false).kind,"line");
-  assert.equal(ctx.editHandleAt(contiguous,50,2,true).kind,"unit");
+  assert.equal(ctx.editHandleAt(contiguous,50,2,true).kind,"line");
+  assert.equal(ctx.editHandleAt(contiguous,50,2,true,-1,false),null);
+  assert.equal(ctx.editMoveUnitEdge(contiguous,0,"start",60),null);
+  assert.equal(ctx.editMoveUnitEdge(contiguous,1,"end",195),null);
   assert.equal(ctx.editHandleAt(contiguous,110,2,true,1).index,1);
   assert.equal(ctx.editHandleAt(contiguous,150,2,true),null);
 });
@@ -163,6 +166,7 @@ test("local waveform response validation refuses invalid clocks and magnitudes",
 
 test("Kara summary excludes rests from spoken count and distinguishes plain",()=>{
   assert.deepEqual(json(ctx.editKaraokeSummary({words:[]})),{karaoke:false,spoken:0,rests:0});
+  assert.deepEqual(json(ctx.editKaraokeSummary({words:[{text:"plain",plain:true}]})),{karaoke:false,spoken:0,rests:0});
   assert.deepEqual(json(ctx.editKaraokeSummary({words:[{text:"Hi "},{text:" ",rest:true},{text:"ru"}]})),{karaoke:true,spoken:2,rests:1});
 });
 
