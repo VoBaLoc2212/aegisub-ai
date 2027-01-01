@@ -1,0 +1,330 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "F8 synthetic-only mock preference record and withdrawn tombstone",
+  "description": "Shape only; runtime verifies candidate binding, exact equal interval, observed playback, identity normalization and anti-resurrection. Never an F0 or F5 submission.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "mode",
+        "event_id",
+        "session_id",
+        "actor",
+        "pair_id",
+        "context_receipt",
+        "group_receipt",
+        "interval_cs",
+        "presentation",
+        "decision",
+        "reason",
+        "chosen_id",
+        "rejected_id",
+        "auditioned",
+        "approved",
+        "training_eligible",
+        "state"
+      ],
+      "properties": {
+        "schema": {
+          "const": "f8-preference-v1"
+        },
+        "mode": {
+          "const": "synthetic"
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{12}4[a-f0-9]{3}[89ab][a-f0-9]{15}$"
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{12}4[a-f0-9]{3}[89ab][a-f0-9]{15}$"
+        },
+        "actor": {
+          "enum": [
+            "human",
+            "agent"
+          ]
+        },
+        "pair_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "context_receipt": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "group_receipt": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "interval_cs": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          }
+        },
+        "presentation": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "decision": {
+          "enum": [
+            "preferred_a",
+            "preferred_b",
+            "tie",
+            "neither",
+            "uncertain",
+            "skip"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "timing",
+            "rest",
+            "other",
+            "equal",
+            "both_poor",
+            "insufficient_evidence",
+            "skipped"
+          ]
+        },
+        "chosen_id": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rejected_id": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "auditioned": {
+          "type": "array",
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "A",
+              "B"
+            ]
+          }
+        },
+        "approved": {
+          "const": true
+        },
+        "training_eligible": {
+          "const": false
+        },
+        "state": {
+          "const": "mock-confirmed"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "enum": [
+                  "preferred_a",
+                  "preferred_b"
+                ]
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          },
+          "then": {
+            "properties": {
+              "chosen_id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "rejected_id": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "reason": {
+                "enum": [
+                  "timing",
+                  "rest",
+                  "other"
+                ]
+              },
+              "auditioned": {
+                "minItems": 2
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "enum": [
+                  "tie"
+                ]
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          },
+          "then": {
+            "properties": {
+              "chosen_id": {
+                "type": "null"
+              },
+              "rejected_id": {
+                "type": "null"
+              },
+              "reason": {
+                "const": "equal"
+              },
+              "auditioned": {
+                "minItems": 2
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "enum": [
+                  "neither"
+                ]
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          },
+          "then": {
+            "properties": {
+              "chosen_id": {
+                "type": "null"
+              },
+              "rejected_id": {
+                "type": "null"
+              },
+              "reason": {
+                "const": "both_poor"
+              },
+              "auditioned": {
+                "minItems": 2
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "enum": [
+                  "uncertain"
+                ]
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          },
+          "then": {
+            "properties": {
+              "chosen_id": {
+                "type": "null"
+              },
+              "rejected_id": {
+                "type": "null"
+              },
+              "reason": {
+                "const": "insufficient_evidence"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "enum": [
+                  "skip"
+                ]
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          },
+          "then": {
+            "properties": {
+              "chosen_id": {
+                "type": "null"
+              },
+              "rejected_id": {
+                "type": "null"
+              },
+              "reason": {
+                "const": "skipped"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "mode",
+        "event_id",
+        "state",
+        "training_eligible"
+      ],
+      "properties": {
+        "schema": {
+          "const": "f8-preference-v1"
+        },
+        "mode": {
+          "const": "synthetic"
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{12}4[a-f0-9]{3}[89ab][a-f0-9]{15}$"
+        },
+        "state": {
+          "const": "withdrawn"
+        },
+        "training_eligible": {
+          "const": false
+        }
+      }
+    }
+  ]
+}
