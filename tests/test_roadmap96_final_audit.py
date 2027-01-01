@@ -87,7 +87,8 @@ class AuditTests(unittest.TestCase):
         data=read("roadmap96-final-audit-evidence.json")
         r=validate_inventory(data)
         self.assertEqual(r["verified"]+len(r["pending"]),37)
-        self.assertIn(114,r["pending"])
+        self.assertEqual(data["status"],"ready_for_own_pr")
+        self.assertEqual((r["verified"],r["pending"]),(36,[114]))
         self.assertFalse(r["actual_candidate_eligible"])
 
     def test_premature_closure_and_missing_duplicate_receipts_fail(self):
@@ -104,10 +105,14 @@ class AuditTests(unittest.TestCase):
                 bad["actual_admitted"]=1
             with self.assertRaises(ValueError):
                 validate_inventory(bad)
-        if data["status"]=="draft_incomplete":
-            bad=deepcopy(data);bad["status"]="ready_for_own_pr"
-            with self.assertRaises(ValueError):
-                validate_inventory(bad)
+        bad=deepcopy(data)
+        old=bad["rows"][0]
+        bad["rows"][0]={k:old[k] for k in ("issue","track","disposition")}
+        bad["rows"][0]["state"]="pending"
+        with self.assertRaisesRegex(ValueError,"premature final review"):
+            validate_inventory(bad)
+        bad["status"]="draft_incomplete"
+        self.assertEqual(validate_inventory(bad)["verified"],35)
 
     def test_public_producer_totals_and_no_actual_manifest(self):
         a=read("cl09-producer-aggregate.json")

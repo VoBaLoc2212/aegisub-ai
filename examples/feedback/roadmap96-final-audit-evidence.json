@@ -1,8 +1,8 @@
 {
   "schema": "roadmap96-final-audit-evidence-v1",
-  "status": "draft_incomplete",
-  "review_base": "0121790a7c8e02adfd9e326f08117ad0cfe53c30",
-  "receipt_snapshot_merge": "edbe0faae193783f98831cdc314a1a0432375e92",
+  "status": "ready_for_own_pr",
+  "review_base": "cb41512fa6820e477e4ee6eadf3e9c5064dc3588",
+  "receipt_snapshot_merge": "cb41512fa6820e477e4ee6eadf3e9c5064dc3588",
   "roadmap": 96,
   "actual_candidate_eligible": false,
   "actual_captured_for_research": 0,
@@ -273,7 +273,7 @@
       "issue": 114,
       "state": "pending",
       "track": "audit",
-      "disposition": "closure prerequisites incomplete; draft only"
+      "disposition": "all 36 prerequisites verified; audit awaits own exact PR/CI/merge completion"
     },
     {
       "issue": 120,
@@ -412,9 +412,18 @@
     },
     {
       "issue": 129,
-      "state": "pending",
+      "state": "verified_disposition",
       "track": "local_product",
-      "disposition": "learning dashboard receipt not yet verified"
+      "disposition": "aggregate local dashboard verified; no implicit capture",
+      "pr": 175,
+      "head": "0121790a7c8e02adfd9e326f08117ad0cfe53c30",
+      "merge": "cb41512fa6820e477e4ee6eadf3e9c5064dc3588",
+      "ci_run": 53172225378,
+      "issue_completion_comment": 8286654294,
+      "pr_completion_comment": 8286655230,
+      "required_ci_reported_success": true,
+      "tests": "201 Node;916 Python (914/2);9 Chrome;199 docs/ADR",
+      "result": "Explicit authenticated aggregate-only Load; opening zero network; 1 synthetic draft/0 approval, scope review/withdraw/erase independent of export; no private aggregate read"
     },
     {
       "issue": 130,
