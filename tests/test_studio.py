@@ -39,7 +39,9 @@ class StudioTests(unittest.TestCase):
             self.assertIn("Auto Subtitle Timing Studio",page.text)
             self.assertIn("frame-ancestors 'none'",page.headers["content-security-policy"])
             self.assertEqual(page.headers["cache-control"],"no-store")
-            for name in ("studio.js","studio.css","i18n.js"):
+            self.assertLess(page.text.index("feedback_contract.js"),page.text.index("feedback_snapshot.js"))
+            self.assertLess(page.text.index("feedback_snapshot.js"),page.text.index("studio.js"))
+            for name in ("studio.js","studio.css","i18n.js","feedback_contract.js","feedback_snapshot.js"):
                 asset=c.get("/studio/assets/"+name)
                 self.assertEqual(asset.status_code,200)
                 self.assertNotIn(KEY,asset.text)

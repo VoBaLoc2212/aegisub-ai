@@ -205,8 +205,8 @@ const eventId = crypto.randomUUID().replace(/-/g, "");
 Neither helper reads media, storage or network. Web Crypto availability
 must be checked; if unavailable, keep ordinary subtitle save functional
 and disable feedback actions rather than inventing hashes.
-The JS module is delivered but not loaded by Studio in F0; #98 integrates
-the snapshot adapter and asset wiring. Python is the authoritative
+F0 delivered the JS module; #98 loads it inertly in Studio with the
+explicit [snapshot adapter](FEEDBACK_SNAPSHOT.md) and asset wiring. Python is the authoritative
 validation boundary for untrusted inputs; parsing browser JSON would
 otherwise lose duplicate keys.
 

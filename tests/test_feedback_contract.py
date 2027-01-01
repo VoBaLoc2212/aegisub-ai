@@ -54,6 +54,13 @@ class FeedbackContractTests(unittest.TestCase):
                 with self.assertRaises(FeedbackValidationError):
                     canonical_bytes(item)
 
+    def test_snapshot_payload_digest_matches_browser(self):
+        vector = read_fixture("v1-snapshot.json")
+        self.assertEqual(canonical_digest(vector["expected_payload"]),
+                         vector["expected_digest"])
+        self.assertEqual(vector["expected_digest"],
+                         "ae26c6cc2e3e73d802fce017938e94acd0c43b5944bd78bdec8861f431008fd2")
+
     def test_strict_json(self):
         for raw in [b'{"x":1,"x":2}', b'{"x": NaN}', b'{"x":1.0}',
                     b'{"x":"\xff"}', '{"x": "secretexample"}']:

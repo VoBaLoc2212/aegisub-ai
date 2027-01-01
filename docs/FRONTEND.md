@@ -588,3 +588,13 @@ The karaoke preview mode selector and status are inside the same video
 transport surface as Play/Pause, seek, volume and fullscreen. The mode
 remains reachable in fullscreen, and the control wraps on narrow screens.
 Color 1 and Color 2 stay in their existing preview-style area.
+
+### Local feedback review snapshot (roadmap #96)
+
+The explicit source-bound snapshot adapter is described in
+[FEEDBACK_SNAPSHOT.md](FEEDBACK_SNAPSHOT.md). It is inert during ordinary
+editing, saving, playback, export, reopening and AI/edited switching;
+no feedback record or request is created. #101 adds the review UI.
+The existing per-job saved timeline key remains the only persistent
+copy; legacy/imported saves remain readable but unpaired, and current
+source receipts are not evidence of training eligibility.

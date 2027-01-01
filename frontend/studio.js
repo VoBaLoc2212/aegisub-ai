@@ -40,7 +40,7 @@ function setStep(n){for(let i=1;i<=3;i++)$("step"+i).className="step "+(i===n?"a
 function setMode(mode){$("mode").value=mode;const manual=mode==="align_romaji";$("lyricsSection").hidden=!manual;$("autoInfo").hidden=manual;$("autoSettings").hidden=manual;$("manualFusionSettings").hidden=!manual;document.querySelectorAll(".mode-choice").forEach(btn=>{const active=btn.dataset.mode===mode;btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active))});$("generate").textContent=manual?"✦  "+tx("generate.manual",{},"Bắt đầu căn timing"):"✦  "+tx("generate.auto",{},"Nhận diện & căn timing")}
 function updateLyrics(){const text=$("lyrics").value;$("lyricsCount").textContent=tx("lyrics.count",{lines:text.split(/\r?\n/).filter(x=>x.trim()).length,characters:text.length},"{lines} câu · {characters} ký tự")}
 function stopPoll(){clearTimeout(state.timer);state.timer=null;state.seq++}
-function clearResult(){$("reattachPreview").hidden=true;state.result=null;state.originalResult=null;state.editedResult=null;state.retry=null;state.retryPending=false;state.retrySelection.clear();state.audition=null;$("retryControls").hidden=true;$("retryComparison").hidden=true;$("exportCard").hidden=false;state.selectedLine=-1;state.playhead=0;$("resultContent").hidden=true;$("resultEmpty").hidden=false;$("resultState").textContent=tx("result.empty",{},"Chưa có kết quả");$("previewEmptyResult").hidden=false;$("timelineInfo").textContent=tx("timeline.pending",{},"Sẽ hiển thị sau khi AI hoàn tất");$("karaokePreviewControls").hidden=true;stopCaptionFrame();resetCaption();$("lineRows").replaceChildren();drawTimeline()}
+function clearResult(){feedbackInvalidate("source_changed");$("reattachPreview").hidden=true;state.result=null;state.originalResult=null;state.editedResult=null;state.retry=null;state.retryPending=false;state.retrySelection.clear();state.audition=null;$("retryControls").hidden=true;$("retryComparison").hidden=true;$("exportCard").hidden=false;state.selectedLine=-1;state.playhead=0;$("resultContent").hidden=true;$("resultEmpty").hidden=false;$("resultState").textContent=tx("result.empty",{},"Chưa có kết quả");$("previewEmptyResult").hidden=false;$("timelineInfo").textContent=tx("timeline.pending",{},"Sẽ hiển thị sau khi AI hoàn tất");$("karaokePreviewControls").hidden=true;stopCaptionFrame();resetCaption();$("lineRows").replaceChildren();drawTimeline()}
 function clearJob(){stopPoll();state.job=null;clearResult();$("jobStatus").hidden=true;$("workspaceTitle").textContent=tx("workspace.title",{},"Tạo phụ đề từ âm thanh");setStep(1);renderJobs()}
 function newProject(preserveLyrics=false){if(state.uploading)return;clearJob();state.file=null;detachMedia();$("media").value="";$("dropzone").hidden=false;$("fileCard").hidden=true;if(!preserveLyrics){$("lyrics").value="";$("lyricsFile").value="";setMode("align_romaji")}updateLyrics();notice("");$("searchLines").value="";$("onlyCheck").checked=false}
 function detachMedia(){stopCaptionFrame();resetCaption();if(state.player){state.player.pause();state.player.removeAttribute("src");state.player.load()}if(state.mediaUrl)URL.revokeObjectURL(state.mediaUrl);state.player=null;state.mediaUrl=null;state.previewFile=null;$("video").hidden=true;$("audio").hidden=true;$("emptyMedia").hidden=false;$("emptyMedia").querySelector(".play-symbol").textContent="▶";$("emptyMedia").querySelector("b").textContent=tx("preview.empty",{},"Chưa có media");$("emptyMedia").querySelector("span").textContent=tx("preview.choose",{},"Chọn audio/video để nghe và xem trước.");$("caption").hidden=true;$("durationBadge").textContent="00:00";$("previewNote").textContent=tx("preview.formats",{},"Backend hỗ trợ các định dạng rộng hơn trình duyệt. Nếu bản xem trước không phát được, vẫn có thể tạo timing.");updateTransport()}
@@ -145,7 +145,7 @@ async function loadResult(id,seq){
     }else value=await json("/jobs/"+id+"/artifacts/result.json");
     if(seq!==state.seq)return;
     if(!Array.isArray(value.lines)||!value.lines.length)throw Error(tx("error.timeline_invalid",{},"Không có timeline hợp lệ"));
-    state.originalResult=value;state.editedResult=comparison?null:editLoadSavedResult(id,value);
+    feedbackInvalidate("source_changed");state.originalResult=value;state.editedResult=comparison?null:editLoadSavedResult(id,value);
     state.result=state.editedResult||value;state.retry=comparison;state.retrySelection.clear();showResult();
     if(comparison)notify("notice.retry_done",{},"success","Đã generate lại. Hãy so sánh và chọn phương án trước khi áp dụng.");else if(state.job?.params?.operation==="apply_retry")notify("notice.retry_saved",{},"success","Đã lưu bản sửa CHECK riêng. Bản gốc vẫn nguyên vẹn.");else notify("notice.align_done",{},"success","Đã căn timing và lưu kết quả.");
   }catch(e){if(seq===state.seq)notify("error.timeline_load",{detail:e.message},"error","Không tải được timeline: {detail}")}
@@ -507,16 +507,64 @@ function editBuildResult(base,rows,jobId){
   return result;
 }
 function editTimelineKey(id){return "studio.manual.timeline.v1:"+id}
+// The ordinary loader and explicit review share the same saved revision read.
+// Strict review does not accept malformed/unknown provenance; the ordinary
+// editor retains its existing tolerant legacy restore behavior.
+function editReadSavedTimeline(id,strict=false){
+  try{
+    const currentKey=editTimelineKey(id),legacyKey="studio.manual.v1:"+id;
+    const current=window.localStorage.getItem(currentKey);
+    const key=current===null?legacyKey:currentKey;
+    const raw=current??window.localStorage.getItem(legacyKey);
+    if(raw===null)return {status:"missing"};
+    const stored=JSON.parse(raw);
+    if(!Array.isArray(stored?.lines)||!stored.lines.length||!stored.lines.every(editValid))return {status:"invalid"};
+    const origin=["editor","imported","legacy"].includes(stored.origin)?stored.origin:"legacy";
+    if(strict&&(key===currentKey&&stored.version!==1||key===legacyKey&&stored.version!=null&&stored.version!==1||
+       stored.source_job_id!=null&&stored.source_job_id!==id||
+       stored.origin!=null&&(!["editor","imported","legacy"].includes(stored.origin)||stored.source_job_id!==id)))
+      return {status:"invalid"};
+    return {status:"ready",job_id:id,key,raw,rows:editResultRows(stored),origin};
+  }catch{return {status:"invalid"}}
+}
 function editLoadSavedResult(id,base){
   try{
-    const current=window.localStorage.getItem(editTimelineKey(id));
-    const stored=JSON.parse(current??window.localStorage.getItem("studio.manual.v1:"+id));
-    if(Array.isArray(stored?.lines)&&stored.lines.length&&stored.lines.every(editValid)){
-      const rows=editResultRows(stored);
-      if(!editSameRows(editResultRows(base),rows))return editBuildResult(base,rows,id);
-    }
-  }catch{/* Ignore corrupt/unavailable storage; source remains intact. */}
+    const saved=editReadSavedTimeline(id);
+    if(saved.status==="ready"&&!editSameRows(editResultRows(base),saved.rows))return editBuildResult(base,saved.rows,id);
+  }catch{/* Ignore incompatible source; ordinary editor remains intact. */}
   return null;
+}
+let feedbackAdapter=null;
+function feedbackInvalidate(reason){
+  try{feedbackAdapter?.invalidate(reason)}catch{/* Feedback must never interrupt normal Studio actions. */}
+}
+function feedbackReviewAdapter(){
+  if(!globalThis.StudioFeedbackSnapshot||!globalThis.StudioFeedbackContract)
+    throw Object.assign(Error("feedback_unavailable"),{code:"feedback_unavailable"});
+  if(!feedbackAdapter)feedbackAdapter=StudioFeedbackSnapshot.createReviewAdapter({
+    readContext:()=>({job:state.job,original:state.originalResult,edited:state.editedResult,
+      sequence:state.seq,busy:!!(state.uploading||state.retry||state.retryPending||
+        state.historyDeleting||$("manualDialog")?.open)}),
+    readSaved:id=>editReadSavedTimeline(id,true),
+    loadJob:id=>json("/jobs/"+id),
+    loadOriginal:id=>json("/jobs/"+id+"/artifacts/result.json")
+  });
+  return feedbackAdapter;
+}
+function installFeedbackSnapshot(){
+  // Inert facade for the explicit F2 review UI. No reads, hashing or API
+  // requests until begin/check is deliberately called by that UI.
+  globalThis.StudioFeedbackReview=Object.freeze({
+    begin:()=>feedbackReviewAdapter().begin(),
+    check:snapshot=>feedbackReviewAdapter().check(snapshot),
+    invalidate:feedbackInvalidate,
+    onInvalidate:handler=>feedbackReviewAdapter().onInvalidate(handler)
+  });
+  window.addEventListener("storage",e=>{
+    const id=state.job?.id;
+    if(id&&(e.key===null||e.key===editTimelineKey(id)||e.key==="studio.manual.v1:"+id))
+      feedbackInvalidate("saved_revision_changed");
+  });
 }
 function editExportPayload(result,path){
   const rows=editResultRows(result);
@@ -760,6 +808,7 @@ async function openManual(fromJob){
   const t=manualLabel, source=fromJob?state.result:null, file=state.previewFile;
   if(!fromJob||!source||!state.job||state.retry||$("manualDialog")?.open)return;
 
+  feedbackInvalidate("editor_busy");
   const dialog=el("dialog",undefined,"manual");
   dialog.id="manualDialog";
   dialog.setAttribute("aria-labelledby","meTitle");
@@ -847,6 +896,7 @@ async function openManual(fromJob){
   };
   const help=t("Space phát đúng câu · Ctrl P phát từ vị trí · Kéo mốc câu hoặc karaoke · [ và ] lấy thời gian đang phát · Nhấn Lưu thay đổi để cập nhật timeline.","Space plays the current line · Ctrl P plays from position · Drag line or karaoke boundaries · [ and ] mark playback time · Save changes to update the result timeline.");
   const rows=editResultRows(source),jobId=state.job.id;
+  let savedOrigin=source.manual_edited?(editReadSavedTimeline(jobId).origin||"legacy"):"editor";
   let lines=rows,idx=Math.max(0,fromJob?state.selectedLine:0), draft,dirty=false,pending=false;
   let undo=[],redo=[],url="",peaks=null,span=800,left=0,right=800,drag=null,limit=null,frame=0,stopTimer=0,token=0;
   let selectedUnit=-1,splitSession=null,pendingOperation=false,waveClick=null;
@@ -1568,7 +1618,7 @@ async function openManual(fromJob){
       if(f.size>5*1024*1024)throw Error();
       const imported=editReadASS(new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer()));
       if(!dialog.open||!await confirmInApp(t("Chỉ nhập lời và timing. Kiểu chữ, layer và metadata gốc không được xuất lại. Tiếp tục?","Import text and timing only? Style, layers and metadata will not be preserved."),{destructive:true}))return;
-      record(imported,0);load();
+      savedOrigin="imported";record(imported,0);load();
     }catch{if(dialog.open)hint(t("Cần ASS UTF-8 dưới 5 MiB, lời thường hoặc thẻ k/kf, không hiệu ứng.","Use UTF-8 ASS up to 5 MiB, plain or k/kf tags without effects."),"error")}
   };
   q("Export").onclick=async()=>{
@@ -1587,7 +1637,9 @@ async function openManual(fromJob){
       const base=state.originalResult||source,current=editResultRows(state.result);
       if(!editSameRows(current,lines)){
         const updated=editSameRows(editResultRows(base),lines)?null:editBuildResult(base,lines,jobId);
-        window.localStorage.setItem(editTimelineKey(jobId),JSON.stringify({version:1,lines}));
+        const origin=updated?savedOrigin:"editor";
+        window.localStorage.setItem(editTimelineKey(jobId),JSON.stringify({version:1,lines,source_job_id:jobId,origin}));
+        savedOrigin=origin;feedbackInvalidate("saved_revision_changed");
         state.originalResult=base;state.editedResult=updated;state.result=updated||base;
         state.audition=null;resetCaption();showResult();
         selectLine(Math.min(idx,lines.length-1),false);seekTo(lines[Math.min(idx,lines.length-1)].start);
@@ -1622,4 +1674,4 @@ async function openManual(fromJob){
   if(!lines.length)editor.focus();
 }
 
-wire();installManual();initLocale();initTheme();setMode("align_romaji");updateLyrics();drawTimeline();health();setInterval(health,5000);if(state.key){refreshJobs();loadModels()}else requestAuth();
+wire();installManual();installFeedbackSnapshot();initLocale();initTheme();setMode("align_romaji");updateLyrics();drawTimeline();health();setInterval(health,5000);if(state.key){refreshJobs();loadModels()}else requestAuth();
