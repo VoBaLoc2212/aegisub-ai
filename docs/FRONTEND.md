@@ -632,6 +632,39 @@ and, on Windows from the isolated workspace worktree,
 node tests/studio_karaoke_line_sync_smoke.cjs.
 The browser checks use a separate loopback service and temporary profile;
 they test scoped manual editing, not audio-model quality.
+### Current playback row (issue #143)
+
+With attached, playable media, the result table indicates the current
+subtitle position independently of the selected review row. A subtle green
+row tint, small triangle beside the row number and a thin progress bar
+show the current position within each active line. The manual selection
+outline and CHECK/EDITED/confidence badges stay independent. Playback
+never scrolls the table, moves selection or changes keyboard focus.
+
+The audio and video elements' actual media clock selects intervals
+using inclusive Start and exclusive End; a gap or the end of playback
+clears the highlight. If overlapping lines are active, all visible matching
+rows are highlighted in original table order. The first visible active
+row has aria-current="time", and every matching row exposes an accessible
+position marker. Paused/seeked media retains the matching position; clearing
+or detaching media removes it. Filters hide, not move, the playback marker
+and restoring a filter immediately reconstructs the correct highlight.
+AI-original/edited switches are evaluated against the visible revision.
+
+This applies even when preview captions are switched off. The canvas
+playhead and displayed clock use the same media position. Its interval
+index is rebuilt on explicit row rendering, not animation ticks; only
+active rows have their progress/class/ARIA updated. Timeline canvas
+repaint is immediate on media events and throttled to 5 centisecond
+buckets during animation. The effect supports light/dark themes, RTL
+layout, LTR timing axes, and reduced-motion settings; it does not animate
+when media is paused. This is presentation-only and does not create
+feedback or modify subtitles, history, export, generation or model data.
+
+Reproducible synthetic tests are in tests/studio_preview.test.js and
+tests/studio_playback_highlight_smoke.cjs. Run the latter with Node from
+the isolated Windows workspace worktree; it uses a silent generated WAV
+and synthetic canvas WebM, no private media.
 ### Local feedback review snapshot (roadmap #96)
 
 The explicit source-bound snapshot adapter is described in
