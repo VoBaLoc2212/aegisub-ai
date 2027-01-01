@@ -518,8 +518,37 @@ def sequence_rank_loss(logits,lengths,positive,negative):
     return bounded.sum()/len(positive),len(eligible)
 
 
+def fixed_budget(values):
+    if values is None or all(v is None for v in values):
+        return None
+    if len(values)!=3 or any(type(v) is not int or v<1 for v in values):
+        raise ValueError("Provide positive --updates-a, --updates-b and --updates-c together")
+    return dict(zip(("A","B","C"),values))
+
+
+def budget_batches(items,rng,batch_size,updates):
+    """Deterministic shuffled full-size batches, cycling until exact budget."""
+    if len(items)<batch_size or updates<1:
+        raise ValueError("Fixed update budget needs at least one full batch")
+    # Use length-bucketed batches as legacy; rotate the remainder by shuffling
+    # the input first so equal-length examples are not permanently excluded.
+    done=0
+    while done<updates:
+        chosen=list(items)
+        rng.shuffle(chosen)
+        chosen=chosen[:len(chosen)//batch_size*batch_size]
+        for batch in batches(chosen,rng,batch_size):
+            if len(batch)!=batch_size:
+                continue
+            yield batch
+            done+=1
+            if done==updates:
+                return
+
+
 def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
-          batch_size=24,resume=None,hard_mining=False,sequence_ranking=False,cohort=None):
+          batch_size=24,resume=None,hard_mining=False,sequence_ranking=False,cohort=None,
+          expanded_root=None,feature_index=None,updates=None):
     out=inside(PROJECT,output)
     if not out.is_relative_to(PROJECT/"outputs") or out.exists():
         raise ValueError("Select an unused experiment directory under outputs/")
@@ -533,6 +562,14 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
         raise ValueError("--sequence-ranking requires a compatible frozen V4 --resume checkpoint")
     if hard_mining and sequence_ranking:
         raise ValueError("Hard mining and sequence ranking are separate controlled experiments")
+    budget=fixed_budget(updates)
+    expanded=expanded_root is not None
+    if expanded and (expanded_root is None or feature_index is None or resume or cohort or not budget):
+        raise ValueError("Expanded mode requires root, feature receipt, fresh full-pool training and all update budgets")
+    if feature_index is not None and not expanded and not budget:
+        raise ValueError("Explicit legacy receipts require a fresh fixed-budget run")
+    if budget and (resume or cohort or hard_mining or sequence_ranking):
+        raise ValueError("Fixed-budget comparisons require fresh full-pool training")
     torch.manual_seed(seed)
     torch.set_num_threads(4)
     if device=="cuda":
@@ -542,21 +579,47 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
     parent_path=inside(PROJECT,PARENT)
     pm=torch.load(parent_path,map_location="cpu",weights_only=True)
     # Preserve the original no-cohort collect API for existing callers.
-    collected=collect(pm) if cohort is None else collect(pm,cohort=cohort)
+    if expanded:
+        collected,lineage=collect_expanded(parent_path,expanded_root,feature_index)
+    else:
+        collected=collect(pm) if cohort is None else collect(pm,cohort=cohort)
     parts,rows,snapshot,extra,feature_id,omitted,n_extra=collected[:7]
     cohort_info=collected[7] if cohort is not None else None
+    if feature_index is not None and not expanded:
+        from .v4_expanded import verify_feature_index
+        _,_,weak_row=load_corpus(parent=pm)
+        receipt_sha=verify_feature_index(rows,[weak_row],feature_index)
+        receipt=json.loads(inside(PROJECT,feature_index).read_text(encoding="utf-8-sig"))
+        if {str(e["id"]):(e["mixed"],e["foreground"]) for e in receipt}!={e["id"]:(e["mixed"],e["foreground"]) for e in feature_id}:
+            raise ValueError("Legacy feature receipt differs from collected caches")
+    weak=list(extra.values()) if expanded else [extra]
     metadata=dict(version=VERSION,base=REVISION,alphabet=CHARS,seed=seed,
                   parent_sha256=sha256(parent_path),provenance=snapshot,
                   manifest=snapshot["manifest_sha256"],recognition_only=extra,
                   feature_sha256=feature_id,
-                  used=[r["sha256"] for r in rows if r["split"]!="test"]+[extra["audio"]],
-                  groups=[str(r["group"]) for r in rows if r["split"]!="test"]+[extra["group"]])
+                  used=[r["sha256"] for r in rows if r["split"]!="test"]+[e["audio"] for e in weak],
+                  groups=[str(r["group"]) for r in rows if r["split"]!="test"]+[e["group"] for e in weak])
+    if expanded:
+        from .v4_context import context_receipt
+        metadata["expanded_context"]=context_receipt(expanded_root,feature_index,lineage,feature_id)
+        if metadata["expanded_context"]["lineage"]["parent_sha256"]!=metadata["parent_sha256"]:
+            raise ValueError("Parent changed during collection")
+    if budget:
+        metadata["fixed_update_budget"]=budget
+        if feature_index is not None and not expanded:
+            metadata["legacy_feature_receipt"]={"path":inside(PROJECT,feature_index).relative_to(PROJECT).as_posix(),"sha256":receipt_sha}
+        metadata["optimizer_batch_size"]=batch_size
+        metadata["selection_policy"]="terminal-fixed-steps-per-stage"
     # Always start a fresh optimizer. Starting a new run from a compatible
     # candidate is explicit continuation, not exact optimizer crash recovery.
     stages=[("A",epochs_a,.0005),("B",epochs_b,.002),("C",epochs_c,.00012)]
+    if budget:
+        stages=[(s,1,lr) for s,_,lr in stages]
     if resume:
         source=inside(PROJECT,resume)
         net,old=load_model(source,device)
+        if old.get("expanded_context") is not None:
+            raise ValueError("Expanded checkpoints cannot resume in legacy mode")
         for k in ("parent_sha256","provenance","recognition_only","feature_sha256","alphabet","base"):
             if old.get(k)!=metadata[k]:
                 raise ValueError(f"Resume provenance mismatch: {k}")
@@ -683,10 +746,11 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
                     duration=float(components[3]),errors=errs,characters=nchars)
 
     selected={}
+    actual_updates={}
     for stage,epochs,lr in stages:
         net.set_stage(stage)
         opt=torch.optim.AdamW([p for p in net.parameters() if p.requires_grad],lr=lr,weight_decay=.01)
-        schedule=torch.optim.lr_scheduler.CosineAnnealingLR(opt,epochs,eta_min=lr*.15)
+        schedule=torch.optim.lr_scheduler.CosineAnnealingLR(opt,budget[stage] if budget else epochs,eta_min=lr*.15)
         tr=clips_for_stage(parts["train"],stage)
         best=math.inf
         path=out/("stage_"+stage.lower()+".pt")
@@ -712,7 +776,9 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
                 epoch_curriculum=hard_mining_epoch(curriculum,extra_indices,epoch)
                 curriculum_log.append({**epoch_curriculum,"indices":extra_indices})
                 save_json(curriculum_log,out/"hard_mining_epochs.json",first=epoch==1)
-            for batch in batches(epoch_train,rng,batch_size):
+            stream=(budget_batches(epoch_train,rng,batch_size,budget[stage])
+                    if budget else batches(epoch_train,rng,batch_size))
+            for batch in stream:
                 opt.zero_grad(set_to_none=True)
                 loss,rank_count,rank_cost=step(batch,stage,True)
                 epoch_rank_count+=rank_count
@@ -720,7 +786,15 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(net.parameters(),1.)
                 opt.step();costs.append(float(loss.detach()))
-            schedule.step()
+                actual_updates[stage]=actual_updates.get(stage,0)+1
+                if budget:
+                    schedule.step()
+            if budget:
+                if actual_updates.get(stage)!=budget[stage]:
+                    raise ValueError("Incomplete fixed update budget")
+                metadata["actual_optimizer_updates"]=dict(actual_updates)
+            else:
+                schedule.step()
             net.eval()
             with torch.inference_mode():
                 vals=[step(batch,stage,False) for batch in batches(parts["validation"],None,batch_size)]
@@ -732,6 +806,8 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
             score=agg["cer"] if stage=="A" else agg["timing"] if stage=="B" else agg["cer"]+.10*agg["timing"]
             item=dict(stage=stage,epoch=epoch,train=float(np.mean(costs)),
                       validation=agg,score=score,elapsed=round(time.monotonic()-start,2))
+            if budget:
+                item["optimizer_updates"]=actual_updates[stage]
             if epoch_curriculum is not None:
                 item["hard_mining"]=epoch_curriculum
             if rank_plan is not None:
@@ -757,6 +833,9 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
     # model is the best joint-stage candidate selected on validation.
     final=torch.load(out/"stage_c.pt",map_location="cpu",weights_only=True)
     final["stage_selections"]=selected
+    if budget:
+        summary["actual_optimizer_updates"]=dict(actual_updates)
+        save_json(summary,out/"manifest.json",first=False)
     save_candidate(final,out/"model.pt",first=True)
     save_json(dict(selected=selected,checkpoint_sha256=sha256(out/"model.pt"),
                    model_bytes=(out/"model.pt").stat().st_size),out/"selected.json")
@@ -766,6 +845,10 @@ def train(output,epochs_a=4,epochs_b=3,epochs_c=3,seed=931,device="cuda",
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output",type=Path,required=True)
+    p.add_argument("--expanded-root",type=Path)
+    p.add_argument("--feature-index",type=Path)
+    for stage in "abc":
+        p.add_argument("--updates-"+stage,type=int)
     p.add_argument("--epochs-a",type=int,default=4)
     p.add_argument("--epochs-b",type=int,default=3)
     p.add_argument("--epochs-c",type=int,default=3)
@@ -778,4 +861,4 @@ if __name__=="__main__":
     p.add_argument("--cohort",type=Path,help="Verified train-only cohort profile; retain full parent exposure and fixed validation/test")
     a=p.parse_args()
     with ComputeLock():
-        train(a.output,a.epochs_a,a.epochs_b,a.epochs_c,a.seed,a.device,a.batch_size,a.resume,a.hard_mining,a.sequence_ranking,a.cohort)
+        train(a.output,a.epochs_a,a.epochs_b,a.epochs_c,a.seed,a.device,a.batch_size,a.resume,a.hard_mining,a.sequence_ranking,a.cohort,a.expanded_root,a.feature_index,(a.updates_a,a.updates_b,a.updates_c))

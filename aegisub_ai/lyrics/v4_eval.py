@@ -42,13 +42,50 @@ CONFIGS = [
 THRESHOLDS = [i/100. for i in range(24,49,2)]
 
 
-def source_hashes(run):
+def evaluation_context(meta, split, expanded_root=None, feature_index=None):
+    """One explicit verified dataset supplies both rows and lock fingerprints."""
+    if meta.get("expanded_context") is not None:
+        from .v4_context import verified_context
+        rows,snapshot,receipt=verified_context(meta,expanded_root,feature_index)
+        return [r for r in rows if r["split"]==split],snapshot,receipt
+    if expanded_root is not None:
+        raise ValueError("Legacy candidate cannot use an expanded corpus")
+    rows,snapshot=evaluation_split(inventory(DATA),split,meta)
+    recorded=meta.get("legacy_feature_receipt")
+    if recorded is not None:
+        from .v4_data import load_corpus
+        from .v4_expanded import verify_feature_index
+        if feature_index is None:
+            raise ValueError("Fixed-budget legacy candidate requires explicit feature receipt")
+        path=inside(PROJECT,feature_index)
+        if recorded!={"path":path.relative_to(PROJECT).as_posix(),"sha256":sha256(path)}:
+            raise ValueError("Legacy feature receipt changed")
+        from .v4_expanded import PARENT
+        all_rows,_,weak=load_corpus(parent=PARENT)
+        if meta.get("parent_sha256")!=sha256(inside(PROJECT,PARENT)):
+            raise ValueError("Legacy comparison parent changed")
+        if verify_feature_index(all_rows,[weak],path)!=recorded["sha256"]:
+            raise ValueError("Legacy feature receipt changed")
+        return rows,snapshot,recorded
+    if feature_index is not None:
+        raise ValueError("Candidate did not record a feature receipt")
+    return rows,snapshot,None
+
+
+def source_hashes(run, context=None):
     files = dict(model=run/"model.pt", decode=Path(__file__).with_name("v4_decode.py"),
                  evaluator=Path(__file__), v4_model=Path(__file__).with_name("v4_model.py"),
                  baseline_model=V3/"timing.pt", baseline_lock=V3/"locked.json",
                  baseline_validation=V3/"validation.json",
                  singing=SINGING/"locked.json", lexicon=SINGING/"readings.json",
                  manifest=DATA/"manifest.json")
+    if context is not None:
+        from .v4_cohort import digest
+        if "root" in context:
+            files["manifest"]=inside(PROJECT,context["root"])/"dataset-timing/manifest.json"
+        files["context_code"]=Path(__file__).with_name("v4_context.py")
+        files["expanded_verifier"]=Path(__file__).with_name("v4_expanded.py")
+        return {**{k:sha256(p) for k,p in files.items()},"dataset_context":digest(context)}
     return {k:sha256(p) for k,p in files.items()}
 
 
@@ -127,7 +164,7 @@ def evidence(net,raw,fg,base,lex):
     return a,b,items
 
 
-def validation_cases(rows,net,lex):
+def validation_cases(rows,net,lex,snapshot=None):
     lock=baseline_lock()
     timing,bundle,_=load_v3()
     lookup={str(r["id"]).zfill(3):r for r in rows}
@@ -135,6 +172,8 @@ def validation_cases(rows,net,lex):
     # pessimistic out-of-fold count, alongside candidate out-of-fold risk.
     for sid,singing,x,reference in validation_stream(bundle,rows):
         r=lookup[sid]
+        if snapshot is not None and reference!=make_reference(r,snapshot):
+            raise ValueError("Baseline reference differs from verified context")
         base=v3_apply(singing,x,timing,bundle,lock)
         y=torch.from_numpy(np.load(cache_path(r,CACHE)))
         yield sid,base,reference,evidence(net,x,y,base,lex)
@@ -150,17 +189,20 @@ def counts_for_flags(total, misses, sizes, flags):
     return total
 
 
-def validate(run,device,diagnostic=False):
+def validate(run,device,diagnostic=False,expanded_root=None,feature_index=None):
     if device!="cuda":
         raise ValueError("Existing Singing V3 baseline replay requires the staged CUDA runtime")
     if (run/"validation.json").exists() or (run/"locked.json").exists():
         raise FileExistsError("Validation results already frozen")
     net,meta,lex=load(run,device)
-    rows,snapshot=evaluation_split(inventory(DATA),"validation",meta)
+    rows,snapshot,context=evaluation_context(meta,"validation",expanded_root,feature_index)
+    if meta.get("expanded_context") and diagnostic:
+        raise ValueError("Expanded test requires eligible validation; diagnostic test disabled")
+    hashes=source_hashes(run,context) if context is not None else source_hashes(run)
     if len(rows)!=12:
         raise ValueError("Expected 12 validation songs")
-    records=list(validation_cases(rows,net,lex))
-    if len(records)!=12:
+    records=list(validation_cases(rows,net,lex,snapshot) if context is not None else validation_cases(rows,net,lex))
+    if len(records)!=12 or sorted(r[0] for r in records)!=sorted(str(r["id"]).zfill(3) for r in rows):
         raise ValueError("Incomplete validation replay")
     baseline=Counter()
     for sid,base,ref,ev in records:
@@ -208,7 +250,12 @@ def validate(run,device,diagnostic=False):
             (m1["unchecked_miss_pct"]-m0["unchecked_miss_pct"])*2))
         return (violation,*rank(r))
     chosen=min(ok,key=rank) if ok else min(candidates,key=diagnostic_rank)
-    hashes=source_hashes(run)
+    if context is not None:
+        _,_,current=evaluation_context(meta,"validation",expanded_root,feature_index)
+        if current!=context or source_hashes(run,current)!=hashes:
+            raise ValueError("Dataset or baseline changed during validation")
+    else:
+        hashes=source_hashes(run)
     v3_pub=json.loads((V3/"locked.json").read_text())["selection"]["counts"]
     report=dict(split="validation",baseline=dict(baseline),baseline_metrics=metrics(baseline),
                 previous_published_oof_metrics=metrics(v3_pub),
@@ -217,27 +264,42 @@ def validate(run,device,diagnostic=False):
                 evaluated_songs=len(records),calibration="leave-one-song-out",
                 calibrator=calibrators[chosen["config_index"]],
                 diagnostic=bool(not ok and diagnostic))
+    if context is not None:
+        report["dataset_context"]=context
     save_json(report,run/"validation.json")
     lock=dict(schema=1,selected_on="validation",eligible=bool(ok),
               diagnostic=bool(not ok and diagnostic), selection=chosen,
               model=calibrators[chosen["config_index"]],hashes=hashes,
               validation=sha256(run/"validation.json"))
+    if context is not None:
+        lock["dataset_context"]=context
     save_json(lock,run/"locked.json")
     print("V4 validation selected",bool(ok),chosen["metrics"],chosen["gates"],flush=True)
     return lock
 
 
-def frozen(run,diagnostic):
+def frozen(run,diagnostic,expanded_root=None,feature_index=None):
     lock=json.loads((run/"locked.json").read_text())
-    if (lock["selected_on"]!="validation" or lock["hashes"]!=source_hashes(run)
+    # Reject ineligible candidate before verifying any test context or cache.
+    if not lock["eligible"] and ("dataset_context" in lock or not (diagnostic and lock["diagnostic"])):
+        raise ValueError("No eligible V4 validation candidate; test blocked")
+    if (lock["selected_on"]!="validation"
             or lock["validation"]!=sha256(run/"validation.json")):
         raise ValueError("V4 frozen selection changed")
     report=json.loads((run/"validation.json").read_text())
     if (lock["selection"]!=report["selection"] or lock["model"]!=report["calibrator"]
             or lock["eligible"]!=report["eligible"] or lock["diagnostic"]!=report["diagnostic"]):
         raise ValueError("Locked calibration differs from validation result")
-    if not lock["eligible"] and not (diagnostic and lock["diagnostic"]):
-        raise ValueError("No eligible V4 validation candidate; test blocked")
+    explicit="dataset_context" in lock or expanded_root is not None or feature_index is not None
+    if explicit:
+        meta=torch.load(run/"model.pt",map_location="cpu",weights_only=True)
+        _,_,context=evaluation_context(meta,"validation",expanded_root,feature_index)
+        if context!=lock.get("dataset_context") or context!=report.get("dataset_context"):
+            raise ValueError("Frozen dataset context changed")
+        if lock["hashes"]!=source_hashes(run,context):
+            raise ValueError("V4 frozen selection changed")
+    elif lock["hashes"]!=source_hashes(run):
+        raise ValueError("V4 frozen selection changed")
     return lock
 
 
@@ -265,12 +327,14 @@ def apply(base,raw,fg,net,lex,lock):
     return calibrate(got,risk(lock["model"],matrix),selected["threshold"],base)
 
 
-def test(run,device,diagnostic=False):
-    lock=frozen(run,diagnostic)
+def test(run,device,diagnostic=False,expanded_root=None,feature_index=None):
+    lock=frozen(run,diagnostic,expanded_root,feature_index)
     if (run/"test.json").exists() or (run/"test-exports").exists():
         raise FileExistsError("V4 test output already exists")
     net,meta,lex=load(run,device)
-    rows,snapshot=evaluation_split(inventory(DATA),"test",meta)
+    rows,snapshot,context=evaluation_context(meta,"test",expanded_root,feature_index)
+    if context!=lock.get("dataset_context"):
+        raise ValueError("Frozen test dataset changed")
     if len(rows)!=12:
         raise ValueError("Expected 12 frozen test songs")
     baseline_lock()
@@ -353,6 +417,8 @@ def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("action",choices=("validation","test","preview"))
     p.add_argument("--run",type=Path,default=DEFAULT)
+    p.add_argument("--expanded-root",type=Path)
+    p.add_argument("--feature-index",type=Path)
     p.add_argument("--device",choices=("cpu","cuda"),default="cuda")
     p.add_argument("--diagnostic-failed-validation",action="store_true")
     p.add_argument("--media",type=Path)
@@ -362,9 +428,11 @@ def main(argv=None):
         run=checked_run(args.run)
         torch.set_num_threads(4)
         if args.action=="validation":
-            return validate(run,args.device,args.diagnostic_failed_validation)
+            return validate(run,args.device,args.diagnostic_failed_validation,args.expanded_root,args.feature_index)
         if args.action=="test":
-            return test(run,args.device,args.diagnostic_failed_validation)
+            return test(run,args.device,args.diagnostic_failed_validation,args.expanded_root,args.feature_index)
+        if args.expanded_root or args.feature_index:
+            p.error("Explicit dataset candidates support validation/test only, not preview")
         if not args.media or not args.output:
             p.error("Provide --media and --output")
         return preview(run,args.device,args.media,args.output,args.diagnostic_failed_validation)
