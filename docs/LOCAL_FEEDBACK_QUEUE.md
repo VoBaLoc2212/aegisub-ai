@@ -193,3 +193,6 @@ selected projections, supersession, ancestor withdrawal, transaction
 rollback on injected SQLITE_FULL, unsupported schema, concurrent
 submission/deletion and rollback-version orphan reconciliation. No
 user data, media, holdout scoring, network requests or training is run.
+
+Studio's aggregate-only local learning status and explicit existing controls
+are documented in [LEARNING_STATUS.md](LEARNING_STATUS.md) (#129).

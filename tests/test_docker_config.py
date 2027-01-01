@@ -125,6 +125,7 @@ class DockerConfigTests(unittest.TestCase):
         self.assertIn("frontend/feedback_drafts.js",front)
         self.assertIn("frontend/history_privacy.js",front)
         self.assertIn("frontend/review_activity.js",front)
+        self.assertIn("frontend/learning_status.js",front)
         self.assertNotIn("frontend/locales/*",front)
         match=re.search(r"location ~ \^/studio/assets/locales/\(([^)]+)\)\\.json\$",self.proxy)
         self.assertIsNotNone(match)
@@ -135,7 +136,7 @@ class DockerConfigTests(unittest.TestCase):
         self.assertNotIn("location ^~ /studio/assets/",self.proxy)
 
     def test_proxy_serves_exact_assets_and_streams_uploads(self):
-        for name in ("studio.css", "studio.js", "i18n.js", "feedback_contract.js", "feedback_snapshot.js", "feedback_diff.js", "feedback_ui.js","ass_tracks.js","ass_track_preview.js","personal_profile.js","personal_profile_ui.js","feedback_drafts.js","history_privacy.js","review_activity.js"):
+        for name in ("studio.css", "studio.js", "i18n.js", "feedback_contract.js", "feedback_snapshot.js", "feedback_diff.js", "feedback_ui.js","ass_tracks.js","ass_track_preview.js","personal_profile.js","personal_profile_ui.js","feedback_drafts.js","history_privacy.js","review_activity.js","learning_status.js"):
             self.assertIn(f"location = /studio/assets/{name}", self.proxy)
             self.assertIn(f"alias /srv/studio/{name};", self.proxy)
         self.assertIn("location /studio/assets/ { return 404; }", self.proxy)

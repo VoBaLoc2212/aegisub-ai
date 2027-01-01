@@ -455,3 +455,10 @@ dialog.history-privacy-dialog{width:min(94vw,580px);max-height:90vh;overflow:aut
 .history-privacy-dialog input{width:100%;min-width:0}
 .history-privacy-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .history-privacy-status{color:var(--muted)}
+/* CL13 read-only aggregate status, same theme and logical RTL layout. */
+.learning-status-dialog{width:min(94vw,700px)}
+.learning-status-dialog dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px;margin:10px 0}
+.learning-status-dialog dt{font-weight:600;overflow-wrap:anywhere}
+.learning-status-dialog dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.learning-status-dialog button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(max-width:520px){.learning-status-dialog dl{grid-template-columns:minmax(0,1fr);gap:5px}.learning-status-dialog dd{margin-block-end:6px}.learning-status-dialog button{white-space:normal}}

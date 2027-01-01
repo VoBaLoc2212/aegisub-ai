@@ -505,6 +505,7 @@ function reattach(file){if(!file||!state.job||!state.result)return;const params=
 function reuseLyrics(){if(!state.result)return;const text=state.result.lines.map(l=>l.words?.length?l.words.map(w=>w.text).join("|"):l.text).join("\n");const file=state.files.get(state.job?.id);newProject();$("lyrics").value=text.slice(0,30000);$("lyricsFormat").value="romaji";updateLyrics();if(file)showFile(file);else notify("notice.reuse_lyrics",{},"","Đã chuyển lyrics. Hãy chọn lại media đúng phiên bản.");$("lyrics").focus()}
 
 function refreshLocale(){
+  learningStatusUI?.refresh();
   feedbackDraftUI?.refresh();
   reviewActivityUI?.refresh();
   if($("manualEdit"))manualButtons();
@@ -731,6 +732,20 @@ function installFeedbackUI(){
       return response.json();
     }});
   feedbackUI.refresh();
+}
+let learningStatusUI=null;
+function installLearningStatus(){
+  if(!globalThis.StudioLearningStatus)return;
+  const button=el("button",undefined,"quiet");button.type="button";button.id="learningStatus";
+  $("historyPrivacy").insertAdjacentElement("afterend",button);
+  const action=id=>({available:()=>{const b=$(id);return !!b&&!b.hidden&&!b.disabled},
+    open:()=>{const b=$(id);if(b&&!b.hidden&&!b.disabled){b.focus();b.click()}}});
+  learningStatusUI=StudioLearningStatus.install({button,labels:manualLabel,
+    readers:{drafts:()=>feedbackDrafts?.summary(),activity:()=>reviewActivity?.summary(),
+      personal:()=>{const p=globalThis.StudioPersonalProfile;return p?.summarize(p.load(localStorage.getItem(p.KEY)))}},
+    request:()=>json("/studio/learning-status"),
+    actions:{drafts:action("feedbackDraftSettings"),history:action("historyPrivacy"),
+      activity:action("reviewActivitySettings"),review:action("feedbackReview"),personal:action("personalProfile")}});
 }
 let personalProfileUI=null;
 function personalProfileContext(){
@@ -1941,4 +1956,4 @@ async function openManual(fromJob){
   if(!lines.length)editor.focus();
 }
 
-wire();installManual();installFeedbackSnapshot();installFeedbackDrafts();installReviewActivity();installFeedbackUI();installPersonalProfile();initLocale();initTheme();updateLyrics();drawTimeline();health();setInterval(health,5000);if(state.key){refreshJobs();loadModels()}else requestAuth();
+wire();installManual();installFeedbackSnapshot();installFeedbackDrafts();installReviewActivity();installFeedbackUI();installPersonalProfile();installLearningStatus();initLocale();initTheme();updateLyrics();drawTimeline();health();setInterval(health,5000);if(state.key){refreshJobs();loadModels()}else requestAuth();

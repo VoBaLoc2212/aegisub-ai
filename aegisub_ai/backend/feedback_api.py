@@ -8,6 +8,7 @@ from starlette.requests import ClientDisconnect
 from ..feedback.contract import FeedbackValidationError, MAX_RECORD_BYTES, load_record_json
 from .feedback_queue import FeedbackConflict, FeedbackMissing, FeedbackQueue, FeedbackUnavailable
 from .feedback_storage import CleanupConflict, FeedbackCapacity, FeedbackFiles
+from .learning_status import learning_status
 
 
 def install_feedback(router, store):
@@ -36,6 +37,11 @@ def install_feedback(router, store):
             raise HTTPException(503, "Feedback storage unavailable; retry later") from None
         except (OSError, RuntimeError, ValueError, KeyError, TypeError):
             raise HTTPException(503, "Feedback storage unavailable; retry later") from None
+
+    @router.get("/studio/learning-status")
+    def local_learning_status():
+        # Explicit user-triggered aggregate read only; not called on panel open.
+        return guarded(learning_status, store)
 
     @router.get("/jobs/{job_id}/feedback-usage")
     def feedback_usage(job_id: str):
