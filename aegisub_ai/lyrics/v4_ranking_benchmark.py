@@ -130,7 +130,50 @@ def phrase_gate(line,cfg):
             if cfg["flag_only"] and not line["review"] else None)
 
 
-def candidate_audit(line,pp,cfg,lex,index,variant):
+def _timing_evidence_reason(e, mode):
+    """First verifiable malformed proposal; audit only, no rewrite policy."""
+    units=e.get("units")
+    if not (isinstance(units,list) and units and
+            all(isinstance(u,str) and u and all(ch in dec.ALPHABET for ch in u) for u in units)):
+        return "invalid_candidate_units"
+    if mode!="aligned":
+        return None
+    if "spans" not in e:
+        return "absent_ctc_spans"
+    if type(e.get("clip")) is not int or e["clip"]<0:
+        return "invalid_ctc_clip"
+    spans=e["spans"]
+    if spans is None:
+        return None # new_line reports aligned_missing_spans
+    if not isinstance(spans,(list,tuple)) or len(spans)!=sum(map(len,units)):
+        return "invalid_ctc_span_count"
+    if not all(isinstance(z,(list,tuple)) and len(z)==2
+               and all(type(t) is int for t in z) and 0<=z[0]<z[1] for z in spans):
+        return "invalid_ctc_span"
+    if not all(x[1]<=y[0] for x,y in zip(spans,spans[1:])):
+        return "overlapping_ctc_spans"
+    return None
+
+
+def _rewrite_invariant_reason(line, got, text, index):
+    if got is None:return "unknown_rewrite_failure"
+    if line.get("recovered"):return "recovered_protected"
+    if not line["start"]<=got["start"]<got["end"]<=line["end"]:
+        return "final_phrase_extent"
+    if not got["words"]:return "final_empty_units"
+    if "".join(latin(w["text"]) for w in got["words"])!=text:
+        return "final_text_invariant"
+    last=got["start"]
+    for w in got["words"]:
+        if w["start"]<last:return "final_overlap"
+        if not last<=w["start"]<w["end"]<=got["end"]:
+            return "final_unit_extent"
+        if w["segment"]!=index:return "final_segment_invariant"
+        last=w["end"]
+    return "unknown_rewrite_failure"
+
+
+def candidate_audit(line,pp,cfg,lex,index,variant, *, diagnose=False):
     """Determine timing-feasible and confidence-eligible subsets independently.
 
     Legal is a local same-mode rewrite check before gating. Invalid/missing
@@ -152,20 +195,37 @@ def candidate_audit(line,pp,cfg,lex,index,variant):
                     and all(isinstance(z,(list,tuple)) and len(z)==2
                             and all(type(t) is int for t in z) and 0<=z[0]<z[1] for z in spans)
                     and all(x[1]<=y[0] for x,y in zip(spans,spans[1:])))
+        detail=dict(first_rejection=None,secondary_flags=[]) if diagnose else None
         if utility is None:
             legal=False; timing_failure="missing_or_invalid_evidence"
+            if detail is not None:detail["first_rejection"]="missing_or_invalid_evidence"
         elif not timing_present:
             legal=False; timing_failure="missing_timing_evidence"
+            if detail is not None:detail["first_rejection"]=_timing_evidence_reason(e,cfg["mode"]) or "unknown_missing_timing"
         else:
             failure={}
-            got=dec.new_line(line,e,cfg["mode"],lex,index,failure=failure)
+            got=dec.new_line(line,e,cfg["mode"],lex,index,failure=failure,diagnostic=detail)
             legal=fb.valid_rewrite(line,got,"".join(e["units"]),index)
             timing_failure=None if legal else failure.get("reason","invalid_rewrite")
+            if detail is not None and not legal and detail["first_rejection"] is None:
+                detail["first_rejection"]=_rewrite_invariant_reason(line,got,"".join(e["units"]),index)
         gate=block or gate_reason(e,cfg,variant)
         reason=gate or timing_failure
         result.append(dict(original_index=i,utility=utility,legal=legal,
                            timing_failure=timing_failure,
                            eligibility_reason=reason,eligible=reason is None))
+        if detail is not None:
+            # Keep gates separately observable: they are not timing failures.
+            flags=[]
+            if utility is None:flags.append("missing_or_invalid_evidence")
+            else:
+                if variant!="R2" and e["delta"]<cfg["delta"]:flags.append("delta_threshold")
+                if e["min_delta"]<cfg["min_delta"]:flags.append("min_delta_threshold")
+                if e["prob"]<cfg["prob"]:flags.append("prob_threshold")
+                if e["edit"]>cfg["edit"]:flags.append("edit_threshold")
+            detail.update(phrase_gate=block,confidence_gate=gate_reason(e,cfg,variant),
+                          confidence_flags=flags)
+            result[-1]["diagnostic"]=detail
     return result
 
 
