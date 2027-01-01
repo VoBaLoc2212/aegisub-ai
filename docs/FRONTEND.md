@@ -32,6 +32,31 @@ workspace in offline mode. The previous cache and trained checkpoints
 remain unchanged. About 1.60 GB was copied. A fresh clone does not include
 these private/local cache files or trained checkpoints.
 
+## Manual subtitle editor
+
+Choose **Manual editor** below the media picker to work locally, or open it from a completed result to edit a copy. Select the original media again when reopening a job from history. The editor never submits a job, replaces the stored AI output or sends corrections for training. Use the export button **inside the editor** for edited subtitles.
+
+1. Enter the first line, open a UTF-8 ASS file, or choose a row in the grid. Double-click a row to focus the text. Use search or the CHECK filter to find a line.
+2. Drag the green start and orange end markers. You can also enter H:MM:SS.cc or mark the playback position with the adjacent buttons. The ruler uses centiseconds. A local waveform is available for browser-decodable media up to 64 MiB and ten minutes. Larger or unsupported waveform inputs retain the time ruler. Browser playback uses the default audio track.
+3. Play or loop the selected line. Retiming scales existing karaoke intervals. Use Split / Merge in the horizontal karaoke strip to choose custom grapheme boundaries; apply or cancel the draft. Drag unit edges on the waveform or edit durations in centiseconds. Select a unit to hear it. Check the result by ear. Preview highlights at onset for k and sweeps through each unit for kf. Export supports k, kf and plain text.
+4. To split a line, place the text caret between words. An interior playhead sets the cut time, otherwise the editor uses an existing unit boundary or a proportional estimate. Merge combines the current and next lines. Check warnings for overlapping or out-of-order lines.
+5. **Save draft** explicitly stores text and timing in this browser, keyed by job or initial input file. A session started without media uses one standalone slot. Clear saved drafts from the editor on shared computers. Deleting a backend job does not clear browser storage. Export a separate ASS copy before closing.
+
+| Key | Action |
+|---|---|
+| Enter in the text box | Apply and advance |
+| Ctrl+P | Play or pause from the current position |
+| Ctrl+Enter | Play the current line (alternate) |
+| Space outside text fields | Play or pause the selected line, bounded by start/end |
+| [ and ] outside fields | Set start and end at playback position |
+| Alt+Up / Alt+Down | Previous / next row |
+| Up / Down in a timestamp | Nudge 10 ms, or 100 ms with Shift |
+| Insert | Add at the playhead or end of the current interval |
+| Ctrl+S | Save a browser draft |
+| Ctrl+Z / Ctrl+Y | Undo / redo, with native text undo while typing |
+
+Import is for simple ASS v4+ Dialogue rows up to 5 MiB, with plain text or k/K/kf durations. Complex tags are rejected. Export uses the Studio Lyrics template and escapes ASS control characters. Styles, effects, comments, layers and original metadata are not preserved. Keep the original file. The editor is available in Vietnamese and English, with English fallback for other interface locales.
+
 ## Create a project
 
 1. Use **Dự án mới**, drop or select an audio/video file (up to 2 GiB).
@@ -280,3 +305,92 @@ fullscreen requires a video and browser fullscreen support. If the browser
 cannot decode media, backend processing/export remains available. Original
 timeline and row seeking, comparison audition, and \`k\`, \`kf\`, plain and
 off preview modes remain unchanged.
+
+
+## Manual Editor: scoped playback and karaoke boundary editing
+
+Open **Manual editor** from the local media card or an existing result.
+The editor is a browser-local copy, independent of the original AI result
+and retry/export workflow. It supports plain ASS and karaoke k/kf; edits
+are never sent back to the backend or model.
+
+### Playback shortcuts
+
+- **Play video from position — Ctrl+P** (Cmd+P on macOS) starts or
+  pauses playback from the current playhead without a selected-line
+  cutoff. The printable-page shortcut is intercepted only inside the
+  open Manual Editor.
+- **Play current line — Space** starts at the selected subtitle's start
+  and stops at its end; press again to pause or resume within that same
+  interval. Ctrl+Enter remains an alternative. Space inside a text/number
+  input, textarea or select is not stolen from ordinary editing.
+- **Loop** loops only the selected line or the individually auditioned
+  karaoke unit; its start/end remain bounded. Clicking a different row,
+  editing timing, replacing media or manually seeking cancels the old
+  scope. Scoped playback pauses on a manual seek.
+- Playback is driven by the actual local HTML media clock. Animation
+  frames, media events and a bounded stop timer cooperate to pause and
+  snap at the requested centisecond endpoint; codec buffering and
+  background-tab scheduling remain browser-dependent, not sample-exact
+  audio editing. Unplayable media and invalid ranges are rejected with
+  in-app status messages.
+
+### Horizontal karaoke strip and waveform
+
+Under the waveform, select **Split / Merge** to show a single
+horizontally scrollable strip of visible graphemes and togglable dividers.
+Click a divider to add a boundary, or remove it to merge neighboring
+units. Apply splits makes one undoable edit; Cancel leaves text and
+timing unchanged. Unicode grapheme segmentation prevents cuts through
+combining marks, surrogate pairs or emoji sequences. Browsers without
+Intl.Segmenter offer only the safe whole-text unit. Existing explicit
+pipe-delimited lyrics continue to be supported; pipes are interpreted
+as split instructions, not emitted lyric characters.
+
+Splitting an existing unit interpolates the new internal centisecond
+boundary by grapheme count while preserving original unit endpoints.
+Merging units spans their outer endpoints. Unchanged units keep their
+existing positions and gaps. For new text with no compatible old unit
+mapping, distribute over the line's existing bounds. Empty, whitespace-only
+or collapsed units fail closed. The normalized lyric text, line bounds
+and CHECK flag are otherwise preserved.
+
+Click a karaoke unit to audition that unit and highlight it, or drag
+its start/end markers on the waveform to change timing directly.
+The outer green/orange markers retime the subtitle line, and the
+purple markers adjust karaoke units; when handles coincide, the lower
+waveform strip prioritizes karaoke handles. The cursor becomes a
+horizontal resize arrow near an editable boundary. A shared adjacent
+unit boundary moves both touching units; gaps are preserved where
+possible and endpoints clamp rather than overlap or collapse neighboring
+units. Line-edge drags may not create a new/worse adjacent line overlap.
+All timings remain positive integer-centisecond intervals. Pointer
+capture keeps a drag coherent, cancellation rolls it back, and a
+completed drag is one undo/redo operation rather than one per mouse
+movement. Duration controls, text editing, line splitting/merging,
+keyboard navigation and optional plain or karaoke export remain available.
+
+### Notifications and confirmation
+
+Manual editor feedback appears in an accessible status band, with
+separate info, error and success styling. Potentially destructive
+operations (discard, remove timing/line, overwrite or clear drafts,
+lossy import/merge/split, overlapping export confirmation) use a
+Studio-owned accessible modal with an explicit Cancel and affirmative
+action, default focus on Cancel, and Escape cancellation. Main project
+history deletion uses the same modal and preserves its exact confirmed
+ID snapshot. No browser-origin alert/confirm prompt is used for these
+actions. Browser navigation away from unsaved work still uses the
+standard beforeunload protection required by the browser; it cannot
+be customized. The original 35-locale Studio catalogs remain intact;
+the Manual Editor maintains its existing Vietnamese/English fallback,
+and history confirmation uses the existing localized catalog labels.
+
+The new behavior is covered by deterministic Node tests and a synthetic
+isolated Chrome smoke with a five-second silent WAV and synthetic ASS
+lines. This confirms the actual Manual Editor entry point, scoped
+playback/end stop, loop/pause/scrub, Ctrl+P and text typing, custom
+Unicode splits/cancel/merge, pointer waveform drag with one undo/redo,
+draft confirmation/cancel and no browser exceptions or native
+JavaScript dialogs. No private media, lyrics, model inference, job,
+backend restart or deployment is necessary for these checks.

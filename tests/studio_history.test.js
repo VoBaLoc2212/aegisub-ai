@@ -6,8 +6,8 @@ const src=fs.readFileSync(path.join(__dirname,"..","frontend","studio.js"),"utf8
 function fixture({confirm=true,job={id:"abc",kind:"subtitles",status:"succeeded",params:{original_filename:"demo.wav"}},preview={ids:["abc","def"],skipped:[{id:"active"}]},result={deleted:["abc"],skipped:[],cleanup_pending:[]}}={}){
   const calls=[],messages=[],buttons={deleteProject:{},clearHistory:{}},document={documentElement:{dataset:{theme:"light"}},getElementById:id=>buttons[id]||null,querySelector:()=>null};
   let newCount=0,refreshCount=0,confirmText="";
-  const context=vm.createContext({document,window:{confirm(s){confirmText=s;return confirm}},mockJson:async(p,o)=>{calls.push({p,o});return p==="/studio/history"&&!o?preview:result},mockNotice:(s,k)=>messages.push({s,k}),mockNew:()=>{newCount++},mockRefresh:async()=>{refreshCount++},job});
-  vm.runInContext(src.slice(0,src.lastIndexOf("\nwire();"))+"\nstate.key='x';state.job=job;state.files.set('abc',{});json=mockJson;notice=mockNotice;newProject=mockNew;refreshJobs=mockRefresh;",context);
+  const context=vm.createContext({document,window:{},mockConfirm:async(s)=>{confirmText=s;return confirm},mockJson:async(p,o)=>{calls.push({p,o});return p==="/studio/history"&&!o?preview:result},mockNotice:(s,k)=>messages.push({s,k}),mockNew:()=>{newCount++},mockRefresh:async()=>{refreshCount++},job});
+  vm.runInContext(src.slice(0,src.lastIndexOf("\nwire();"))+"\nstate.key='x';state.job=job;state.files.set('abc',{});json=mockJson;confirmInApp=mockConfirm;notice=mockNotice;newProject=mockNew;refreshJobs=mockRefresh;",context);
   return {context,calls,messages,buttons,newCount:()=>newCount,refreshCount:()=>refreshCount,confirmText:()=>confirmText};
 }
 test("bulk confirmation cancellation sends only read-only snapshot",async()=>{
