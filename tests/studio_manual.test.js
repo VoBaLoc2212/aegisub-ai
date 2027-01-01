@@ -43,3 +43,98 @@ test("word allocation preserves Unicode text and the last centisecond",()=>{
   assert.equal(words.at(-1).end,105);
   assert.ok(words.every((w,i)=>w.start<w.end&&(!i||words[i-1].end===w.start)));
 });
+test("CHECK transitions to EDITED only on a committed correction or explicit CHECK clearance",()=>{
+  const copy=()=>structuredClone(line);
+  assert.equal(ctx.editStatus(line),"CHECK");
+  assert.equal(ctx.editStatus(ctx.editCommittedLine(line,copy())),"CHECK");
+  const metadata=copy();metadata.words[0].rest=false;
+  assert.equal(ctx.editStatus(ctx.editCommittedLine(line,metadata)),"CHECK");
+  for(const edited of [
+    {...copy(),text:"C, B",words:[{...line.words[0],text:"C, "},line.words[1]]},
+    ctx.editRetime(line,50,220),
+    {...copy(),words:[{...line.words[0],end:100},line.words[1]]},
+    {...copy(),words:[]},
+    {...copy(),review:false}
+  ]){
+    assert.ok(ctx.editValid(edited));
+    const result=ctx.editCommittedLine(line,edited);
+    assert.equal(ctx.editStatus(result),"EDITED");assert.equal(result.review,false);assert.equal(result.edited,true);
+    assert.equal(line.review,true);assert.equal(line.edited,undefined);
+  }
+});
+test("explicit re-check and further edits preserve meaningful status",()=>{
+  const edited=ctx.editCommittedLine(line,{...line,review:false});
+  assert.equal(ctx.editStatus(ctx.editCommittedLine(edited,{...edited,end:220})),"EDITED");
+  const flagged=ctx.editCommittedLine(edited,{...edited,review:true});
+  assert.equal(ctx.editStatus(flagged),"CHECK");assert.equal(flagged.edited,undefined);
+  const ok={...line,review:false};
+  assert.equal(ctx.editStatus(ctx.editCommittedLine(ok,{...ok,end:220})),"OK");
+  assert.equal(ctx.editStatus(ctx.editCommittedLine(undefined,ok)),"OK");
+});
+test("EDITED Name round-trips in k, kf and plain without upgrading untouched rows",()=>{
+  const edited=ctx.editCommittedLine(line,{...line,review:false}),ok={...line,review:false};
+  for(const mode of ["k","kf","plain"]){
+    const ass=ctx.editASS([line,edited,ok],mode),rows=ctx.editReadASS(ass);
+    assert.match(ass,/,Lyrics,EDITED,0,0,0,,/);
+    assert.deepEqual(Array.from(rows,ctx.editStatus),["CHECK","EDITED","OK"]);
+    assert.equal(rows[1].review,false);assert.equal(rows[1].edited,true);
+    assert.equal(rows[1].text,line.text);assert.equal(ctx.editASS(rows,mode),ass);
+  }
+});
+test("fine horizontal waveform zoom reaches 10 cs and stays monotonic",()=>{
+  assert.equal(ctx.editZoomSpan(0),6000);assert.equal(ctx.editZoomSpan(100),10);
+  let previous=6000;
+  for(let n=0;n<=100;n++){
+    const width=ctx.editZoomSpan(n);
+    assert.ok(width<=previous&&width>=10);previous=width;
+    assert.ok(Math.abs(ctx.editZoomLevel(width)-n)<=1);
+  }
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.editWaveViewport(10,250,1000))),{left:245,right:255});
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.editWaveViewport(10,0,1000))),{left:0,right:10});
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.editWaveViewport(10,1000,1000))),{left:990,right:1000});
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.editWaveViewport(800,250,500))),{left:0,right:500});
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.editWaveViewport(10,1,3))),{left:0,right:3});
+  assert.equal(ctx.editWaveGain(0),.25);assert.equal(ctx.editWaveGain(50),1);assert.equal(ctx.editWaveGain(100),4);
+});
+test("Manual Editor is available only from generated result, not Section 01",()=>{
+  assert.ok(!source.includes('manualNew'));
+  assert.match(source,/\$\("retryControls"\)\.insertAdjacentElement\("beforebegin",b\)/);
+  assert.match(source,/b.onclick=\(\)=>openManual\(true\)/);
+});
+test("saved manual timeline updates edited rows and preserves unchanged AI metadata",()=>{
+  const untouched={start:250,end:350,text:"demo",words:[],review:false,confidence:.9,recovered:true};
+  const base={duration:400,lines:[{...line,confidence:.22,review_reasons:["timing"]},untouched],export:{stale:true}};
+  const before=JSON.stringify(base),rows=ctx.editResultRows(base);
+  rows[0]=ctx.editCommittedLine(rows[0],ctx.editRetime(rows[0],50,230));
+  const result=ctx.editBuildResult(base,rows,"job-a");
+  assert.equal(result.manual_edited,true);assert.equal(result.source_job_id,"job-a");
+  assert.equal(ctx.editStatus(result.lines[0]),"EDITED");assert.equal(result.lines[0].confidence,undefined);
+  assert.equal(result.lines[1].confidence,.9);assert.equal(result.lines[1].recovered,true);
+  assert.equal(result.export,undefined);assert.equal(JSON.stringify(base),before);
+  const units=ctx.karaokeTimeline(result.lines[0]);
+  assert.equal(units[1].start,118);assert.equal(ctx.karaokeFraction(units[1],118,"kf"),0);
+  assert.equal(ctx.karaokeFraction(units[1],units[1].end,"kf"),1);
+  assert.equal(ctx.editStatus(ctx.editReadASS(ctx.editExportPayload(result,"/render?karaoke=true&tag=kf").content)[0]),"EDITED");
+  assert.equal(ctx.editReadASS(ctx.editExportPayload(result,"/render?karaoke=false&tag=kf").content)[0].words.length,0);
+  assert.equal(JSON.parse(ctx.editExportPayload(result,"/artifacts/result.json").content).lines[0].end,230);
+  assert.equal(JSON.parse(ctx.editExportPayload(result,"/artifacts/words.json").content).words.at(-1).plain,true);
+  assert.equal(ctx.editExportPayload(result,"/artifacts/lyrics.txt").content,"A, B\ndemo");
+});
+test("per-job timeline restoration is isolated, validates rows and retains legacy saved data",()=>{
+  const base={duration:400,lines:[line]},rows=ctx.editResultRows(base);
+  rows[0]=ctx.editCommittedLine(rows[0],ctx.editRetime(rows[0],50,230));
+  const storage=new Map([[ctx.editTimelineKey("a"),JSON.stringify({version:1,lines:rows})],["studio.manual.v1:b",JSON.stringify({lines:rows})]]);
+  ctx.window={localStorage:{getItem:k=>storage.get(k)??null}};
+  assert.equal(ctx.editLoadSavedResult("a",base).lines[0].end,230);
+  assert.equal(ctx.editLoadSavedResult("b",base).lines[0].end,230);
+  assert.equal(ctx.editLoadSavedResult("c",base),null);
+  storage.set(ctx.editTimelineKey("b"),JSON.stringify({version:1,lines:ctx.editResultRows(base)}));
+  assert.equal(ctx.editLoadSavedResult("b",base),null);
+  storage.set(ctx.editTimelineKey("a"),'{"lines":[{"text":"invalid"}]}');
+  assert.equal(ctx.editLoadSavedResult("a",base),null);
+});
+test("editor uses one Save changes action, no clear-draft action",()=>{
+  assert.match(source,/btn\("Save",t\("Lưu thay đổi","Save changes"\)/);
+  assert.ok(!source.includes('q("Clear")'));
+  assert.match(source,/state\.editedResult=updated;state\.result=updated\|\|base/);
+});

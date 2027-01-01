@@ -102,17 +102,7 @@
               <button id="transportFullscreen" class="transport-button" type="button" data-i18n-title="transport.fullscreen" data-i18n-aria-label="transport.fullscreen" aria-label="Toàn màn hình" title="Toàn màn hình" disabled><span id="transportFullscreenIcon" aria-hidden="true">⛶</span></button>
             </div>
           </div>
-        </div>
-        </div>
-        <section class="preview-style" aria-labelledby="previewStyleTitle">
-          <div class="preview-style-heading"><b id="previewStyleTitle" data-i18n="preview.style_title">Màu karaoke</b><button id="resetPreviewColors" class="text-button" type="button" data-i18n="preview.reset_colors">Khôi phục màu</button></div>
-          <div class="preview-colors">
-            <label class="preview-color"><input id="previewPrimary" type="color" value="#FFE849"><span><b data-i18n="preview.primary_color">Color 1 · Primary</b><small data-i18n="preview.primary_hint">Đã hát / phụ đề thường</small><code id="primaryAss" dir="ltr">&amp;H0049E8FF</code></span></label>
-            <label class="preview-color"><input id="previewSecondary" type="color" value="#FFFFFF"><span><b data-i18n="preview.secondary_color">Color 2 · Secondary</b><small data-i18n="preview.secondary_hint">Chưa hát</small><code id="secondaryAss" dir="ltr">&amp;H00FFFFFF</code></span></label>
-          </div>
-          <p class="small muted" data-i18n="preview.color_note">Chỉ áp dụng khi xem trước; màu ASS xuất ra không thay đổi.</p>
-        </section>
-          <div id="karaokePreviewControls" class="karaoke-preview-controls" hidden>
+          <div id="karaokePreviewControls" class="karaoke-preview-controls" dir="auto" hidden>
             <label for="karaokePreviewMode" data-i18n="preview.karaoke">Preview karaoke</label>
             <select id="karaokePreviewMode" aria-label="Chế độ preview karaoke" data-i18n-aria-label="preview.karaoke_aria">
               <option value="kf" selected data-i18n="preview.kf">Karaoke · kf (quét màu)</option>
@@ -123,6 +113,16 @@
             <span id="karaokePreviewStatus" class="small muted"></span>
             <span id="karaokeTrackWarning" class="small track-warning" hidden></span>
           </div>
+        </div>
+        </div>
+        <section class="preview-style" aria-labelledby="previewStyleTitle">
+          <div class="preview-style-heading"><b id="previewStyleTitle" data-i18n="preview.style_title">Màu karaoke</b><button id="resetPreviewColors" class="text-button" type="button" data-i18n="preview.reset_colors">Khôi phục màu</button></div>
+          <div class="preview-colors">
+            <label class="preview-color"><input id="previewPrimary" type="color" value="#FFE849"><span><b data-i18n="preview.primary_color">Color 1 · Primary</b><small data-i18n="preview.primary_hint">Đã hát / phụ đề thường</small><code id="primaryAss" dir="ltr">&amp;H0049E8FF</code></span></label>
+            <label class="preview-color"><input id="previewSecondary" type="color" value="#FFFFFF"><span><b data-i18n="preview.secondary_color">Color 2 · Secondary</b><small data-i18n="preview.secondary_hint">Chưa hát</small><code id="secondaryAss" dir="ltr">&amp;H00FFFFFF</code></span></label>
+          </div>
+          <p class="small muted" data-i18n="preview.color_note">Chỉ áp dụng khi xem trước; màu ASS xuất ra không thay đổi.</p>
+        </section>
         <input id="previewSource" type="file" accept="audio/*,video/*,.mkv,.flac,.mka,.avi,.ts,.mpeg,.wma" hidden>
         <button id="reattachPreview" class="quiet" type="button" hidden data-i18n="preview.reattach">Chọn lại media để xem trước</button>
         <p id="previewNote" class="small muted" data-i18n="preview.formats">Backend hỗ trợ các định dạng rộng hơn trình duyệt. Nếu bản xem trước không phát được, vẫn có thể tạo timing.</p>
