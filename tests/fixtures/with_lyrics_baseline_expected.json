@@ -1,0 +1,2071 @@
+{
+  "aggregate": {
+    "default": {
+      "asr_calls": 0,
+      "check_lines": 1,
+      "fusion_status": {
+        "applied": 8,
+        "not_run": 4
+      },
+      "invalid": 1,
+      "jobs": 12,
+      "lines": 10,
+      "missing": 0,
+      "rejected": 4,
+      "units": 25,
+      "valid": 7
+    },
+    "enhancement_unavailable": {
+      "asr_calls": 0,
+      "check_lines": 1,
+      "fusion_status": {
+        "not_run": 4,
+        "unavailable": 8
+      },
+      "invalid": 1,
+      "jobs": 12,
+      "lines": 10,
+      "missing": 0,
+      "rejected": 4,
+      "units": 25,
+      "valid": 7
+    },
+    "fusion_disabled": {
+      "asr_calls": 0,
+      "check_lines": 1,
+      "fusion_status": {
+        "not_run": 4,
+        "off": 8
+      },
+      "invalid": 1,
+      "jobs": 12,
+      "lines": 10,
+      "missing": 0,
+      "rejected": 4,
+      "units": 25,
+      "valid": 7
+    }
+  },
+  "cases": [
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 1,
+        "units": 4
+      },
+      "errors": [],
+      "path": "default",
+      "prediction_lines": [
+        {
+          "end_cs": 100,
+          "id": "l1",
+          "review": false,
+          "start_cs": 20,
+          "text": "Karaoke!",
+          "units": [
+            {
+              "end_cs": 36,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 20,
+              "text": "Ka"
+            },
+            {
+              "end_cs": 56,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 36,
+              "text": "ra"
+            },
+            {
+              "end_cs": 76,
+              "id": "l1:u3",
+              "rest": false,
+              "start_cs": 58,
+              "text": "o"
+            },
+            {
+              "end_cs": 100,
+              "id": "l1:u4",
+              "rest": false,
+              "start_cs": 78,
+              "text": "ke!"
+            }
+          ]
+        }
+      ],
+      "recording_id": "romaji",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-romaji",
+        "lines": [
+          {
+            "end_cs": 100,
+            "id": "l1",
+            "review": false,
+            "start_cs": 20,
+            "text": "Karaoke!",
+            "units": [
+              {
+                "end_cs": 36,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 20,
+                "text": "Ka"
+              },
+              {
+                "end_cs": 56,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 36,
+                "text": "ra"
+              },
+              {
+                "end_cs": 76,
+                "id": "l1:u3",
+                "rest": false,
+                "start_cs": 58,
+                "text": "o"
+              },
+              {
+                "end_cs": 100,
+                "id": "l1:u4",
+                "rest": false,
+                "start_cs": 78,
+                "text": "ke!"
+              }
+            ]
+          }
+        ],
+        "recording_id": "romaji"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 1,
+        "units": 4
+      },
+      "errors": [],
+      "path": "fusion_disabled",
+      "prediction_lines": [
+        {
+          "end_cs": 100,
+          "id": "l1",
+          "review": false,
+          "start_cs": 20,
+          "text": "Karaoke!",
+          "units": [
+            {
+              "end_cs": 36,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 20,
+              "text": "Ka"
+            },
+            {
+              "end_cs": 56,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 36,
+              "text": "ra"
+            },
+            {
+              "end_cs": 76,
+              "id": "l1:u3",
+              "rest": false,
+              "start_cs": 58,
+              "text": "o"
+            },
+            {
+              "end_cs": 100,
+              "id": "l1:u4",
+              "rest": false,
+              "start_cs": 78,
+              "text": "ke!"
+            }
+          ]
+        }
+      ],
+      "recording_id": "romaji",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-romaji",
+        "lines": [
+          {
+            "end_cs": 100,
+            "id": "l1",
+            "review": false,
+            "start_cs": 20,
+            "text": "Karaoke!",
+            "units": [
+              {
+                "end_cs": 36,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 20,
+                "text": "Ka"
+              },
+              {
+                "end_cs": 56,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 36,
+                "text": "ra"
+              },
+              {
+                "end_cs": 76,
+                "id": "l1:u3",
+                "rest": false,
+                "start_cs": 58,
+                "text": "o"
+              },
+              {
+                "end_cs": 100,
+                "id": "l1:u4",
+                "rest": false,
+                "start_cs": 78,
+                "text": "ke!"
+              }
+            ]
+          }
+        ],
+        "recording_id": "romaji"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 1,
+        "units": 4
+      },
+      "errors": [],
+      "path": "enhancement_unavailable",
+      "prediction_lines": [
+        {
+          "end_cs": 100,
+          "id": "l1",
+          "review": false,
+          "start_cs": 20,
+          "text": "Karaoke!",
+          "units": [
+            {
+              "end_cs": 36,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 20,
+              "text": "Ka"
+            },
+            {
+              "end_cs": 56,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 36,
+              "text": "ra"
+            },
+            {
+              "end_cs": 76,
+              "id": "l1:u3",
+              "rest": false,
+              "start_cs": 58,
+              "text": "o"
+            },
+            {
+              "end_cs": 100,
+              "id": "l1:u4",
+              "rest": false,
+              "start_cs": 78,
+              "text": "ke!"
+            }
+          ]
+        }
+      ],
+      "recording_id": "romaji",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-romaji",
+        "lines": [
+          {
+            "end_cs": 100,
+            "id": "l1",
+            "review": false,
+            "start_cs": 20,
+            "text": "Karaoke!",
+            "units": [
+              {
+                "end_cs": 36,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 20,
+                "text": "Ka"
+              },
+              {
+                "end_cs": 56,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 36,
+                "text": "ra"
+              },
+              {
+                "end_cs": 76,
+                "id": "l1:u3",
+                "rest": false,
+                "start_cs": 58,
+                "text": "o"
+              },
+              {
+                "end_cs": 100,
+                "id": "l1:u4",
+                "rest": false,
+                "start_cs": 78,
+                "text": "ke!"
+              }
+            ]
+          }
+        ],
+        "recording_id": "romaji"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 1,
+        "units": 3
+      },
+      "errors": [],
+      "path": "default",
+      "prediction_lines": [
+        {
+          "end_cs": 168,
+          "id": "l1",
+          "review": false,
+          "start_cs": 24,
+          "text": "Kara oke!",
+          "units": [
+            {
+              "end_cs": 60,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 24,
+              "text": "Ka"
+            },
+            {
+              "end_cs": 134,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 98,
+              "text": "ra o"
+            },
+            {
+              "end_cs": 168,
+              "id": "l1:u3",
+              "rest": false,
+              "start_cs": 142,
+              "text": "ke!"
+            }
+          ]
+        }
+      ],
+      "recording_id": "pipe",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-pipe",
+        "lines": [
+          {
+            "end_cs": 168,
+            "id": "l1",
+            "review": false,
+            "start_cs": 24,
+            "text": "Kara oke!",
+            "units": [
+              {
+                "end_cs": 60,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 24,
+                "text": "Ka"
+              },
+              {
+                "end_cs": 134,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 98,
+                "text": "ra o"
+              },
+              {
+                "end_cs": 168,
+                "id": "l1:u3",
+                "rest": false,
+                "start_cs": 142,
+                "text": "ke!"
+              }
+            ]
+          }
+        ],
+        "recording_id": "pipe"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 1,
+        "units": 3
+      },
+      "errors": [],
+      "path": "fusion_disabled",
+      "prediction_lines": [
+        {
+          "end_cs": 168,
+          "id": "l1",
+          "review": false,
+          "start_cs": 24,
+          "text": "Kara oke!",
+          "units": [
+            {
+              "end_cs": 60,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 24,
+              "text": "Ka"
+            },
+            {
+              "end_cs": 134,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 98,
+              "text": "ra o"
+            },
+            {
+              "end_cs": 168,
+              "id": "l1:u3",
+              "rest": false,
+              "start_cs": 142,
+              "text": "ke!"
+            }
+          ]
+        }
+      ],
+      "recording_id": "pipe",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-pipe",
+        "lines": [
+          {
+            "end_cs": 168,
+            "id": "l1",
+            "review": false,
+            "start_cs": 24,
+            "text": "Kara oke!",
+            "units": [
+              {
+                "end_cs": 60,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 24,
+                "text": "Ka"
+              },
+              {
+                "end_cs": 134,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 98,
+                "text": "ra o"
+              },
+              {
+                "end_cs": 168,
+                "id": "l1:u3",
+                "rest": false,
+                "start_cs": 142,
+                "text": "ke!"
+              }
+            ]
+          }
+        ],
+        "recording_id": "pipe"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 1,
+        "units": 3
+      },
+      "errors": [],
+      "path": "enhancement_unavailable",
+      "prediction_lines": [
+        {
+          "end_cs": 168,
+          "id": "l1",
+          "review": false,
+          "start_cs": 24,
+          "text": "Kara oke!",
+          "units": [
+            {
+              "end_cs": 60,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 24,
+              "text": "Ka"
+            },
+            {
+              "end_cs": 134,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 98,
+              "text": "ra o"
+            },
+            {
+              "end_cs": 168,
+              "id": "l1:u3",
+              "rest": false,
+              "start_cs": 142,
+              "text": "ke!"
+            }
+          ]
+        }
+      ],
+      "recording_id": "pipe",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-pipe",
+        "lines": [
+          {
+            "end_cs": 168,
+            "id": "l1",
+            "review": false,
+            "start_cs": 24,
+            "text": "Kara oke!",
+            "units": [
+              {
+                "end_cs": 60,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 24,
+                "text": "Ka"
+              },
+              {
+                "end_cs": 134,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 98,
+                "text": "ra o"
+              },
+              {
+                "end_cs": 168,
+                "id": "l1:u3",
+                "rest": false,
+                "start_cs": 142,
+                "text": "ke!"
+              }
+            ]
+          }
+        ],
+        "recording_id": "pipe"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 1,
+        "units": 2
+      },
+      "errors": [],
+      "path": "default",
+      "prediction_lines": [
+        {
+          "end_cs": 134,
+          "id": "l1",
+          "review": false,
+          "start_cs": 24,
+          "text": "kana",
+          "units": [
+            {
+              "end_cs": 60,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 24,
+              "text": "ka"
+            },
+            {
+              "end_cs": 134,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 98,
+              "text": "na"
+            }
+          ]
+        }
+      ],
+      "recording_id": "japanese",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-japanese",
+        "lines": [
+          {
+            "end_cs": 134,
+            "id": "l1",
+            "review": false,
+            "start_cs": 24,
+            "text": "kana",
+            "units": [
+              {
+                "end_cs": 60,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 24,
+                "text": "ka"
+              },
+              {
+                "end_cs": 134,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 98,
+                "text": "na"
+              }
+            ]
+          }
+        ],
+        "recording_id": "japanese"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 1,
+        "units": 2
+      },
+      "errors": [],
+      "path": "fusion_disabled",
+      "prediction_lines": [
+        {
+          "end_cs": 134,
+          "id": "l1",
+          "review": false,
+          "start_cs": 24,
+          "text": "kana",
+          "units": [
+            {
+              "end_cs": 60,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 24,
+              "text": "ka"
+            },
+            {
+              "end_cs": 134,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 98,
+              "text": "na"
+            }
+          ]
+        }
+      ],
+      "recording_id": "japanese",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-japanese",
+        "lines": [
+          {
+            "end_cs": 134,
+            "id": "l1",
+            "review": false,
+            "start_cs": 24,
+            "text": "kana",
+            "units": [
+              {
+                "end_cs": 60,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 24,
+                "text": "ka"
+              },
+              {
+                "end_cs": 134,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 98,
+                "text": "na"
+              }
+            ]
+          }
+        ],
+        "recording_id": "japanese"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 1,
+        "units": 2
+      },
+      "errors": [],
+      "path": "enhancement_unavailable",
+      "prediction_lines": [
+        {
+          "end_cs": 134,
+          "id": "l1",
+          "review": false,
+          "start_cs": 24,
+          "text": "kana",
+          "units": [
+            {
+              "end_cs": 60,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 24,
+              "text": "ka"
+            },
+            {
+              "end_cs": 134,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 98,
+              "text": "na"
+            }
+          ]
+        }
+      ],
+      "recording_id": "japanese",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-japanese",
+        "lines": [
+          {
+            "end_cs": 134,
+            "id": "l1",
+            "review": false,
+            "start_cs": 24,
+            "text": "kana",
+            "units": [
+              {
+                "end_cs": 60,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 24,
+                "text": "ka"
+              },
+              {
+                "end_cs": 134,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 98,
+                "text": "na"
+              }
+            ]
+          }
+        ],
+        "recording_id": "japanese"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 1,
+        "lines": 1,
+        "units": 2
+      },
+      "errors": [],
+      "path": "default",
+      "prediction_lines": [
+        {
+          "end_cs": 112,
+          "id": "l1",
+          "review": true,
+          "start_cs": 24,
+          "text": "AI",
+          "units": [
+            {
+              "end_cs": 60,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 24,
+              "text": "A"
+            },
+            {
+              "end_cs": 112,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 80,
+              "text": "I"
+            }
+          ]
+        }
+      ],
+      "recording_id": "japanese_uncertain",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-japanese_uncertain",
+        "lines": [
+          {
+            "end_cs": 112,
+            "id": "l1",
+            "review": false,
+            "start_cs": 24,
+            "text": "AI",
+            "units": [
+              {
+                "end_cs": 60,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 24,
+                "text": "A"
+              },
+              {
+                "end_cs": 112,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 80,
+                "text": "I"
+              }
+            ]
+          }
+        ],
+        "recording_id": "japanese_uncertain"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 1,
+        "lines": 1,
+        "units": 2
+      },
+      "errors": [],
+      "path": "fusion_disabled",
+      "prediction_lines": [
+        {
+          "end_cs": 112,
+          "id": "l1",
+          "review": true,
+          "start_cs": 24,
+          "text": "AI",
+          "units": [
+            {
+              "end_cs": 60,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 24,
+              "text": "A"
+            },
+            {
+              "end_cs": 112,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 80,
+              "text": "I"
+            }
+          ]
+        }
+      ],
+      "recording_id": "japanese_uncertain",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-japanese_uncertain",
+        "lines": [
+          {
+            "end_cs": 112,
+            "id": "l1",
+            "review": false,
+            "start_cs": 24,
+            "text": "AI",
+            "units": [
+              {
+                "end_cs": 60,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 24,
+                "text": "A"
+              },
+              {
+                "end_cs": 112,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 80,
+                "text": "I"
+              }
+            ]
+          }
+        ],
+        "recording_id": "japanese_uncertain"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 1,
+        "lines": 1,
+        "units": 2
+      },
+      "errors": [],
+      "path": "enhancement_unavailable",
+      "prediction_lines": [
+        {
+          "end_cs": 112,
+          "id": "l1",
+          "review": true,
+          "start_cs": 24,
+          "text": "AI",
+          "units": [
+            {
+              "end_cs": 60,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 24,
+              "text": "A"
+            },
+            {
+              "end_cs": 112,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 80,
+              "text": "I"
+            }
+          ]
+        }
+      ],
+      "recording_id": "japanese_uncertain",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-japanese_uncertain",
+        "lines": [
+          {
+            "end_cs": 112,
+            "id": "l1",
+            "review": false,
+            "start_cs": 24,
+            "text": "AI",
+            "units": [
+              {
+                "end_cs": 60,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 24,
+                "text": "A"
+              },
+              {
+                "end_cs": 112,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 80,
+                "text": "I"
+              }
+            ]
+          }
+        ],
+        "recording_id": "japanese_uncertain"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 2,
+        "units": 4
+      },
+      "errors": [],
+      "path": "default",
+      "prediction_lines": [
+        {
+          "end_cs": 64,
+          "id": "l1",
+          "review": false,
+          "start_cs": 20,
+          "text": "kana",
+          "units": [
+            {
+              "end_cs": 42,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 20,
+              "text": "ka"
+            },
+            {
+              "end_cs": 64,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 44,
+              "text": "na"
+            }
+          ]
+        },
+        {
+          "end_cs": 140,
+          "id": "l2",
+          "review": false,
+          "start_cs": 90,
+          "text": "ai",
+          "units": [
+            {
+              "end_cs": 114,
+              "id": "l2:u1",
+              "rest": false,
+              "start_cs": 90,
+              "text": "a"
+            },
+            {
+              "end_cs": 140,
+              "id": "l2:u2",
+              "rest": false,
+              "start_cs": 116,
+              "text": "i"
+            }
+          ]
+        }
+      ],
+      "recording_id": "auto_mixed",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-auto_mixed",
+        "lines": [
+          {
+            "end_cs": 65,
+            "id": "l1",
+            "review": false,
+            "start_cs": 20,
+            "text": "kana",
+            "units": [
+              {
+                "end_cs": 42,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 20,
+                "text": "ka"
+              },
+              {
+                "end_cs": 65,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 44,
+                "text": "na"
+              }
+            ]
+          },
+          {
+            "end_cs": 140,
+            "id": "l2",
+            "review": false,
+            "start_cs": 90,
+            "text": "ai",
+            "units": [
+              {
+                "end_cs": 114,
+                "id": "l2:u1",
+                "rest": false,
+                "start_cs": 90,
+                "text": "a"
+              },
+              {
+                "end_cs": 140,
+                "id": "l2:u2",
+                "rest": false,
+                "start_cs": 116,
+                "text": "i"
+              }
+            ]
+          }
+        ],
+        "recording_id": "auto_mixed"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 2,
+        "units": 4
+      },
+      "errors": [],
+      "path": "fusion_disabled",
+      "prediction_lines": [
+        {
+          "end_cs": 64,
+          "id": "l1",
+          "review": false,
+          "start_cs": 20,
+          "text": "kana",
+          "units": [
+            {
+              "end_cs": 42,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 20,
+              "text": "ka"
+            },
+            {
+              "end_cs": 64,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 44,
+              "text": "na"
+            }
+          ]
+        },
+        {
+          "end_cs": 140,
+          "id": "l2",
+          "review": false,
+          "start_cs": 90,
+          "text": "ai",
+          "units": [
+            {
+              "end_cs": 114,
+              "id": "l2:u1",
+              "rest": false,
+              "start_cs": 90,
+              "text": "a"
+            },
+            {
+              "end_cs": 140,
+              "id": "l2:u2",
+              "rest": false,
+              "start_cs": 116,
+              "text": "i"
+            }
+          ]
+        }
+      ],
+      "recording_id": "auto_mixed",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-auto_mixed",
+        "lines": [
+          {
+            "end_cs": 65,
+            "id": "l1",
+            "review": false,
+            "start_cs": 20,
+            "text": "kana",
+            "units": [
+              {
+                "end_cs": 42,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 20,
+                "text": "ka"
+              },
+              {
+                "end_cs": 65,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 44,
+                "text": "na"
+              }
+            ]
+          },
+          {
+            "end_cs": 140,
+            "id": "l2",
+            "review": false,
+            "start_cs": 90,
+            "text": "ai",
+            "units": [
+              {
+                "end_cs": 114,
+                "id": "l2:u1",
+                "rest": false,
+                "start_cs": 90,
+                "text": "a"
+              },
+              {
+                "end_cs": 140,
+                "id": "l2:u2",
+                "rest": false,
+                "start_cs": 116,
+                "text": "i"
+              }
+            ]
+          }
+        ],
+        "recording_id": "auto_mixed"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 2,
+        "units": 4
+      },
+      "errors": [],
+      "path": "enhancement_unavailable",
+      "prediction_lines": [
+        {
+          "end_cs": 64,
+          "id": "l1",
+          "review": false,
+          "start_cs": 20,
+          "text": "kana",
+          "units": [
+            {
+              "end_cs": 42,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 20,
+              "text": "ka"
+            },
+            {
+              "end_cs": 64,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 44,
+              "text": "na"
+            }
+          ]
+        },
+        {
+          "end_cs": 140,
+          "id": "l2",
+          "review": false,
+          "start_cs": 90,
+          "text": "ai",
+          "units": [
+            {
+              "end_cs": 114,
+              "id": "l2:u1",
+              "rest": false,
+              "start_cs": 90,
+              "text": "a"
+            },
+            {
+              "end_cs": 140,
+              "id": "l2:u2",
+              "rest": false,
+              "start_cs": 116,
+              "text": "i"
+            }
+          ]
+        }
+      ],
+      "recording_id": "auto_mixed",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-auto_mixed",
+        "lines": [
+          {
+            "end_cs": 65,
+            "id": "l1",
+            "review": false,
+            "start_cs": 20,
+            "text": "kana",
+            "units": [
+              {
+                "end_cs": 42,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 20,
+                "text": "ka"
+              },
+              {
+                "end_cs": 65,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 44,
+                "text": "na"
+              }
+            ]
+          },
+          {
+            "end_cs": 140,
+            "id": "l2",
+            "review": false,
+            "start_cs": 90,
+            "text": "ai",
+            "units": [
+              {
+                "end_cs": 114,
+                "id": "l2:u1",
+                "rest": false,
+                "start_cs": 90,
+                "text": "a"
+              },
+              {
+                "end_cs": 140,
+                "id": "l2:u2",
+                "rest": false,
+                "start_cs": 116,
+                "text": "i"
+              }
+            ]
+          }
+        ],
+        "recording_id": "auto_mixed"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 1,
+        "units": 2
+      },
+      "errors": [],
+      "path": "default",
+      "prediction_lines": [
+        {
+          "end_cs": 155,
+          "id": "l1",
+          "review": false,
+          "start_cs": 3,
+          "text": "kana",
+          "units": [
+            {
+              "end_cs": 60,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 24,
+              "text": "ka"
+            },
+            {
+              "end_cs": 134,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 98,
+              "text": "na"
+            }
+          ]
+        }
+      ],
+      "recording_id": "anchored_gap",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-anchored_gap",
+        "lines": [
+          {
+            "end_cs": 155,
+            "id": "l1",
+            "locked_end_cs": 155,
+            "locked_start_cs": 3,
+            "review": false,
+            "start_cs": 3,
+            "text": "kana",
+            "units": [
+              {
+                "end_cs": 60,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 24,
+                "text": "ka"
+              },
+              {
+                "end_cs": 134,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 98,
+                "text": "na"
+              }
+            ]
+          }
+        ],
+        "recording_id": "anchored_gap"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 1,
+        "units": 2
+      },
+      "errors": [],
+      "path": "fusion_disabled",
+      "prediction_lines": [
+        {
+          "end_cs": 155,
+          "id": "l1",
+          "review": false,
+          "start_cs": 3,
+          "text": "kana",
+          "units": [
+            {
+              "end_cs": 60,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 24,
+              "text": "ka"
+            },
+            {
+              "end_cs": 134,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 98,
+              "text": "na"
+            }
+          ]
+        }
+      ],
+      "recording_id": "anchored_gap",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-anchored_gap",
+        "lines": [
+          {
+            "end_cs": 155,
+            "id": "l1",
+            "locked_end_cs": 155,
+            "locked_start_cs": 3,
+            "review": false,
+            "start_cs": 3,
+            "text": "kana",
+            "units": [
+              {
+                "end_cs": 60,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 24,
+                "text": "ka"
+              },
+              {
+                "end_cs": 134,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 98,
+                "text": "na"
+              }
+            ]
+          }
+        ],
+        "recording_id": "anchored_gap"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 1,
+        "units": 2
+      },
+      "errors": [],
+      "path": "enhancement_unavailable",
+      "prediction_lines": [
+        {
+          "end_cs": 155,
+          "id": "l1",
+          "review": false,
+          "start_cs": 3,
+          "text": "kana",
+          "units": [
+            {
+              "end_cs": 60,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 24,
+              "text": "ka"
+            },
+            {
+              "end_cs": 134,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 98,
+              "text": "na"
+            }
+          ]
+        }
+      ],
+      "recording_id": "anchored_gap",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-anchored_gap",
+        "lines": [
+          {
+            "end_cs": 155,
+            "id": "l1",
+            "locked_end_cs": 155,
+            "locked_start_cs": 3,
+            "review": false,
+            "start_cs": 3,
+            "text": "kana",
+            "units": [
+              {
+                "end_cs": 60,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 24,
+                "text": "ka"
+              },
+              {
+                "end_cs": 134,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 98,
+                "text": "na"
+              }
+            ]
+          }
+        ],
+        "recording_id": "anchored_gap"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 2,
+        "units": 4
+      },
+      "errors": [],
+      "path": "default",
+      "prediction_lines": [
+        {
+          "end_cs": 52,
+          "id": "l1",
+          "review": false,
+          "start_cs": 10,
+          "text": "kana",
+          "units": [
+            {
+              "end_cs": 30,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 10,
+              "text": "ka"
+            },
+            {
+              "end_cs": 52,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 32,
+              "text": "na"
+            }
+          ]
+        },
+        {
+          "end_cs": 126,
+          "id": "l2",
+          "review": false,
+          "start_cs": 80,
+          "text": "kana",
+          "units": [
+            {
+              "end_cs": 102,
+              "id": "l2:u1",
+              "rest": false,
+              "start_cs": 80,
+              "text": "ka"
+            },
+            {
+              "end_cs": 126,
+              "id": "l2:u2",
+              "rest": false,
+              "start_cs": 104,
+              "text": "na"
+            }
+          ]
+        }
+      ],
+      "recording_id": "repeated",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-repeated",
+        "lines": [
+          {
+            "end_cs": 52,
+            "id": "l1",
+            "review": false,
+            "start_cs": 10,
+            "text": "kana",
+            "units": [
+              {
+                "end_cs": 30,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 10,
+                "text": "ka"
+              },
+              {
+                "end_cs": 52,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 32,
+                "text": "na"
+              }
+            ]
+          },
+          {
+            "end_cs": 126,
+            "id": "l2",
+            "review": false,
+            "start_cs": 80,
+            "text": "kana",
+            "units": [
+              {
+                "end_cs": 102,
+                "id": "l2:u1",
+                "rest": false,
+                "start_cs": 80,
+                "text": "ka"
+              },
+              {
+                "end_cs": 126,
+                "id": "l2:u2",
+                "rest": false,
+                "start_cs": 104,
+                "text": "na"
+              }
+            ]
+          }
+        ],
+        "recording_id": "repeated"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 2,
+        "units": 4
+      },
+      "errors": [],
+      "path": "fusion_disabled",
+      "prediction_lines": [
+        {
+          "end_cs": 52,
+          "id": "l1",
+          "review": false,
+          "start_cs": 10,
+          "text": "kana",
+          "units": [
+            {
+              "end_cs": 30,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 10,
+              "text": "ka"
+            },
+            {
+              "end_cs": 52,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 32,
+              "text": "na"
+            }
+          ]
+        },
+        {
+          "end_cs": 126,
+          "id": "l2",
+          "review": false,
+          "start_cs": 80,
+          "text": "kana",
+          "units": [
+            {
+              "end_cs": 102,
+              "id": "l2:u1",
+              "rest": false,
+              "start_cs": 80,
+              "text": "ka"
+            },
+            {
+              "end_cs": 126,
+              "id": "l2:u2",
+              "rest": false,
+              "start_cs": 104,
+              "text": "na"
+            }
+          ]
+        }
+      ],
+      "recording_id": "repeated",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-repeated",
+        "lines": [
+          {
+            "end_cs": 52,
+            "id": "l1",
+            "review": false,
+            "start_cs": 10,
+            "text": "kana",
+            "units": [
+              {
+                "end_cs": 30,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 10,
+                "text": "ka"
+              },
+              {
+                "end_cs": 52,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 32,
+                "text": "na"
+              }
+            ]
+          },
+          {
+            "end_cs": 126,
+            "id": "l2",
+            "review": false,
+            "start_cs": 80,
+            "text": "kana",
+            "units": [
+              {
+                "end_cs": 102,
+                "id": "l2:u1",
+                "rest": false,
+                "start_cs": 80,
+                "text": "ka"
+              },
+              {
+                "end_cs": 126,
+                "id": "l2:u2",
+                "rest": false,
+                "start_cs": 104,
+                "text": "na"
+              }
+            ]
+          }
+        ],
+        "recording_id": "repeated"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 2,
+        "units": 4
+      },
+      "errors": [],
+      "path": "enhancement_unavailable",
+      "prediction_lines": [
+        {
+          "end_cs": 52,
+          "id": "l1",
+          "review": false,
+          "start_cs": 10,
+          "text": "kana",
+          "units": [
+            {
+              "end_cs": 30,
+              "id": "l1:u1",
+              "rest": false,
+              "start_cs": 10,
+              "text": "ka"
+            },
+            {
+              "end_cs": 52,
+              "id": "l1:u2",
+              "rest": false,
+              "start_cs": 32,
+              "text": "na"
+            }
+          ]
+        },
+        {
+          "end_cs": 126,
+          "id": "l2",
+          "review": false,
+          "start_cs": 80,
+          "text": "kana",
+          "units": [
+            {
+              "end_cs": 102,
+              "id": "l2:u1",
+              "rest": false,
+              "start_cs": 80,
+              "text": "ka"
+            },
+            {
+              "end_cs": 126,
+              "id": "l2:u2",
+              "rest": false,
+              "start_cs": 104,
+              "text": "na"
+            }
+          ]
+        }
+      ],
+      "recording_id": "repeated",
+      "reference": {
+        "duration_cs": 200,
+        "family_id": "synthetic-repeated",
+        "lines": [
+          {
+            "end_cs": 52,
+            "id": "l1",
+            "review": false,
+            "start_cs": 10,
+            "text": "kana",
+            "units": [
+              {
+                "end_cs": 30,
+                "id": "l1:u1",
+                "rest": false,
+                "start_cs": 10,
+                "text": "ka"
+              },
+              {
+                "end_cs": 52,
+                "id": "l1:u2",
+                "rest": false,
+                "start_cs": 32,
+                "text": "na"
+              }
+            ]
+          },
+          {
+            "end_cs": 126,
+            "id": "l2",
+            "review": false,
+            "start_cs": 80,
+            "text": "kana",
+            "units": [
+              {
+                "end_cs": 102,
+                "id": "l2:u1",
+                "rest": false,
+                "start_cs": 80,
+                "text": "ka"
+              },
+              {
+                "end_cs": 126,
+                "id": "l2:u2",
+                "rest": false,
+                "start_cs": 104,
+                "text": "na"
+              }
+            ]
+          }
+        ],
+        "recording_id": "repeated"
+      },
+      "status": "valid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 1,
+        "units": 4
+      },
+      "errors": [
+        "japanese_explicit_boundary"
+      ],
+      "path": "default",
+      "prediction_lines": null,
+      "recording_id": "japanese_pipe_unsupported",
+      "reference": null,
+      "status": "invalid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 1,
+        "units": 4
+      },
+      "errors": [
+        "japanese_explicit_boundary"
+      ],
+      "path": "fusion_disabled",
+      "prediction_lines": null,
+      "recording_id": "japanese_pipe_unsupported",
+      "reference": null,
+      "status": "invalid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 1,
+        "units": 4
+      },
+      "errors": [
+        "japanese_explicit_boundary"
+      ],
+      "path": "enhancement_unavailable",
+      "prediction_lines": null,
+      "recording_id": "japanese_pipe_unsupported",
+      "reference": null,
+      "status": "invalid"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 0,
+        "units": 0
+      },
+      "errors": [
+        "invalid_input"
+      ],
+      "path": "default",
+      "prediction_lines": null,
+      "recording_id": "explicit_rest_unsupported",
+      "reference": null,
+      "status": "rejected"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 0,
+        "units": 0
+      },
+      "errors": [
+        "invalid_input"
+      ],
+      "path": "fusion_disabled",
+      "prediction_lines": null,
+      "recording_id": "explicit_rest_unsupported",
+      "reference": null,
+      "status": "rejected"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 0,
+        "units": 0
+      },
+      "errors": [
+        "invalid_input"
+      ],
+      "path": "enhancement_unavailable",
+      "prediction_lines": null,
+      "recording_id": "explicit_rest_unsupported",
+      "reference": null,
+      "status": "rejected"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 0,
+        "units": 0
+      },
+      "errors": [
+        "invalid_input"
+      ],
+      "path": "default",
+      "prediction_lines": null,
+      "recording_id": "mixed_anchor_unsupported",
+      "reference": null,
+      "status": "rejected"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 0,
+        "units": 0
+      },
+      "errors": [
+        "invalid_input"
+      ],
+      "path": "fusion_disabled",
+      "prediction_lines": null,
+      "recording_id": "mixed_anchor_unsupported",
+      "reference": null,
+      "status": "rejected"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 0,
+        "units": 0
+      },
+      "errors": [
+        "invalid_input"
+      ],
+      "path": "enhancement_unavailable",
+      "prediction_lines": null,
+      "recording_id": "mixed_anchor_unsupported",
+      "reference": null,
+      "status": "rejected"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 0,
+        "units": 0
+      },
+      "errors": [
+        "empty_input"
+      ],
+      "path": "default",
+      "prediction_lines": null,
+      "recording_id": "empty",
+      "reference": null,
+      "status": "rejected"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 0,
+        "units": 0
+      },
+      "errors": [
+        "empty_input"
+      ],
+      "path": "fusion_disabled",
+      "prediction_lines": null,
+      "recording_id": "empty",
+      "reference": null,
+      "status": "rejected"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 0,
+        "units": 0
+      },
+      "errors": [
+        "empty_input"
+      ],
+      "path": "enhancement_unavailable",
+      "prediction_lines": null,
+      "recording_id": "empty",
+      "reference": null,
+      "status": "rejected"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 0,
+        "units": 0
+      },
+      "errors": [
+        "insufficient_audio"
+      ],
+      "path": "default",
+      "prediction_lines": null,
+      "recording_id": "too_short",
+      "reference": null,
+      "status": "rejected"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 0,
+        "units": 0
+      },
+      "errors": [
+        "insufficient_audio"
+      ],
+      "path": "fusion_disabled",
+      "prediction_lines": null,
+      "recording_id": "too_short",
+      "reference": null,
+      "status": "rejected"
+    },
+    {
+      "counts": {
+        "check_lines": 0,
+        "lines": 0,
+        "units": 0
+      },
+      "errors": [
+        "insufficient_audio"
+      ],
+      "path": "enhancement_unavailable",
+      "prediction_lines": null,
+      "recording_id": "too_short",
+      "reference": null,
+      "status": "rejected"
+    }
+  ],
+  "schema": "with-lyrics-baseline-golden-v1"
+}

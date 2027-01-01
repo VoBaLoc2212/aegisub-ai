@@ -8,7 +8,7 @@ const read = name => fs.readFileSync(path.join(__dirname, "../frontend", name), 
 const js = read("studio.js");
 const submitSource = js.slice(js.indexOf("async function submit("), js.indexOf("async function openJob("));
 
-async function generate(lyrics, format) {
+async function generate(lyrics, format, fusion=true) {
   const uploads = [], alerts = [], fields = {};
   const $ = id => fields[id] ??= {};
   $("lyrics").value = lyrics;
@@ -17,7 +17,7 @@ async function generate(lyrics, format) {
   $("track").value = "1";
   $("timingModel").value = "timing-default";
   $("device").value = "cpu";
-  $("manualFusion").checked = true;
+  $("manualFusion").checked = fusion;
   const noop = () => {};
   const submit = vm.runInNewContext(submitSource + "\nsubmit", {
     $, FormData, state: {ready:true, key:"demo", file:new Blob(), files:new Map()},
@@ -51,4 +51,38 @@ test("New Studio jobs always align supplied lyrics with timing controls", async 
     for (const key of ["size","lyrics_model","refine","phrase_end","calibrate","recover"])
       assert.equal(form.has(key),false);
   }
+});
+
+test("TXT decoding retains supplied exact units; submission trims only outer whitespace", async () => {
+  const fields = {lyrics:{value:""}}, alerts=[];
+  const readSource = js.slice(js.indexOf("async function readLyrics("), js.indexOf("function jobMode("));
+  const readLyrics = vm.runInNewContext(readSource + "\nreadLyrics", {
+    $:id=>fields[id]??={}, TextDecoder, extension:name=>name.split(".").pop(),
+    updateLyrics:()=>{}, notify:id=>alerts.push(id), tx:id=>id
+  });
+  const body = "\uFEFF  ka|na\n\nmi|ra|i  ";
+  await readLyrics({name:"fixture.txt",size:Buffer.byteLength(body),arrayBuffer:async()=>Buffer.from(body)});
+  assert.equal(fields.lyrics.value,"  ka|na\n\nmi|ra|i  ");
+  assert.deepEqual(alerts,["notice.lyrics_loaded"]);
+  const loaded = await generate(fields.lyrics.value,"romaji",false);
+  assert.equal(loaded.uploads[0].get("lyrics"),"ka|na\n\nmi|ra|i");
+  assert.equal(loaded.uploads[0].get("manual_fusion"),"false");
+  assert.equal(loaded.uploads[0].get("track"),"1");
+});
+
+test("legacy recognition job reopens through saved artifact without uploading or rerunning ASR", async () => {
+  const fields={}, calls=[], state={seq:7,files:new Map()};
+  const openSource = js.slice(js.indexOf("async function openJob("), js.indexOf("function renderJob("));
+  const loadResult = async (id,seq)=>calls.push([id,seq,"result"]);
+  const openJob = vm.runInNewContext(openSource + "\nopenJob", {
+    state,$:id=>fields[id]??={},stopPoll:()=>{},clearResult:()=>{},showFile:()=>{},
+    upsertJob:()=>{},renderJob:()=>{},loadResult,terminal:new Set(["succeeded"]),tx:id=>id,
+    notify:id=>calls.push(id),
+  });
+  for (const mode of ["auto_romaji","multilingual"]) {
+    const job={id:mode,status:"succeeded",kind:"subtitles",params:{mode}};
+    await openJob(job.id,job);
+    assert.equal(state.job,job);
+  }
+  assert.deepEqual(calls,[["auto_romaji",7,"result"],["multilingual",7,"result"]]);
 });
