@@ -73,3 +73,65 @@ test("karaoke mode and status share the video transport surface",()=>{
   assert.match(transport,/<span id="karaokePreviewStatus"/);
   assert.equal((html.match(/id="karaokePreviewControls"/g)||[]).length,1);
 });
+
+test("playback interval index uses exact half-open spans and deterministic original order",()=>{
+  const c=fixture().context,lines=[{start:150,end:300},{start:50,end:150},{start:100,end:200},{start:300,end:350},
+    {start:200,end:200},{start:-1,end:90},{start:400,end:450},{start:29,end:50}];
+  const index=c.buildPlaybackIndex(lines),hit=cs=>Array.from(c.playbackHits(index,cs),s=>s.index);
+  assert.deepEqual(hit(29),[7]);assert.deepEqual(hit(49.999),[7]);assert.deepEqual(hit(50),[1]);
+  assert.deepEqual(hit(99.999),[1]);assert.deepEqual(hit(100),[1,2]);
+  assert.deepEqual(hit(150),[0,2]);assert.deepEqual(hit(200),[0]);
+  assert.deepEqual(hit(300),[3]);assert.deepEqual(hit(350),[]);assert.deepEqual(hit(400),[6]);
+  assert.deepEqual(hit(450),[]);assert.deepEqual(hit(null),[]);assert.deepEqual(hit(NaN),[]);
+  // Unsorted, nested, overlapping intervals compare against a brute oracle.
+  const large=Array.from({length:2048},(_,i)=>{const start=(i*137)%4000;return {start,end:start+1+(i*17)%250}});
+  const tree=c.buildPlaybackIndex(large);
+  for(let t=0;t<4300;t+=7)assert.deepEqual(Array.from(c.playbackHits(tree,t),s=>s.index),
+    large.flatMap((s,i)=>s.start<=t&&t<s.end?[i]:[]));
+});
+test("media clock rejects missing/error/unready state but preserves exact centisecond boundaries",()=>{
+  const c=fixture().context,media={currentTime:.29,readyState:1,paused:true};
+  assert.equal(c.currentMediaPosition(media),29);
+  assert.equal(c.currentMediaPosition({...media,currentTime:1.499999}),149.9999);
+  for(const bad of [null,{...media,readyState:0},{...media,error:{code:4}},{...media,currentTime:Infinity},{...media,currentTime:-1}])
+    assert.equal(c.currentMediaPosition(bad),null);
+});
+test("visible playback rows update only changed nodes, preserve selection and clear gaps/ended",()=>{
+  const c=fixture().context;
+  vm.runInContext("globalThis.bindPlayback=(lines,rows,player)=>{state.result={lines};state.player=player;resetPlaybackRows();playbackVisibleRows=new Map(rows)};globalThis.setEnded=v=>state.player.ended=v;",c);
+  const createRow=selected=>{
+    const attrs={},classes=new Set(selected?["selected"]:[]),css={},writes=[];
+    const row={classList:{add:k=>{classes.add(k);writes.push(k)},remove:k=>{classes.delete(k);writes.push(k)}},
+      style:{setProperty:(k,v)=>{css[k]=v;writes.push(k)},removeProperty:k=>{delete css[k];writes.push(k)}},
+      setAttribute:(k,v)=>{attrs[k]=v;writes.push(k)},removeAttribute:k=>{delete attrs[k];writes.push(k)}};
+    const marker={attrs:{"aria-hidden":"true"},setAttribute(k,v){this.attrs[k]=v;writes.push(k)}};
+    return {row,pointer:marker,attrs,classes,css,writes};
+  };
+  const lines=[{start:50,end:150},{start:100,end:200},{start:300,end:400}];
+  const a=createRow(false),b=createRow(true),d=createRow(false);
+  c.bindPlayback(lines,[[0,a],[1,b],[2,d]],{paused:true,ended:false});
+  c.updatePlaybackRows(125);
+  assert.ok(a.classes.has("playback-active"));assert.ok(b.classes.has("playback-active"));assert.ok(b.classes.has("selected"));
+  assert.equal(a.attrs["aria-current"],"time");assert.equal(b.attrs["aria-current"],undefined);
+  assert.equal(a.css["--playback-progress"],"75.00%");assert.equal(b.css["--playback-progress"],"25.00%");
+  assert.equal(b.pointer.attrs["aria-hidden"],"false");assert.equal(d.writes.length,0);
+  const count=a.writes.length+b.writes.length;c.updatePlaybackRows(125);assert.equal(a.writes.length+b.writes.length,count);
+  c.updatePlaybackRows(150);assert.ok(!a.classes.has("playback-active"));assert.equal(b.attrs["aria-current"],"time");
+  c.updatePlaybackRows(200);assert.ok(!b.classes.has("playback-active"));assert.ok(b.classes.has("selected"));assert.equal(b.attrs["aria-current"],undefined);
+  c.updatePlaybackRows(300);assert.ok(d.classes.has("playback-active"));c.setEnded(true);c.updatePlaybackRows(301);assert.ok(!d.classes.has("playback-active"));
+  // Filter rebuild: only visible row participates; no implicit selected change.
+  const filtered=createRow(true);c.bindPlayback(lines,[[1,filtered]],{paused:true,ended:false});c.updatePlaybackRows(125);
+  assert.equal(filtered.attrs["aria-current"],"time");assert.ok(filtered.classes.has("selected"));
+  c.updatePlaybackRows(null);assert.ok(!filtered.classes.has("playback-active"));assert.ok(filtered.classes.has("selected"));
+});
+test("playback animation is not disabled when karaoke caption preview is off",()=>{
+  const f=fixture(),c=f.context,scheduled=[];
+  c.requestAnimationFrame=callback=>{scheduled.push(callback);return scheduled.length};
+  c.cancelAnimationFrame=()=>{};
+  vm.runInContext("globalThis.preparePlayback=player=>{state.player=player;state.result={lines:[]};};updatePlaybackPosition=()=>{};updateCaption=()=>{};",c);
+  const media={currentTime:1.2,readyState:1,paused:false,ended:false};
+  c.preparePlayback(media);f.node("karaokePreviewMode").value="off";
+  c.requestCaptionFrame();assert.equal(scheduled.length,1);
+  scheduled[0]();assert.equal(scheduled.length,2);
+  media.paused=true;scheduled[1]();assert.equal(scheduled.length,2);
+});

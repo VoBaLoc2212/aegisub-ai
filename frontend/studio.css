@@ -411,3 +411,14 @@ dialog.feedback-review{width:min(94vw,960px);max-width:94vw;max-height:92dvh;ove
 @media(max-width:650px){dialog.feedback-review{padding:12px}.feedback-compare{grid-template-columns:1fr}.feedback-options select{width:100%}.feedback-actions button{white-space:normal}}
 /* Aegisub-style karaoke row icon; text itself remains unchanged. */
 #lineRows .karaoke-row-mark{display:inline-block;margin-inline-start:0.35em;font-weight:700;color:inherit;unicode-bidi:isolate}
+
+/* The active playback row is a separate overlay/state from review selection. */
+#lineRows{--playback-accent:#76ddc2;--playback-row:#1f3c3b;--playback-selected:#284f58}
+:root:not([data-theme="dark"]) #lineRows{--playback-accent:#20785e;--playback-row:#e3f3eb;--playback-selected:#cce8e2}
+#lineRows tr.playback-active{background:var(--playback-row)}
+#lineRows tr.selected.playback-active{background:var(--playback-selected)}
+#lineRows td:first-child{position:relative;white-space:nowrap}
+#lineRows .playback-row-indicator{display:inline-block;visibility:hidden;width:.85em;color:var(--playback-accent);font-weight:800;unicode-bidi:isolate}
+#lineRows tr.playback-active .playback-row-indicator{visibility:visible}
+#lineRows tr.playback-active td:first-child::after{content:"";position:absolute;pointer-events:none;bottom:1px;left:0;width:var(--playback-progress,0%);height:2px;background:var(--playback-accent)}
+@media(prefers-reduced-motion:reduce){#lineRows .playback-row-indicator,#lineRows tr.playback-active td:first-child::after{animation:none;transition:none}}
