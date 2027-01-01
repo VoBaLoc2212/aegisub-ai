@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F8 synthetic blind comparison lab</title>
+<link rel="stylesheet" href="f8_preference_demo.css">
+<script defer src="f8_preference_lab.js"></script>
+<script defer src="f8_synthetic_cases.js"></script>
+<script defer src="f8_preference_demo.js"></script>
+</head>
+<body>
+<main>
+<h1>Synthetic blind A/B lab</h1>
+<p class="notice">Local mock only. Invented timing units and two seconds of silence; no real song, model, preference capture, upload, storage, training or serving change. This page is not part of Studio.</p>
+<button id="start" type="button">Start randomized comparison</button>
+<p id="status" role="status" aria-live="polite">No comparison active.</p>
+<section id="comparison" hidden>
+  <h2 id="interval">Common interval</h2>
+  <p>Both sides use the same generated audio object and interval. Candidate identities, incumbent and model roles are hidden until confirmation.</p>
+  <div class="sides">
+    <article><h3>A</h3><div id="timingA" class="timing" aria-label="Timing A"></div><button type="button" id="playA" disabled>Play A</button></article>
+    <article><h3>B</h3><div id="timingB" class="timing" aria-label="Timing B"></div><button type="button" id="playB" disabled>Play B</button></article>
+  </div>
+  <audio id="player" preload="metadata" hidden></audio>
+  <button type="button" id="stop">Stop audition</button>
+  <fieldset>
+    <legend>Explicit mock decision</legend>
+    <label>Choice <select id="decision"><option value="">Choose…</option><option value="preferred_a">Prefer A</option><option value="preferred_b">Prefer B</option><option value="tie">Tie / equally suitable</option><option value="neither">Neither is suitable</option><option value="uncertain">Uncertain / insufficient evidence</option><option value="skip">Skip</option></select></label>
+    <label>Reason <select id="reason"><option value="">Choose…</option></select></label>
+    <label class="check"><input id="approval" type="checkbox"> Approve this explicit local synthetic choice (not consent to train).</label>
+    <button type="button" id="record" disabled>Confirm mock choice</button>
+    <button type="button" id="cancel">Cancel comparison</button>
+  </fieldset>
+</section>
+<section id="receipt" hidden>
+  <h2>Mock receipt (memory only)</h2>
+  <pre id="receiptText"></pre>
+  <label class="check"><input type="checkbox" id="withdrawApproval"> Confirm withdrawal of this mock receipt.</label>
+  <button type="button" id="withdraw" disabled>Withdraw mock choice</button>
+</section>
+</main>
+</body>
+</html>
