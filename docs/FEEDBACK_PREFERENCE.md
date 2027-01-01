@@ -220,3 +220,16 @@ the heavy dispatcher is active; the standalone mock is implemented and
 syntax/logic tested, not a claimed browser-runtime receipt. Existing
 Studio/F0/F5 code and asset allowlists are unchanged. No data, model,
 holdout, actual fit or real collection is touched.
+
+Optional actual standalone Chrome smoke (run after heavy dispatcher
+finishes, from this same isolated worktree):
+
+    node tests/f8_preference_smoke.cjs
+
+This harness uses a fresh local Chrome profile under worktree outputs,
+opens the example via file URI (not Studio/backend), drives native
+keyboard A/B controls, checks interrupted/completed common auditions,
+separate approval, tie, withdrawal, duplicate guard and uncertain.
+Persistence/network APIs are instrumented to reject any use; page
+network requests must be file/blob/data only. No production server
+or actual record is used. Syntax checked; runtime result pending.
