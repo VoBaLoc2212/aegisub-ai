@@ -161,3 +161,13 @@ Private evidence: `outputs/studio-build/browser-1798722950113/report.json`
 and `outputs/studio-build/whisper-assets.json` (copy verification).
 No personal recording, lyrics, model, API key or generated subtitle is
 included in version control.
+
+## Classic Aegisub-inspired palette
+
+The owner preferred the original Studio layout over the experimental desktop
+workbench. The existing sidebar, input/preview cards, results grid, export
+controls and responsive breakpoints remain unchanged. The visual theme now
+uses neutral light-gray panels, white form fields, blue selection and a dark
+media/timeline area inspired by a traditional desktop subtitle editor.
+Only palette CSS and canvas drawing colors change; all Generate, CHECK,
+preview, history and export behavior remain as before.
