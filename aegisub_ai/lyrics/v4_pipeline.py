@@ -159,6 +159,8 @@ def evaluate(run,args,state=None):
             call("aegisub_ai.lyrics.v4_eval",cmd)
         lock=read(run/"locked.json")
         if not isinstance(lock,dict):raise ValueError("Validation has not published a frozen lock")
+        if "dataset_context" in lock:
+            raise ValueError("Explicit dataset candidates require direct v4_eval commands; pipeline auto-test disabled")
         eligible=lock_eligible(lock)
         diagnostic=bool(lock.get("diagnostic") or lock.get("diagnostic_failed_validation"))
         # Do not open the frozen test solely to search alternative settings.
