@@ -598,3 +598,7 @@ no feedback record or request is created. #101 adds the review UI.
 The existing per-job saved timeline key remains the only persistent
 copy; legacy/imported saves remain readable but unpaired, and current
 source receipts are not evidence of training eligibility.
+
+The offline comparison and scope projection adapter is described in
+[FEEDBACK_DIFF.md](FEEDBACK_DIFF.md). Relations are visible to the future
+review UI, not automatically selected, submitted or training-eligible.

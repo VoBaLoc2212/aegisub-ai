@@ -1,0 +1,1162 @@
+[
+  {
+    "name": "identical_payload",
+    "source": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 10,
+          "end_cs": 110,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 50,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        },
+        {
+          "start_cs": 130,
+          "end_cs": 230,
+          "text": "demo",
+          "units": []
+        }
+      ]
+    },
+    "edited": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 10,
+          "end_cs": 110,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 50,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        },
+        {
+          "start_cs": 130,
+          "end_cs": 230,
+          "text": "demo",
+          "units": []
+        }
+      ]
+    },
+    "source_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "edited_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "expected": {
+      "operations": [
+        "unchanged",
+        "unchanged"
+      ],
+      "changed": 0,
+      "ambiguous": 0
+    }
+  },
+  {
+    "name": "signed_timing_unit_gap",
+    "source": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 10,
+          "end_cs": 110,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 50,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        },
+        {
+          "start_cs": 130,
+          "end_cs": 230,
+          "text": "demo",
+          "units": []
+        }
+      ]
+    },
+    "edited": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 8,
+          "end_cs": 120,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 55,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 62,
+              "end_cs": 108,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        },
+        {
+          "start_cs": 130,
+          "end_cs": 230,
+          "text": "demo",
+          "units": []
+        }
+      ]
+    },
+    "source_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "edited_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "expected": {
+      "operations": [
+        "timing",
+        "unchanged"
+      ],
+      "changed": 1,
+      "ambiguous": 0
+    }
+  },
+  {
+    "name": "unicode_text_replacement",
+    "source": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 0,
+          "end_cs": 100,
+          "text": "音か́ 😀",
+          "units": [
+            {
+              "start_cs": 0,
+              "end_cs": 50,
+              "text": "音か́ ",
+              "rest": false
+            },
+            {
+              "start_cs": 50,
+              "end_cs": 100,
+              "text": "😀",
+              "rest": false
+            }
+          ]
+        }
+      ]
+    },
+    "edited": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 0,
+          "end_cs": 100,
+          "text": "音か́ 😃",
+          "units": [
+            {
+              "start_cs": 0,
+              "end_cs": 50,
+              "text": "音か́ ",
+              "rest": false
+            },
+            {
+              "start_cs": 50,
+              "end_cs": 100,
+              "text": "😃",
+              "rest": false
+            }
+          ]
+        }
+      ]
+    },
+    "source_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "edited_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "expected": {
+      "operations": [
+        "text"
+      ],
+      "changed": 1,
+      "ambiguous": 0
+    }
+  },
+  {
+    "name": "exact_split",
+    "source": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 0,
+          "end_cs": 200,
+          "text": "ta na",
+          "units": []
+        }
+      ]
+    },
+    "edited": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 0,
+          "end_cs": 100,
+          "text": "ta ",
+          "units": []
+        },
+        {
+          "start_cs": 100,
+          "end_cs": 200,
+          "text": "na",
+          "units": []
+        }
+      ]
+    },
+    "source_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "edited_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "expected": {
+      "operations": [
+        "split"
+      ],
+      "changed": 1,
+      "ambiguous": 0
+    }
+  },
+  {
+    "name": "exact_merge",
+    "source": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 0,
+          "end_cs": 100,
+          "text": "ta ",
+          "units": []
+        },
+        {
+          "start_cs": 100,
+          "end_cs": 200,
+          "text": "na",
+          "units": []
+        }
+      ]
+    },
+    "edited": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 0,
+          "end_cs": 200,
+          "text": "ta na",
+          "units": []
+        }
+      ]
+    },
+    "source_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "edited_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "expected": {
+      "operations": [
+        "merge"
+      ],
+      "changed": 1,
+      "ambiguous": 0
+    }
+  },
+  {
+    "name": "insertion_between_anchors",
+    "source": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 10,
+          "end_cs": 110,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 50,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        },
+        {
+          "start_cs": 300,
+          "end_cs": 400,
+          "text": "tail",
+          "units": []
+        }
+      ]
+    },
+    "edited": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 10,
+          "end_cs": 110,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 50,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        },
+        {
+          "start_cs": 130,
+          "end_cs": 230,
+          "text": "demo",
+          "units": []
+        },
+        {
+          "start_cs": 300,
+          "end_cs": 400,
+          "text": "tail",
+          "units": []
+        }
+      ]
+    },
+    "source_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "edited_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "expected": {
+      "operations": [
+        "unchanged",
+        "insert",
+        "unchanged"
+      ],
+      "changed": 1,
+      "ambiguous": 0
+    }
+  },
+  {
+    "name": "removal_between_anchors",
+    "source": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 10,
+          "end_cs": 110,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 50,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        },
+        {
+          "start_cs": 130,
+          "end_cs": 230,
+          "text": "demo",
+          "units": []
+        },
+        {
+          "start_cs": 300,
+          "end_cs": 400,
+          "text": "tail",
+          "units": []
+        }
+      ]
+    },
+    "edited": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 10,
+          "end_cs": 110,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 50,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        },
+        {
+          "start_cs": 300,
+          "end_cs": 400,
+          "text": "tail",
+          "units": []
+        }
+      ]
+    },
+    "source_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "edited_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "expected": {
+      "operations": [
+        "unchanged",
+        "remove",
+        "unchanged"
+      ],
+      "changed": 1,
+      "ambiguous": 0
+    }
+  },
+  {
+    "name": "repeated_text_tie",
+    "source": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 0,
+          "end_cs": 100,
+          "text": "la",
+          "units": []
+        },
+        {
+          "start_cs": 100,
+          "end_cs": 200,
+          "text": "la",
+          "units": []
+        }
+      ]
+    },
+    "edited": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 50,
+          "end_cs": 150,
+          "text": "la",
+          "units": []
+        }
+      ]
+    },
+    "source_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "edited_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "expected": {
+      "operations": [
+        "timing",
+        "remove"
+      ],
+      "changed": 2,
+      "ambiguous": 2
+    }
+  },
+  {
+    "name": "many_to_many_restructure",
+    "source": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 0,
+          "end_cs": 100,
+          "text": "ta",
+          "units": []
+        },
+        {
+          "start_cs": 100,
+          "end_cs": 200,
+          "text": "na ka",
+          "units": []
+        }
+      ]
+    },
+    "edited": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 0,
+          "end_cs": 140,
+          "text": "ta na",
+          "units": []
+        },
+        {
+          "start_cs": 140,
+          "end_cs": 200,
+          "text": "ka",
+          "units": []
+        }
+      ]
+    },
+    "source_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "edited_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "expected": {
+      "operations": [
+        "restructure"
+      ],
+      "changed": 1,
+      "ambiguous": 1
+    }
+  },
+  {
+    "name": "literal_timed_rest",
+    "source": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 0,
+          "end_cs": 100,
+          "text": "Hi ru",
+          "units": [
+            {
+              "start_cs": 0,
+              "end_cs": 30,
+              "text": "Hi",
+              "rest": false
+            },
+            {
+              "start_cs": 30,
+              "end_cs": 50,
+              "text": " ",
+              "rest": true
+            },
+            {
+              "start_cs": 50,
+              "end_cs": 100,
+              "text": "ru",
+              "rest": false
+            }
+          ]
+        }
+      ]
+    },
+    "edited": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 0,
+          "end_cs": 100,
+          "text": "Hi ru",
+          "units": [
+            {
+              "start_cs": 0,
+              "end_cs": 30,
+              "text": "Hi",
+              "rest": false
+            },
+            {
+              "start_cs": 30,
+              "end_cs": 60,
+              "text": " ",
+              "rest": true
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "ru",
+              "rest": false
+            }
+          ]
+        }
+      ]
+    },
+    "source_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "edited_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "expected": {
+      "operations": [
+        "rest"
+      ],
+      "changed": 1,
+      "ambiguous": 0
+    }
+  },
+  {
+    "name": "check_only",
+    "source": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 10,
+          "end_cs": 110,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 50,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        }
+      ]
+    },
+    "edited": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 10,
+          "end_cs": 110,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 50,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        }
+      ]
+    },
+    "source_status": [
+      {
+        "status": "CHECK",
+        "reason_codes": [
+          "UNIT_DURATION"
+        ]
+      }
+    ],
+    "edited_status": [
+      {
+        "status": "EDITED",
+        "reason_codes": []
+      }
+    ],
+    "expected": {
+      "operations": [
+        "status_only"
+      ],
+      "changed": 0,
+      "ambiguous": 0
+    }
+  },
+  {
+    "name": "source_unit_whitespace_mismatch",
+    "source": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 0,
+          "end_cs": 100,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 0,
+              "end_cs": 40,
+              "text": " ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 40,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        }
+      ]
+    },
+    "edited": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 0,
+          "end_cs": 120,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 0,
+              "end_cs": 40,
+              "text": " ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 40,
+              "end_cs": 120,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        }
+      ]
+    },
+    "source_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "edited_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "expected": {
+      "operations": [
+        "timing"
+      ],
+      "changed": 1,
+      "ambiguous": 0
+    }
+  },
+  {
+    "name": "duplicate_identical_noop",
+    "source": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 10,
+          "end_cs": 110,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 50,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        },
+        {
+          "start_cs": 10,
+          "end_cs": 110,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 50,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        }
+      ]
+    },
+    "edited": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 10,
+          "end_cs": 110,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 50,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        },
+        {
+          "start_cs": 10,
+          "end_cs": 110,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 50,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        }
+      ]
+    },
+    "source_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "edited_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "expected": {
+      "operations": [
+        "unchanged",
+        "unchanged"
+      ],
+      "changed": 0,
+      "ambiguous": 0
+    }
+  },
+  {
+    "name": "reordered_rows",
+    "source": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 10,
+          "end_cs": 110,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 50,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        },
+        {
+          "start_cs": 130,
+          "end_cs": 230,
+          "text": "demo",
+          "units": []
+        }
+      ]
+    },
+    "edited": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 130,
+          "end_cs": 230,
+          "text": "demo",
+          "units": []
+        },
+        {
+          "start_cs": 10,
+          "end_cs": 110,
+          "text": "ka na",
+          "units": [
+            {
+              "start_cs": 10,
+              "end_cs": 50,
+              "text": "ka ",
+              "rest": false
+            },
+            {
+              "start_cs": 60,
+              "end_cs": 100,
+              "text": "na",
+              "rest": false
+            }
+          ]
+        }
+      ]
+    },
+    "source_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "edited_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      },
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "expected": {
+      "operations": [
+        "remove",
+        "unchanged",
+        "insert"
+      ],
+      "changed": 2,
+      "ambiguous": 3
+    }
+  },
+  {
+    "name": "different_text_uncertain",
+    "source": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 0,
+          "end_cs": 100,
+          "text": "ta",
+          "units": []
+        }
+      ]
+    },
+    "edited": {
+      "format": "studio-subtitle-v1",
+      "lines": [
+        {
+          "start_cs": 0,
+          "end_cs": 100,
+          "text": "zzz",
+          "units": []
+        }
+      ]
+    },
+    "source_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "edited_status": [
+      {
+        "status": "OK",
+        "reason_codes": []
+      }
+    ],
+    "expected": {
+      "operations": [
+        "text"
+      ],
+      "changed": 1,
+      "ambiguous": 1
+    }
+  }
+]
