@@ -214,10 +214,7 @@ node --test tests/f8_preference.test.cjs
 candidate/context/authority validation, unit/rest identity, equal completed
 audition, separate approval, tie/neither/uncertain/skip, duplicate and
 withdrawal, human/agent separation, shape and production isolation.
-The existing required CI gains one dedicated Node command. No Chrome
-runtime or full Python suite is run in this isolated preparation while
-the heavy dispatcher is active; the standalone mock is implemented and
-syntax/logic tested, not a claimed browser-runtime receipt. Existing
+The existing required CI gains one dedicated Node command. The initial isolated preparation ran only syntax/logic tests while the heavy dispatcher was active. The actual isolated Chrome verification is recorded below; full Python is deferred to required CI. Existing
 Studio/F0/F5 code and asset allowlists are unchanged. No data, model,
 holdout, actual fit or real collection is touched.
 
@@ -232,4 +229,4 @@ keyboard A/B controls, checks interrupted/completed common auditions,
 separate approval, tie, withdrawal, duplicate guard and uncertain.
 Persistence/network APIs are instrumented to reject any use; page
 network requests must be file/blob/data only. No production server
-or actual record is used. Syntax checked; runtime result pending.
+or actual record is used. Actual isolated Chrome passed 10/10 checks after rebasing onto #104 merge 23b8281c7d1d7031986b910ca767764ec671717a: standalone file, blind common interval, interrupted audition blocked, equal bounded A/B, keyboard separate approval tie, explicit withdrawal redaction, duplicate after withdrawal blocked, keyboard uncertain with no vote, zero persistence/network/production route, and zero runtime exceptions. No real data or backend was used.
