@@ -682,3 +682,7 @@ review UI, not automatically selected, submitted or training-eligible.
 ## ASS track preview
 
 Open ASS discovers local karaoke/plain tracks with explicit selection and exclusion reasons. See [ASS track preview](ASS_TRACK_PREVIEW.md).
+
+## Personal display timing
+
+Optional, explicit browser-only display preferences and A/B copy export; no acoustic labels or model updates. See [personal timing profile](PERSONAL_TIMING_PROFILE.md).
