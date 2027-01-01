@@ -1738,16 +1738,28 @@ async function openManual(fromJob){
     if(!lines.length){hint(t("Hãy nhập ít nhất một câu.","Enter at least one line."),"error");return false}
     grid();return true;
   }
-  q("Import").onclick=()=>{if(requireNoSplit())q("File").click()};
+  let importBusy=false;
+  q("Import").onclick=()=>{if(!importBusy&&requireNoSplit())q("File").click()};
   q("File").onchange=async e=>{
     const f=e.target.files[0];e.target.value="";
-    if(!f||!requireNoSplit()||!await safe())return;
+    if(!f||importBusy||!requireNoSplit())return;
+    importBusy=true;q("Import").disabled=true;
+    const stillCurrent=()=>dialog.open&&state.job?.id===jobId&&!state.retry;
     try{
-      if(f.size>5*1024*1024)throw Error();
-      const imported=editReadASS(new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer()));
-      if(!dialog.open||!await confirmInApp(t("Chỉ nhập lời và timing. Kiểu chữ, layer và metadata gốc không được xuất lại. Tiếp tục?","Import text and timing only? Style, layers and metadata will not be preserved."),{destructive:true}))return;
+      if(f.size>StudioAssTracks.LIMITS.bytes)throw Object.assign(Error("file_budget"),{code:"file_budget"});
+      const report=StudioAssTracks.parse(new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer()));
+      if(!stillCurrent())return;
+      clearPlayback();media.pause();
+      const chosen=await StudioAssTrackPreview.preview(report,t,editStamp);
+      if(!chosen||!stillCurrent()||!requireNoSplit())return;
+      const imported=StudioAssTracks.selection(report,chosen).rows;
+      if(!imported.every(editValid))throw Object.assign(Error("invalid_editor_rows"),{code:"invalid_editor_rows"});
+      if(!await safe()||!stillCurrent())return;
       savedOrigin="imported";record(imported,0);load();
-    }catch{if(dialog.open)hint(t("Cần ASS UTF-8 dưới 5 MiB, lời thường hoặc thẻ k/kf, không hiệu ứng.","Use UTF-8 ASS up to 5 MiB, plain or k/kf tags without effects."),"error")}
+      hint(t("Đã nhập track. Kiểm tra rồi Lưu thay đổi.","Track imported. Review it, then Save changes."),"success");
+    }catch(error){if(stillCurrent())hint(t("Không thể đọc ASS UTF-8 hợp lệ trong giới hạn 5 MiB. Timeline vẫn giữ nguyên.","Cannot read a valid UTF-8 ASS within the 5 MiB limit. Timeline unchanged.")+
+      (typeof error?.code==="string"?" ("+error.code+")":""),"error")}
+    finally{importBusy=false;if(dialog.open)q("Import").disabled=false}
   };
   q("Export").onclick=async()=>{
     if(!await validAll())return;

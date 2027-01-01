@@ -3,7 +3,7 @@
 # The frontend has no ML libraries, media, or access to persistent job storage.
 FROM nginx:1.28-alpine AS frontend
 COPY docker/nginx.conf /etc/nginx/nginx.conf
-COPY --chown=101:101 frontend/studio.css frontend/studio.js frontend/i18n.js frontend/feedback_contract.js frontend/feedback_snapshot.js frontend/feedback_diff.js frontend/feedback_ui.js /srv/studio/
+COPY --chown=101:101 frontend/studio.css frontend/studio.js frontend/i18n.js frontend/feedback_contract.js frontend/feedback_snapshot.js frontend/feedback_diff.js frontend/feedback_ui.js frontend/ass_tracks.js frontend/ass_track_preview.js /srv/studio/
 # Only the exact supported interface catalogs, never arbitrary frontend files.
 COPY --chown=101:101 frontend/locales/ar.json \
     frontend/locales/be.json \

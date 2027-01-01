@@ -422,3 +422,14 @@ dialog.feedback-review{width:min(94vw,960px);max-width:94vw;max-height:92dvh;ove
 #lineRows tr.playback-active .playback-row-indicator{visibility:visible}
 #lineRows tr.playback-active td:first-child::after{content:"";position:absolute;pointer-events:none;bottom:1px;left:0;width:var(--playback-progress,0%);height:2px;background:var(--playback-accent)}
 @media(prefers-reduced-motion:reduce){#lineRows .playback-row-indicator,#lineRows tr.playback-active td:first-child::after{animation:none;transition:none}}
+
+/* Local full ASS track preview, nested above the Manual Editor. */
+dialog.ass-track-preview{width:min(760px,calc(100vw - 2rem));max-width:94vw;max-height:85vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--edge);border-radius:12px;padding:20px;overflow-wrap:anywhere}
+.ass-track-preview::backdrop{background:#0008}
+.ass-track-preview h2{margin:0 0 .75rem}
+.ass-track-preview fieldset{min-width:0;padding:10px;border:1px solid var(--edge)}
+.ass-track-option{padding:8px;border-bottom:1px solid var(--edge)}
+.ass-track-option label{margin-inline-start:.5rem;font-weight:600;cursor:pointer}
+.ass-track-option p,.ass-track-option ul{font-size:.85rem;margin:.3rem 0}
+.ass-track-actions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:12px}
+.ass-track-preview details{margin-top:12px}
