@@ -1,0 +1,89 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict");
+const A=require("../frontend/ass_tracks.js");
+const fmt="Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text";
+const event=(raw,start="0:00:01.00",end="0:00:02.00",style="Romaji",layer=0,name="",effect="")=>
+  "Dialogue: "+[layer,start,end,style,name,0,0,0,effect,raw].join(",");
+const file=(...rows)=>"\uFEFF[Script Info]\nTitle: synthetic\n[V4+ Styles]\n[Events]\nFormat: "+fmt+"\n"+rows.join("\n");
+test("explicit selected karaoke track preserves exact cs, commas, rests and tag variants",()=>{
+  const report=A.parse(file(
+    event("{\\k10}{\\K20}Hi,{\\ko15} {\\kf25}ru{\\k30}"),
+    event("{\\k30}Ta{\\k70}ka","0:00:00.00","0:00:01.00","Romaji",0,"CHECK"),
+    event("Translated example","0:00:01.00","0:00:02.00","English translation"),
+    event("{\\k100}echo","0:00:01.00","0:00:02.00","Effect",1),
+    "Comment: ignored",
+    event("{\\p1}m 0 0","0:00:01.00","0:00:02.00","Shape",2),
+    event("{\\k50\\b1}not stripped"),
+    event("unsupported\\Nbreak"),
+    event("{\\k200}overflow"),
+    event("bad clock","0:61:00.00"),
+    event("scroll","0:00:01.00","0:00:02.00","Romaji",0,"","scroll up")
+  ));
+  assert.equal(report.total,11);assert.equal(report.valid,4);assert.equal(report.excluded.length,7);
+  assert.equal(report.ambiguous,false);assert.equal(report.defaultId,"track-1");
+  assert.deepEqual(report.excludedCounts,{comment:1,drawing:1,mixed_or_malformed_tags:1,unsupported_override:1,invalid_karaoke_duration:1,invalid_line_time:1,event_effect:1});
+  const picked=A.selection(report,report.defaultId);
+  assert.equal(picked.selected,2);assert.equal(picked.other,2);assert.equal(picked.excluded,7);
+  assert.deepEqual(picked.rows,[{start:100,end:200,text:"Hi, ru",words:[
+    {start:110,end:130,text:"Hi,"},{start:130,end:145,text:" ",rest:true},{start:145,end:170,text:"ru"}],review:false},
+    {start:0,end:100,text:"Taka",words:[{start:0,end:30,text:"Ta"},{start:30,end:100,text:"ka"}],review:true}]);
+  assert.deepEqual(report.tracks[0].warnings,{ko_rendering_loss:1,mixed_karaoke_modes:1});
+  picked.rows[0].text="changed";assert.equal(report.tracks[0].rows[0].text,"Hi, ru");
+});
+test("parallel bilingual karaoke and same style different layers need explicit track choice",()=>{
+  const report=A.parse(file(event("{\\k100}Kana"),event("{\\k100}かな","0:00:01.00","0:00:02.00","Japanese"),
+    event("{\\k100}Kana echo","0:00:01.00","0:00:02.00","Romaji",2),event("translation","0:00:01.00","0:00:02.00","English")));
+  assert.equal(report.tracks.length,4);assert.equal(report.defaultId,null);assert.equal(report.ambiguous,true);
+  assert.throws(()=>A.selection(report,null),/choose_track/);
+  assert.match(report.tracks[1].language,/Japanese/);
+  assert.equal(A.selection(report,"track-4").rows[0].text,"translation");
+  assert.equal(report.tracks[3].category,"translation_hint");
+  assert.deepEqual(report.tracks.map(x=>x.layer),[0,0,2,0]);
+});
+test("reordered Events Format, repeated declarations, commas in non-final Text, name and BOM",()=>{
+  const report=A.parse("\uFEFF[Script Info]\r\nTitle: demo\r\n[Events]\r\nFormat: Style, Text, End, Start, Layer, Name\r\n"+
+    "Dialogue: Lyrics,{\\k20}A,B{\\k30} C,0:00:02.50,0:00:02.00,7,EDITED\r\n"+
+    "Format: Layer,End,Start,Style,Text\r\nDialogue: 7,0:00:04.00,0:00:03.00,Lyrics,{\\k100}D,E\r\n");
+  const t=report.tracks[0];assert.deepEqual(t.sourceLines,[5,7]);
+  assert.deepEqual(A.selection(report,t.id).rows,[{start:200,end:250,text:"A,B C",words:[
+    {start:200,end:220,text:"A,B"},{start:220,end:250,text:" C"}],review:false,edited:true},
+    {start:300,end:400,text:"D,E",words:[{start:300,end:400,text:"D,E"}],review:false}]);
+});
+test("plain tracks and effect/translation hints are never chosen automatically",()=>{
+  for(const style of ["Translation","English","FX","Signs","Overlay","KaraokeFX","EnglishTranslation"]){
+    const p=A.parse(file(event("{\\k100}sample","0:00:01.00","0:00:02.00",style)));
+    assert.equal(p.defaultId,null);assert.equal(p.ambiguous,true);
+    assert.equal(A.selection(p,p.tracks[0].id).rows[0].text,"sample");
+  }
+  const p=A.parse(file(event("Plain, exact text")));
+  assert.equal(p.defaultId,null);assert.equal(A.selection(p,p.tracks[0].id).rows[0].text,"Plain, exact text");
+});
+test("rejects invalid encoding, missing or duplicate Events fields, malformed structure and byte/line budgets",()=>{
+  for(const [source,code] of [
+    ["[Events]\nDialogue: x","missing_events_format"],["[Events]\nFormat: Layer, Layer, Text, Start, End, Style","invalid_events_format"],
+    ["[Events]\nFormat: Text, Start, End, Style","invalid_events_format"],["[Script Info]\nDialogue: x","empty_events"],
+    [file("bad structure"),"malformed_event"],[file("Dialogue: 0,bad"),"malformed_event_fields"],
+    [file(event("a\0b")),"invalid_encoding"],["日".repeat(Math.ceil(A.LIMITS.bytes/3)),"file_budget"],
+    [file(event("x".repeat(A.LIMITS.lineChars))),"line_budget"]]){
+    assert.throws(()=>A.parse(source),e=>e.code===code,code);
+  }
+});
+test("event, track and karaoke unit budgets fail closed or exclude oversized event",()=>{
+  const row=event("{\\k100}synthetic");
+  assert.throws(()=>A.parse(file(...Array(A.LIMITS.events+1).fill(row))),e=>e.code==="event_budget");
+  assert.throws(()=>A.parse(file(...Array.from({length:A.LIMITS.tracks+1},(_,i)=>event("x","0:00:01.00","0:00:02.00","S"+i)))),e=>e.code==="track_budget");
+  const p=A.parse(file(event("{\\k0}".repeat(A.LIMITS.units)+"{\\k1}x")));
+  assert.equal(p.excludedCounts.unit_budget,1);assert.equal(p.valid,0);
+});
+test("unsupported drawings, karaoke overrun, zero-length text units and overrides remain visible",()=>{
+  const p=A.parse(file(event("{\\p1}m 0 0"),event("{\\k101}x"),event("{\\k0}x"),event("{\\k50}{\\k50} "),
+    event("{\\k20}A{\\pos(1,2)}B"),event("unsafe{\\t(0,1,\\fs20)}"),event("{\\k100}<script>")));
+  assert.deepEqual(p.excludedCounts,{drawing:1,invalid_karaoke_duration:2,empty_text:1,mixed_or_malformed_tags:1,unsupported_override:1});
+  assert.equal(p.valid,1);assert.equal(A.selection(p,p.defaultId).rows[0].text,"<script>");
+});
+
+test("Text-first format treats optional event separator as syntax, not lyric text",()=>{
+  const p=A.parse("[Events]\nFormat: Text, Style, Start, End, Layer\nDialogue: {\\k100}X,Y,Lyrics,0:00:01.00,0:00:02.00,0");
+  const row=A.selection(p,p.defaultId).rows[0];
+  assert.deepEqual(row.words,[{start:100,end:200,text:"X,Y"}]);
+});

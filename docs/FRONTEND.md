@@ -64,7 +64,7 @@ Open **Manual editor** from a completed result to edit a copy. Section 01 (Media
 | Ctrl+S | Save changes to result timeline |
 | Ctrl+Z / Ctrl+Y | Undo / redo, with native text undo while typing |
 
-Import is for simple ASS v4+ Dialogue rows up to 5 MiB, with plain text or k/K/kf durations. Complex tags are rejected. Export uses the Studio Lyrics template and escapes ASS control characters. Styles, effects, comments, layers and original metadata are not preserved. Keep the original file. The editor is available in Vietnamese and English, with English fallback for other interface locales.
+Import previews declared ASS v4+ Dialogue tracks up to 5 MiB, with plain text or k/K/kf/ko durations. Unsupported events are excluded with visible reasons. Export uses the Studio Lyrics template and escapes ASS control characters. Styles, effects, comments, layers and original metadata are not preserved. Keep the original file. The editor is available in Vietnamese and English, with English fallback for other interface locales.
 
 ## Create a project
 
@@ -678,3 +678,7 @@ source receipts are not evidence of training eligibility.
 The offline comparison and scope projection adapter is described in
 [FEEDBACK_DIFF.md](FEEDBACK_DIFF.md). Relations are visible to the future
 review UI, not automatically selected, submitted or training-eligible.
+
+## ASS track preview
+
+Open ASS discovers local karaoke/plain tracks with explicit selection and exclusion reasons. See [ASS track preview](ASS_TRACK_PREVIEW.md).
