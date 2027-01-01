@@ -32,9 +32,17 @@ try{
  assert.deepEqual(clean(await sourceRows()),base);
  const upload=async text=>ev('(()=>{const dt=new DataTransfer();dt.items.add(new File(['+JSON.stringify(text)+'],"synthetic-ka06-preview.ass",{type:"text/plain"}));$("meFile").files=dt.files;$("meFile").dispatchEvent(new Event("change",{bubbles:true}));return true})()');
  const previewOpen=()=>wait(()=>ev('document.querySelector(".ass-track-preview")?.open'));
- const importSelected=async()=>{
+ const chooseSelected=async()=>{
    await ev('(()=>{const input=document.querySelector(".ass-track-option input");if(!input.checked)input.click();document.querySelector(".ass-track-actions button:last-child").click()})()');
-   await wait(()=>ev('!document.querySelector(".ass-track-preview")&&!$("meImport").disabled'));
+   await wait(()=>ev('document.querySelector(".studio-confirm")?.open'));
+   assert.equal(await ev('localStorage.getItem(editTimelineKey(state.job.id))'),null);
+   assert.equal(await ev('JSON.stringify(state.originalResult)'),original);
+   assert.deepEqual(clean(await sourceRows()),base);
+   assert.equal(await ev('feedbackTraffic.length'),0);
+ };
+ const settleReplacement=async confirm=>{
+   await ev('document.querySelector(".studio-confirm-actions button:'+ (confirm?"last":"first") +'-child").click()');
+   await wait(()=>ev('!document.querySelector(".ass-track-preview")&&!document.querySelector(".studio-confirm")&&!$("meImport").disabled'));
  };
  const getDownload=async button=>{
    const old=new Set(fs.readdirSync(dir));
@@ -50,9 +58,16 @@ try{
  await wait(()=>ev('!document.querySelector(".ass-track-preview")&&!$("meImport").disabled'));
  assert.equal(await ev('localStorage.getItem(editTimelineKey(state.job.id))'),null);
  assert.equal(await ev('JSON.stringify(state.originalResult)'),original);
+ // #124 adds a second explicit replacement confirmation; cancel it too.
+ await upload(fixture.ass.kf);await previewOpen();await chooseSelected();await settleReplacement(false);
+ assert.equal(await ev('localStorage.getItem(editTimelineKey(state.job.id))'),null);
+ assert.equal(await ev('JSON.stringify(state.originalResult)'),original);
+ assert.deepEqual(clean(await sourceRows()),base);
+ assert.deepEqual(await readAss(await getDownload("meExport")),base);
+ assert.equal(await ev('feedbackTraffic.length'),0);
  report.checks.cancelPreviewNoMutation=true;
- // Import the exact suggested gap through the existing explicit ASS preview.
- await upload(fixture.ass.kf);await previewOpen();await importSelected();
+ // Import the exact suggested gap only after both explicit steps.
+ await upload(fixture.ass.kf);await previewOpen();await chooseSelected();await settleReplacement(true);
  assert.equal(await ev('localStorage.getItem(editTimelineKey(state.job.id))'),null);
  assert.equal(await ev('JSON.stringify(state.originalResult)'),original);
  await ev('$("meMode").value="kf"');
