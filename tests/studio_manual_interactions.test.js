@@ -44,7 +44,7 @@ test("custom split plain text preserves whitespace and rejects collapsed or empt
   assert.equal(parts.words.at(-1).end,100);
   assert.ok(ctx.editGraphemes(text).some(g=>g.text==="👩‍💻"));
   assert.equal(ctx.editSplitWords({...plain,end:1},text,plan.cuts),null);
-  assert.equal(ctx.editSplitWords(plain,text,[1]),null);
+  assert.equal(ctx.editSplitWords(plain,text,[1]).words[0].rest,true);
   const piped=ctx.editSplitDraft({...plain,text:"ka|na"});
   assert.equal(piped.text,"kana");assert.deepEqual(Array.from(piped.cuts),[2]);
 });
@@ -108,4 +108,77 @@ test("native karaoke strip uses one duration control and no spacer buttons",()=>
   assert.doesNotMatch(source,/el\("button",splitSession.cuts.has/);
   assert.match(source,/strip.onpointermove/);
   assert.match(source,/ctx.textBaseline="top"/);assert.match(source,/ctx.textAlign=wide\?"center":"left"/);
+});
+
+test("unified karaoke transaction repartitions current provisional timings, not original",()=>{
+  const original={start:50,end:150,text:"kana",review:true,words:[{text:"ka",start:50,end:100},{text:"na",start:100,end:150}]};
+  const session=ctx.editKaraokeSession(original);
+  Object.assign(session,ctx.editToggleKaraokeCut(session,1));
+  assert.deepEqual(json(session.working.words),[{text:"k",start:50,end:75},{text:"a",start:75,end:100},{text:"na",start:100,end:150}]);
+  session.working=ctx.editMoveUnitEdge(session.working,1,"end",115);
+  Object.assign(session,ctx.editToggleKaraokeCut(session,1));
+  assert.deepEqual(json(session.working.words),[{text:"ka",start:50,end:115},{text:"na",start:115,end:150}]);
+  Object.assign(session,ctx.editToggleKaraokeCut(session,3));
+  assert.deepEqual(json(session.working.words),[{text:"ka",start:50,end:115},{text:"n",start:115,end:133},{text:"a",start:133,end:150}]);
+  assert.equal(session.working.review,true);
+  assert.deepEqual(original.words,[{text:"ka",start:50,end:100},{text:"na",start:100,end:150}]);
+});
+test("invalid provisional split retains exact working line and cut set",()=>{
+  const l={start:50,end:51,text:"ka",review:false,words:[{text:"ka",start:50,end:51}]};
+  const session=ctx.editKaraokeSession(l),before=json(session.working);
+  assert.equal(ctx.editToggleKaraokeCut(session,1),null);
+  assert.deepEqual(json(session.working),before);assert.equal(session.cuts.size,0);
+  assert.equal(ctx.editHandleAt(line,50,0,false,-1,false),null); // outer line edge disabled
+});
+test("karaoke focused Space auditions unit while text and row Space keep their scope",()=>{
+  const editor={matches:()=>true},row={matches:()=>false};
+  const e={key:" ",target:row,ctrlKey:false,metaKey:false,altKey:false};
+  assert.equal(ctx.editKeyboardAction(e,editor,false,true),"ListenUnit");
+  assert.equal(ctx.editKeyboardAction(e,editor,false,false),"Listen");
+  assert.equal(ctx.editKeyboardAction({...e,target:editor},editor,false,true),undefined);
+  assert.equal(ctx.editKeyboardAction({...e,key:"p",ctrlKey:true},editor,false,true),"Play");
+});
+
+test("explicit whitespace rest has positive timing and round-trips ASS k/kf without fake lyrics",()=>{
+  const l={start:0,end:100,text:"Hi | | ru",words:[],review:false};
+  const session=ctx.editKaraokeSession(l);assert.equal(session.working.text,"Hi   ru");
+  assert.equal(session.working.words.length,3);assert.equal(session.working.words[1].text," ");
+  assert.equal(session.working.words[1].rest,true);
+  assert.ok(session.working.words[1].end>session.working.words[1].start);
+  for(const mode of ["k","kf"]){
+    const back=ctx.editReadASS(ctx.editASS([session.working],mode))[0];
+    assert.deepEqual(json(back),json(session.working));
+  }
+  session.working=ctx.editMoveUnitEdge(session.working,1,"end",70);
+  assert.ok(session.working.words[1].end>session.working.words[1].start);
+  assert.equal(session.working.words[1].rest,true);
+  assert.equal(ctx.editIsRest(session.working.words[1]),true);
+});
+test("local waveform response validation refuses invalid clocks and magnitudes",()=>{
+  const ok={duration_cs:3,step_cs:1,sample_rate:16000,peaks:[0,.5,1]};
+  assert.equal(ctx.editValidWaveform(ok),true);
+  for(const d of [{...ok,peaks:[0,.5]},{...ok,step_cs:2},{...ok,peaks:[0,Infinity,1]},{...ok,peaks:[0,-.1,1]},{...ok,duration_cs:0}])
+    assert.equal(ctx.editValidWaveform(d),false);
+});
+
+test("Kara summary excludes rests from spoken count and distinguishes plain",()=>{
+  assert.deepEqual(json(ctx.editKaraokeSummary({words:[]})),{karaoke:false,spoken:0,rests:0});
+  assert.deepEqual(json(ctx.editKaraokeSummary({words:[{text:"Hi "},{text:" ",rest:true},{text:"ru"}]})),{karaoke:true,spoken:2,rests:1});
+});
+
+test("bare empty ASS karaoke tag canonicalizes to implicit gap without filler lyric",()=>{
+  for(const mode of ["k","kf"]){
+    const tag=n=>"{"+String.fromCharCode(92)+mode+n+"}";
+    const source="Dialogue: 0,0:00:00.00,0:00:01.00,Lyrics,,0,0,0,,"+
+      tag(30)+"Hi"+tag(20)+tag(50)+"ru";
+    const imported=ctx.editReadASS(source);
+    assert.equal(imported[0].text,"Hiru");
+    assert.deepEqual(json(imported[0].words),[{text:"Hi",start:0,end:30},{text:"ru",start:50,end:100}]);
+    assert.equal(imported[0].words.some(w=>w.rest),false);
+    const exported=ctx.editASS(imported,mode);
+    assert.ok(exported.includes("{"+String.fromCharCode(92)+"k20}"+tag(50)+"ru"));
+    const again=ctx.editReadASS(exported);
+    assert.deepEqual(json(again),json(imported));
+    assert.equal(ctx.editASS(again,mode),exported);
+  }
 });

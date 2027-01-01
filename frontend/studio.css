@@ -346,3 +346,23 @@ dialog.studio-confirm p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:
 
 /* Hovering an existing cut means remove it, as in native Aegisub. */
 .manual #meUnits .me-grapheme.cut-after.hover-after::before{background:#c5243b;box-shadow:0 0 0 1px #fff9}
+
+.manual #meUnits .me-grapheme.selected-grapheme{background:#b9def0;color:#132e44}
+
+.manual #meUnits .me-grapheme.rest-grapheme{background:#d6c9ec}
+.manual #meUnits button.me-rest-unit{color:#766085;background:#ede5f5}
+.manual #meUnits button.me-rest-unit.active{background:#cfc1e9;color:#48345d}
+.manual #meWaveLocal,.manual #meWaveCancel{font-size:12px;white-space:normal}
+.manual #meWaveInfo{overflow-wrap:anywhere}
+
+/* Native word padding exists only at real segment cuts, never between every
+   grapheme. Geometry-based hit testing includes these modest inset spaces. */
+.manual #meUnits .me-grapheme.cut-after,.manual #meUnits .me-grapheme:last-child{padding-right:4px}
+.manual #meUnits .me-grapheme.cut-before,.manual #meUnits .me-grapheme:first-child{padding-left:4px}
+.manual #meUnits .me-grapheme.rest-grapheme{min-width:14px;box-shadow:inset 0 -1px #9f89b7}
+.manual #meUnits button.me-rest-unit{min-width:24px}
+
+.manual .me-kara-cell{white-space:nowrap!important;text-align:center!important}
+.manual .me-kara-mark{font-weight:650;color:inherit}
+.manual .me-kara-pending{margin-left:3px;color:#ca8b16;font-weight:bold}
+.manual tbody tr.active .me-kara-pending{color:#ffdf8f}
