@@ -535,6 +535,19 @@ function editMoveUnitEdge(line,index,side,position){
   const result={...line,words};
   return editValid(result)?result:null;
 }
+// Split marks are visual overlays at real glyph boundaries, not spacer
+// buttons: click the nearest legal interior grapheme boundary.
+function editNearestCut(points,position,existing=new Set(),tolerance=3){
+  if(!Number.isFinite(position))return null;
+  const candidates=points.filter(p=>Number.isFinite(p.x)&&Number.isSafeInteger(p.offset));
+  const nearby=candidates.filter(p=>existing.has(p.offset)&&Math.abs(p.x-position)<=tolerance);
+  const choices=nearby.length?nearby:candidates;
+  choices.sort((a,b)=>Math.abs(a.x-position)-Math.abs(b.x-position)||a.offset-b.offset);
+  return choices[0]?.offset??null;
+}
+function editUnitAt(line,position){
+  return line.words.findIndex(w=>w.start<=position&&position<w.end);
+}
 function editHandleAt(line,position,tolerance,unitZone=false,selected=-1){
   const lineHandles=[{kind:"line",side:"start",at:line.start},{kind:"line",side:"end",at:line.end}];
   const unitHandles=line.words.flatMap((w,index)=>["start","end"].map(side=>({kind:"unit",index,side,at:w[side]})));
@@ -657,8 +670,14 @@ async function openManual(fromJob){
         <div class="me-bar me-kara-head"><strong id="meKaraTitle">${t("Karaoke · Tách âm","Karaoke · Split units")}</strong>
           ${btn("Words",t("Tách / Gộp","Split / Merge"))}${btn("Plain",t("Bỏ timing từ","Remove word timing"))}
           <small id="meKaraHelp"></small></div>
-        <div id="meUnits" dir="ltr"></div>
-        <div id="meSplitActions" class="me-bar" hidden>${btn("ConfirmWords",t("Áp dụng cách chia","Apply splits"))}${btn("CancelWords",t("Hủy","Cancel"))}</div>
+        <div class="me-strip-row">
+          <div id="meSplitActions" class="me-split-actions" hidden>
+            <button type="button" id="meCancelWords" aria-label="${t("Hủy tách âm","Cancel splits")}" title="${t("Hủy tách âm","Cancel splits")}">✕</button>
+            <button type="button" id="meConfirmWords" aria-label="${t("Áp dụng cách chia","Apply splits")}" title="${t("Áp dụng cách chia","Apply splits")}">✓</button>
+          </div>
+          <div id="meUnits" dir="ltr"></div>
+          <label id="meUnitDuration" hidden><span>${t("Âm (cs)","Unit (cs)")}</span><input id="meUnitCs" type="number" min="1" step="1"></label>
+        </div>
       </section>
       <div class="me-bar me-times">
         <label>${start} <input id="meA" dir="ltr" size="11"></label>${btn("MarkA","[ "+t("Lấy mốc","Set start"))}
@@ -696,7 +715,7 @@ async function openManual(fromJob){
   const key="studio.manual.v1:"+identity;
   let lines=rows,idx=Math.max(0,fromJob?state.selectedLine:0), draft,dirty=false,pending=false;
   let undo=[],redo=[],url="",peaks=null,span=800,left=0,right=800,drag=null,limit=null,frame=0,stopTimer=0,token=0;
-  let selectedUnit=-1,splitSession=null,pendingOperation=false;
+  let selectedUnit=-1,splitSession=null,pendingOperation=false,waveClick=null;
   const blank=at=>({start:at,end:at+250,text:"",words:[],review:false});
   const clock=()=>Math.round(media.currentTime*100)||0;
   const length=()=>Number.isFinite(media.duration)?Math.round(media.duration*100):0;
@@ -779,49 +798,94 @@ async function openManual(fromJob){
     q("A").value=editStamp(draft.start);q("B").value=editStamp(draft.end);
     q("Duration").textContent=((draft.end-draft.start)/100).toFixed(2)+" s";
   }
+  function auditionUnit(index,focus=false){
+    const w=draft.words[index];if(!w)return;
+    selectedUnit=index;units();if(focus)q("Units").querySelector(".me-unit.active")?.focus({preventScroll:true});
+    paint();listen(w.start,w.end,"unit");
+  }
   function units(){
     const box=q("Units");box.replaceChildren();q("SplitActions").hidden=!splitSession;
+    q("UnitDuration").hidden=!!splitSession||!draft.words[selectedUnit];
     q("Words").setAttribute("aria-pressed",String(!!splitSession));
     if(splitSession){
-      q("KaraHelp").textContent=t("Bấm vạch giữa các ký tự để tách / gộp, sau đó áp dụng","Toggle dividers between graphemes, then Apply splits");
-      const strip=el("div",undefined,"me-split-strip");strip.setAttribute("role","group");strip.setAttribute("aria-label",t("Ranh giới âm tiết","Syllable boundaries"));
-      const glyphs=editGraphemes(splitSession.text);
+      const session=splitSession;
+      q("KaraHelp").textContent=t("Rê chuột đến ranh giới, bấm để tách / gộp · ✕ hủy, ✓ áp dụng","Hover a boundary, click to split / merge · ✕ cancel, ✓ apply");
+      const strip=el("div",undefined,"me-split-strip");strip.tabIndex=0;
+      strip.setAttribute("role","group");strip.setAttribute("aria-describedby","meKaraHelp");
+      const glyphs=editGraphemes(session.text), nodes=[];
+      let hover=null;
       glyphs.forEach((g,i)=>{
-        const ch=el("span",g.text,"me-grapheme");ch.dir="auto";strip.append(ch);
-        if(i+1<glyphs.length){
-          const gap=el("button",splitSession.cuts.has(g.end)?"│":"·","me-split-divider");
-          gap.type="button";gap.dataset.cut=String(g.end);gap.setAttribute("aria-pressed",String(splitSession.cuts.has(g.end)));
-          gap.setAttribute("aria-label",t("Tách sau ký tự ","Split after ")+g.text);
-          gap.classList.toggle("active",splitSession.cuts.has(g.end));
-          gap.onclick=()=>{if(splitSession.cuts.has(g.end))splitSession.cuts.delete(g.end);else splitSession.cuts.add(g.end);units();box.querySelector('[data-cut="'+g.end+'"]')?.focus()};
-          strip.append(gap);
-        }
+        const ch=el("span",g.text,"me-grapheme");
+        // Interior grapheme edges have no physical gap or separate clickable
+        // button; cyan cuts and transient hover caret are painted over text.
+        if(i+1<glyphs.length)ch.dataset.cut=String(g.end);
+        nodes.push(ch);strip.append(ch);
       });
-      box.append(strip);return;
+      const offsets=glyphs.slice(0,-1).map(g=>g.end);
+      function marks(){
+        if(splitSession!==session)return;
+        nodes.forEach((node,i)=>{
+          const offset=glyphs[i].end;
+          node.classList.toggle("cut-after",i<glyphs.length-1&&session.cuts.has(offset));
+          node.classList.toggle("hover-after",offset===hover);
+        });
+        const active=hover===null?"":(t("Ranh giới ","Boundary ")+(offsets.indexOf(hover)+1)+"/"+offsets.length+" · "+
+          (session.cuts.has(hover)?t("đã tách","split"):t("đang gộp","joined")));
+        strip.setAttribute("aria-label",t("Tách âm: dùng mũi tên trái phải và Enter để bật tắt.","Split units: use left/right arrows and Enter to toggle.")+" "+active);
+      }
+      function nearest(e){
+        const points=nodes.slice(0,-1).map((node,i)=>({offset:glyphs[i].end,
+          x:(node.getBoundingClientRect().right+nodes[i+1].getBoundingClientRect().left)/2}));
+        return editNearestCut(points,e.clientX,session.cuts);
+      }
+      function toggle(offset){
+        if(splitSession!==session||offset===null||!offsets.includes(offset))return;
+        if(session.cuts.has(offset))session.cuts.delete(offset);else session.cuts.add(offset);
+        hover=offset;marks();
+      }
+      strip.onpointermove=e=>{hover=nearest(e);marks()};
+      strip.onpointerleave=()=>{hover=null;marks()};
+      strip.onclick=e=>{strip.focus({preventScroll:true});toggle(nearest(e))};
+      // Focus alone does not paint a mouse hover cut; arrow keys select it.
+      strip.onblur=()=>{hover=null;marks()};
+      strip.onkeydown=e=>{
+        if(!offsets.length&&e.key!=="Escape")return;
+        if(["ArrowLeft","ArrowRight","Home","End","Enter"," ","Escape"].includes(e.key)){
+          e.preventDefault();e.stopPropagation();
+          if(e.key==="Escape"){q("CancelWords").click();q("Words").focus();return}
+          if(e.key==="Enter"||e.key===" "){toggle(hover??offsets[0]);return}
+          let i=offsets.indexOf(hover);
+          i=e.key==="Home"?0:e.key==="End"?offsets.length-1:
+            Math.max(0,Math.min(offsets.length-1,i+(e.key==="ArrowRight"?1:-1)));
+          hover=offsets[i];marks();nodes[i]?.scrollIntoView({block:"nearest",inline:"nearest"});
+        }
+      };
+      box.append(strip);marks();return;
     }
-    q("KaraHelp").textContent=t("Bấm âm để nghe · Kéo vạch trên sóng để chỉnh timing","Click a unit to audition · Drag waveform boundaries");
+    q("KaraHelp").textContent=t("Bấm âm để nghe đúng âm · Kéo vạch trên sóng để chỉnh timing","Click a unit to hear only that unit · Drag waveform boundaries");
     if(!draft.words.length){box.append(el("span",t("Chọn Tách / Gộp để chia karaoke theo ý muốn.","Choose Split / Merge to customize karaoke units."),"me-unit-empty"));return}
     const strip=el("div",undefined,"me-unit-strip");strip.setAttribute("role","group");strip.setAttribute("aria-label",t("Các âm karaoke","Karaoke units"));
     draft.words.forEach((w,i)=>{
-      const item=el("div",undefined,"me-unit"),b=el("button",w.text),v=el("input");
-      item.classList.toggle("active",selectedUnit===i);
-      b.type="button";b.title=t("Nghe âm","Play unit");b.setAttribute("aria-pressed",String(selectedUnit===i));
-      b.onclick=()=>{selectedUnit=i;units();box.querySelector(".me-unit.active button")?.focus({preventScroll:true});paint();listen(w.start,w.end,"unit")};
-      v.type="number";v.min=1;v.step=1;v.value=w.end-w.start;
-      v.setAttribute("aria-label",w.text+" (cs)");
-      v.onchange=()=>{
-        const value=Number(v.value),before=draftSnapshot();
-        if(!Number.isSafeInteger(value)||value<1){v.value=w.end-w.start;hint(t("Thời lượng phải là số centisecond dương.","Duration must be a positive centisecond value."),"error");return}
-        const next=editMoveUnitEdge(draft,i,"end",w.start+value);
-        if(!next||next.words[i].end!==w.start+value){
-          v.value=w.end-w.start;hint(t("Thời lượng vượt giới hạn âm kế tiếp hoặc cuối câu.","Duration exceeds the next unit or line end."),"error");return;
-        }
-        clearPlayback();media.pause();draft=next;selectedUnit=i;originalWords=null;finishDraft(before);
-      };
-      item.append(b,v);strip.append(item);
+      const b=el("button",w.text,"me-unit");b.type="button";b.dataset.unit=String(i);
+      b.classList.toggle("active",selectedUnit===i);
+      b.title=t("Nghe âm","Play unit")+" · "+editStamp(w.start)+" – "+editStamp(w.end);
+      b.setAttribute("aria-pressed",String(selectedUnit===i));b.onclick=()=>auditionUnit(i,true);
+      strip.append(b);
     });
     box.append(strip);
+    const w=draft.words[selectedUnit],v=q("UnitCs");
+    if(w){v.value=w.end-w.start;v.setAttribute("aria-label",w.text+" (cs)")}
   }
+  q("UnitCs").onchange=()=>{
+    const i=selectedUnit,w=draft.words[i],v=q("UnitCs");if(!w)return;
+    const value=Number(v.value),before=draftSnapshot();
+    if(!Number.isSafeInteger(value)||value<1){v.value=w.end-w.start;hint(t("Thời lượng phải là số centisecond dương.","Duration must be a positive centisecond value."),"error");return}
+    const next=editMoveUnitEdge(draft,i,"end",w.start+value);
+    if(!next||next.words[i].end!==w.start+value){
+      v.value=w.end-w.start;hint(t("Thời lượng vượt giới hạn âm kế tiếp hoặc cuối câu.","Duration exceeds the next unit or line end."),"error");return;
+    }
+    clearPlayback();media.pause();draft=next;originalWords=null;finishDraft(before);
+  };
   function retime(a,b,base=draft){
     const next=editRetime(base,a,b);
     if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<0||b<=a||b>3599999||durationInvalid(next)||
@@ -871,7 +935,7 @@ async function openManual(fromJob){
   q("Words").onclick=()=>{
     if(splitSession){splitSession=null;units();return}
     if(!draft.text.trim()){hint(t("Nhập lời trước khi tách âm.","Enter lyrics before splitting units."),"error");return}
-    clearPlayback();media.pause();splitSession=editSplitDraft(draft);units();
+    clearPlayback();media.pause();splitSession=editSplitDraft(draft);units();q("Units").querySelector(".me-split-strip")?.focus({preventScroll:true});
   };
   q("CancelWords").onclick=()=>{splitSession=null;units();paint()};
   q("ConfirmWords").onclick=()=>{
@@ -983,26 +1047,34 @@ async function openManual(fromJob){
     const scale=window.devicePixelRatio||1;
     if(canvas.width!==Math.round(W*scale)||canvas.height!==Math.round(H*scale)){canvas.width=Math.round(W*scale);canvas.height=Math.round(H*scale)}
     const ctx=canvas.getContext("2d"),x=v=>(v-left)*W/(right-left);
-    ctx.setTransform(scale,0,0,scale,0,0);ctx.fillStyle="#10192a";ctx.fillRect(0,0,W,H);
-    ctx.fillStyle="#234261";ctx.fillRect(x(draft.start),0,x(draft.end)-x(draft.start),H);
+    ctx.setTransform(scale,0,0,scale,0,0);ctx.fillStyle="#17112d";ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#302247";ctx.fillRect(x(draft.start),0,x(draft.end)-x(draft.start),H);
     const tick=[10,25,50,100,200,500,1000,3000,6000].find(k=>x(left+k)>67)||12000;
-    ctx.font="11px Consolas, monospace";
+    ctx.font="10px Consolas, monospace";ctx.textAlign="left";ctx.textBaseline="alphabetic";
     for(let c=Math.ceil(left/tick)*tick;c<right;c+=tick){
-      ctx.fillStyle="#ffffff22";ctx.fillRect(x(c),0,1,H);
-      ctx.fillStyle="#ced8ea";ctx.fillText(editStamp(c).slice(2),x(c)+3,13);
+      ctx.fillStyle="#a9a3d022";ctx.fillRect(x(c),0,1,H);
+      ctx.fillStyle="#d0cde4";ctx.fillText(editStamp(c).slice(2),x(c)+3,H-3);
     }
-    ctx.fillStyle="#82d5ff";ctx.fillRect(0,H*.55,W,1);
-    if(peaks)for(let i=0;i<W;i++){
+    const centerY=H*.57,maxWave=Math.max(1,Math.min(centerY-27,H-15-centerY));
+    ctx.fillStyle="#b8a9ec";ctx.fillRect(0,centerY,W,1);
+    if(peaks&&length())for(let i=0;i<W;i++){
       const from=Math.floor((left+(right-left)*i/W)*peaks.length/length()),to=Math.ceil((left+(right-left)*(i+1)/W)*peaks.length/length());
-      let y=0;for(let j=from;j<to&&j<peaks.length;j++)y=Math.max(y,peaks[j]);
-      ctx.fillRect(i,H*(.55-y*.37),1,H*y*.74);
+      let y=0;for(let j=Math.max(0,from);j<to&&j<peaks.length;j++)y=Math.max(y,peaks[j]);
+      ctx.fillRect(i,centerY-y*maxWave,1,Math.max(1,y*maxWave*2));
     }
     draft.words.forEach((w,index)=>{
-      const active=index===selectedUnit,a=x(w.start),b=x(w.end);
-      ctx.fillStyle=active?"#8467ca44":"#7154ad22";ctx.fillRect(a,17,Math.max(0,b-a),H-17);
-      ctx.fillStyle=active?"#e2bfef":"#b29beb";
-      for(const v of [a,b]){ctx.fillRect(v,17,active?2:1,H-17);ctx.fillRect(v-3,H-20,7,15)}
-      ctx.fillStyle="white";ctx.fillText(w.text,a+3,H-5,Math.max(1,b-a-5));
+      const active=index===selectedUnit,a=x(w.start),b=x(w.end),lo=Math.max(0,a),hi=Math.min(W,b);
+      if(hi<=lo)return;
+      ctx.fillStyle=active?"#8b73cb44":"#6b54a51c";ctx.fillRect(lo,0,hi-lo,H-14);
+      ctx.fillStyle=active?"#a9e4ff":"#7aaacb";
+      for(const v of [a,b]){ctx.fillRect(v,0,active?2:1,H-14);ctx.fillRect(v-3,H-25,7,11)}
+      if(hi-lo>2){
+        ctx.save();ctx.beginPath();ctx.rect(lo+1,2,hi-lo-2,Math.min(27,H-16));ctx.clip();
+        ctx.font="bold 19px Segoe UI, Arial, sans-serif";ctx.textBaseline="top";
+        const wide=ctx.measureText(w.text).width<=b-a-4;
+        ctx.textAlign=wide?"center":"left";
+        ctx.fillStyle="#fff";ctx.fillText(w.text,wide?(a+b)/2:a+2,4);ctx.restore();
+      }
     });
     for(const [v,color] of [[draft.start,"#44e8b7"],[draft.end,"#ffae67"]]){
       ctx.fillStyle=color;ctx.fillRect(x(v)-1,0,2,H);ctx.fillRect(x(v)-5,0,10,17);
@@ -1016,16 +1088,25 @@ async function openManual(fromJob){
   }
   canvas.tabIndex=0;
   canvas.onpointerdown=e=>{
-    if(e.button!==0||drag)return;
+    if(e.button!==0||drag||waveClick)return;
     e.preventDefault();canvas.focus({preventScroll:true});
     const h=handle(e);
-    if(!h){manualSeek(pos(e));return}
-    const before=draftSnapshot();splitSession=null;clearPlayback();media.pause();
+    if(!h){
+      const rect=canvas.getBoundingClientRect(),time=pos(e);
+      waveClick={pointerId:e.pointerId,x:e.clientX,y:e.clientY,time,
+        unit:e.clientY-rect.top<rect.height-14?editUnitAt(draft,time):-1,cancelled:false};
+      canvas.setPointerCapture(e.pointerId);return;
+    }
+    if(splitSession){hint(t("Áp dụng hoặc hủy cách chia trước khi kéo mốc.","Apply or cancel splits before dragging timing."));return}
+    const before=draftSnapshot();clearPlayback();media.pause();
     if(h.kind==="unit")selectedUnit=h.index;
     drag={handle:h,before,pointerId:e.pointerId};canvas.setPointerCapture(e.pointerId);canvas.style.cursor="ew-resize";paint();
   };
   canvas.onpointermove=e=>{
-    if(!drag){canvas.style.cursor=handle(e)?"ew-resize":"crosshair";return}
+    if(!drag){
+      if(waveClick?.pointerId===e.pointerId&&Math.hypot(e.clientX-waveClick.x,e.clientY-waveClick.y)>6)waveClick.cancelled=true;
+      canvas.style.cursor=handle(e)?"ew-resize":"default";return;
+    }
     if(e.pointerId!==drag.pointerId)return;
     const p=Math.min(right,Math.max(left,pos(e))),base=drag.before.draft,h=drag.handle;
     let next;
@@ -1042,7 +1123,7 @@ async function openManual(fromJob){
   };
   function finishDrag(cancel=false){
     if(!drag)return;
-    const {before,pointerId}=drag;drag=null;canvas.style.cursor="crosshair";
+    const {before,pointerId}=drag;drag=null;canvas.style.cursor="default";
     if(cancel){
       draft=structuredClone(before.draft);pending=before.pending;pendingOperation=before.pendingOperation;
       originalWords=before.originalWords;selectedUnit=before.selectedUnit;
@@ -1050,10 +1131,19 @@ async function openManual(fromJob){
     }else{finishDraft(before);units();paint()}
     if(canvas.hasPointerCapture?.(pointerId))canvas.releasePointerCapture(pointerId);
   }
-  canvas.onpointerup=e=>{if(drag?.pointerId===e.pointerId)finishDrag()};
-  canvas.onpointercancel=e=>{if(drag?.pointerId===e.pointerId)finishDrag(true)};
-  canvas.onlostpointercapture=()=>finishDrag();
-  canvas.onpointerleave=()=>{if(!drag)canvas.style.cursor="crosshair"};
+  function finishWaveClick(e,cancel=false){
+    if(!waveClick||waveClick.pointerId!==e.pointerId)return;
+    const c=waveClick;waveClick=null;
+    if(!cancel&&!c.cancelled){
+      if(c.unit>=0)auditionUnit(c.unit);
+      else manualSeek(c.time);
+    }
+    if(canvas.hasPointerCapture?.(c.pointerId))canvas.releasePointerCapture(c.pointerId);
+  }
+  canvas.onpointerup=e=>{if(drag?.pointerId===e.pointerId)finishDrag();else finishWaveClick(e)};
+  canvas.onpointercancel=e=>{if(drag?.pointerId===e.pointerId)finishDrag(true);else finishWaveClick(e,true)};
+  canvas.onlostpointercapture=e=>{if(drag?.pointerId===e.pointerId)finishDrag();else finishWaveClick(e,true)};
+  canvas.onpointerleave=()=>{if(!drag)canvas.style.cursor="default"};
   q("In").onclick=()=>{span=Math.max(100,span/2);center()};
   q("Out").onclick=()=>{span=Math.min(6000,span*2);center()};
   function playbackButton(id,playing,label,key){
