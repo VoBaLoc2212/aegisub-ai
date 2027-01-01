@@ -1,0 +1,2231 @@
+{
+  "schema": "ka09-final-disposition-v1",
+  "evidence_scope": "synthetic_only",
+  "review_base": "efc3b72124cfed206e0923f993cc2e2fb17adbae",
+  "protocol": {
+    "issue": 131,
+    "receipt": "protocol",
+    "rules_digest": "ac3cacbd94716b3dcc2af6571a0d3859668ea38c6175e98fbfc94ef80208932e",
+    "entry_commit": "01be1810951e774a4e21bc06721c6ce9edd9d231",
+    "comparison_budget": "one_isolated_variant_per_issue",
+    "actual_comparator_status": "blocked",
+    "full_actual_benchmark_authorized": false
+  },
+  "baseline": {
+    "issue": 130,
+    "receipt": "ka01",
+    "status": "blocked",
+    "actual_comparator_available": false,
+    "attempted": 36,
+    "valid": 21,
+    "invalid": 3,
+    "missing": 0,
+    "expected_rejected": 12,
+    "asr_calls": 0,
+    "reference_parity": true,
+    "paths": {
+      "default": {
+        "lines": {
+          "reference": 9,
+          "predicted": 9,
+          "matched": 9,
+          "unmatched_reference": 0,
+          "extra_predictions": 0,
+          "hits50": [
+            9,
+            9,
+            9
+          ],
+          "hits100": [
+            9,
+            9,
+            9
+          ],
+          "absolute_error_ms": {
+            "support": 9,
+            "start_q50_q90": [
+              null,
+              null
+            ],
+            "end_q50_q90": [
+              null,
+              null
+            ]
+          }
+        },
+        "units": {
+          "reference": 21,
+          "predicted": 21,
+          "matched": 21,
+          "unmatched_reference": 0,
+          "extra_predictions": 0,
+          "hits50": [
+            21,
+            21,
+            21
+          ],
+          "hits100": [
+            21,
+            21,
+            21
+          ],
+          "absolute_error_ms": {
+            "support": 21,
+            "start_q50_q90": [
+              null,
+              null
+            ],
+            "end_q50_q90": [
+              null,
+              null
+            ]
+          }
+        },
+        "workload": {
+          "check": 1,
+          "predicted_lines": 9,
+          "review_units": 2,
+          "predicted_units": 21,
+          "flagged_cs": null,
+          "severe_unchecked": 0,
+          "unchecked_misses": 0,
+          "unchecked": 19
+        },
+        "execution": {
+          "kind": "mock_api_worker",
+          "effective_fusion": "applied",
+          "attempted": 12,
+          "valid": 7,
+          "expected_rejected": 4,
+          "invalid": 1,
+          "missing": 0,
+          "runtime_scope": "mock_http_wall_only",
+          "real_acoustic_runtime_ms": null
+        },
+        "all_predicted_lines": 10,
+        "all_predicted_units": 25,
+        "effective_fusion_counts": {
+          "applied": 8,
+          "not_run": 4
+        }
+      },
+      "fusion_disabled": {
+        "lines": {
+          "reference": 9,
+          "predicted": 9,
+          "matched": 9,
+          "unmatched_reference": 0,
+          "extra_predictions": 0,
+          "hits50": [
+            9,
+            9,
+            9
+          ],
+          "hits100": [
+            9,
+            9,
+            9
+          ],
+          "absolute_error_ms": {
+            "support": 9,
+            "start_q50_q90": [
+              null,
+              null
+            ],
+            "end_q50_q90": [
+              null,
+              null
+            ]
+          }
+        },
+        "units": {
+          "reference": 21,
+          "predicted": 21,
+          "matched": 21,
+          "unmatched_reference": 0,
+          "extra_predictions": 0,
+          "hits50": [
+            21,
+            21,
+            21
+          ],
+          "hits100": [
+            21,
+            21,
+            21
+          ],
+          "absolute_error_ms": {
+            "support": 21,
+            "start_q50_q90": [
+              null,
+              null
+            ],
+            "end_q50_q90": [
+              null,
+              null
+            ]
+          }
+        },
+        "workload": {
+          "check": 1,
+          "predicted_lines": 9,
+          "review_units": 2,
+          "predicted_units": 21,
+          "flagged_cs": null,
+          "severe_unchecked": 0,
+          "unchecked_misses": 0,
+          "unchecked": 19
+        },
+        "execution": {
+          "kind": "mock_api_worker",
+          "effective_fusion": "off",
+          "attempted": 12,
+          "valid": 7,
+          "expected_rejected": 4,
+          "invalid": 1,
+          "missing": 0,
+          "runtime_scope": "mock_http_wall_only",
+          "real_acoustic_runtime_ms": null
+        },
+        "all_predicted_lines": 10,
+        "all_predicted_units": 25,
+        "effective_fusion_counts": {
+          "off": 8,
+          "not_run": 4
+        }
+      },
+      "enhancement_unavailable": {
+        "lines": {
+          "reference": 9,
+          "predicted": 9,
+          "matched": 9,
+          "unmatched_reference": 0,
+          "extra_predictions": 0,
+          "hits50": [
+            9,
+            9,
+            9
+          ],
+          "hits100": [
+            9,
+            9,
+            9
+          ],
+          "absolute_error_ms": {
+            "support": 9,
+            "start_q50_q90": [
+              null,
+              null
+            ],
+            "end_q50_q90": [
+              null,
+              null
+            ]
+          }
+        },
+        "units": {
+          "reference": 21,
+          "predicted": 21,
+          "matched": 21,
+          "unmatched_reference": 0,
+          "extra_predictions": 0,
+          "hits50": [
+            21,
+            21,
+            21
+          ],
+          "hits100": [
+            21,
+            21,
+            21
+          ],
+          "absolute_error_ms": {
+            "support": 21,
+            "start_q50_q90": [
+              null,
+              null
+            ],
+            "end_q50_q90": [
+              null,
+              null
+            ]
+          }
+        },
+        "workload": {
+          "check": 1,
+          "predicted_lines": 9,
+          "review_units": 2,
+          "predicted_units": 21,
+          "flagged_cs": null,
+          "severe_unchecked": 0,
+          "unchecked_misses": 0,
+          "unchecked": 19
+        },
+        "execution": {
+          "kind": "mock_api_worker",
+          "effective_fusion": "unavailable",
+          "attempted": 12,
+          "valid": 7,
+          "expected_rejected": 4,
+          "invalid": 1,
+          "missing": 0,
+          "runtime_scope": "mock_http_wall_only",
+          "real_acoustic_runtime_ms": null
+        },
+        "all_predicted_lines": 10,
+        "all_predicted_units": 25,
+        "effective_fusion_counts": {
+          "unavailable": 8,
+          "not_run": 4
+        }
+      }
+    },
+    "structural_failure": "japanese_compound_pipe_loses_explicit_boundary",
+    "expected_rejection": [
+      "blank_lyrics",
+      "explicit_empty_pipe_rest",
+      "mixed_anchored_unanchored",
+      "insufficient_audio"
+    ],
+    "legacy_mock_reopen_export": true,
+    "real_old_skill_receipts": false,
+    "learned_weights_measured": false
+  },
+  "ka02": {
+    "issue": 132,
+    "receipt": "ka02",
+    "manifest_receipt": "dbaa157f6a4a420a0f838a2461c079eb79aa3a247ebd1850c9ee7834b831d0e1",
+    "inputs": 34,
+    "mapped_lines": 30,
+    "mapped_units": 58,
+    "mapped_families": 25,
+    "unattributed": 4,
+    "task_examples_families": {
+      "alignment": [
+        8,
+        7
+      ],
+      "duration": [
+        6,
+        5
+      ],
+      "sustain": [
+        3,
+        2
+      ],
+      "pause": [
+        2,
+        2
+      ],
+      "segmentation": [
+        2,
+        2
+      ]
+    },
+    "actual_training_authorized": false
+  },
+  "receipts": {
+    "protocol": {
+      "pr": 145,
+      "head": "40790d84ef4dc5b9b98aee937a193cdc3e3c6176",
+      "merge_commit": "99c474399bf8adbb04d013d7653ffed6f09970af",
+      "workflow_run": 53146846063,
+      "ci_jobs": {
+        "windows": "success",
+        "ubuntu": "success",
+        "adr": "success"
+      },
+      "integration": "merged",
+      "local_integrated": "success",
+      "local_totals": {
+        "node": 101,
+        "python": 617,
+        "python_skips": 2,
+        "docs": 133
+      },
+      "focused": {
+        "python": 43
+      },
+      "completion_comment": 8282431660
+    },
+    "ka01": {
+      "pr": 146,
+      "head": "7e87442494a622f709ab2544ed32f61db5aca092",
+      "merge_commit": "68a66e9562368349ae5186fb81000f12f92d062c",
+      "workflow_run": 53147535917,
+      "ci_jobs": {
+        "windows": "success",
+        "ubuntu": "success",
+        "adr": "success"
+      },
+      "integration": "merged",
+      "local_integrated": "success",
+      "local_totals": {
+        "node": 103,
+        "python": 628,
+        "python_skips": 2,
+        "docs": 135
+      },
+      "focused": {
+        "python": 11,
+        "node": 4
+      },
+      "completion_comment": 8282511585
+    },
+    "ka02": {
+      "pr": 149,
+      "head": "e1c88fda2fa7046524fa470219af7b737cf3ea91",
+      "merge_commit": "0203f55eb258e1bdc0bb14ce173e274dc478ebdd",
+      "workflow_run": 53150271887,
+      "ci_jobs": {
+        "windows": "success",
+        "ubuntu": "success",
+        "adr": "success"
+      },
+      "integration": "merged",
+      "local_integrated": "success",
+      "local_totals": {
+        "node": 119,
+        "python": 688,
+        "python_skips": 2,
+        "docs": 145
+      },
+      "focused": {
+        "python": 12
+      },
+      "completion_comment": 8283020401
+    },
+    "ka03": {
+      "pr": 151,
+      "head": "df83753e418401adcaa7542a826c19533fa54d14",
+      "merge_commit": "2c9cfcc736416832651078beb18da28f724c71c0",
+      "workflow_run": 53151768399,
+      "ci_jobs": {
+        "windows": "success",
+        "ubuntu": "success",
+        "adr": "success"
+      },
+      "integration": "merged",
+      "local_integrated": "success",
+      "local_totals": {
+        "node": 130,
+        "python": 695,
+        "python_skips": 2,
+        "docs": 149
+      },
+      "focused": {
+        "python": 6
+      },
+      "completion_comment": 8283262135
+    },
+    "ka04": {
+      "pr": 152,
+      "head": "5965d7b609a0aac6d5f483f5611ffabef7e8b05b",
+      "merge_commit": "a4c8be6fbb8f6b15d57a5476b4453cfe7736bef8",
+      "workflow_run": 53152516912,
+      "ci_jobs": {
+        "windows": "success",
+        "ubuntu": "success",
+        "adr": "success"
+      },
+      "integration": "merged",
+      "local_integrated": "success",
+      "local_totals": {
+        "node": 130,
+        "python": 722,
+        "python_skips": 2,
+        "docs": 151
+      },
+      "focused": {
+        "python": 27
+      },
+      "completion_comment": 8283443057
+    },
+    "ka05": {
+      "pr": 153,
+      "head": "3b93757bd972c55ca8807828840ca0ba3391aa38",
+      "merge_commit": "4bc1e7e216ffb8609f1713d7023f67cd3df6ee78",
+      "workflow_run": 53153553105,
+      "ci_jobs": {
+        "windows": "success",
+        "ubuntu": "success",
+        "adr": "success"
+      },
+      "integration": "merged",
+      "local_integrated": "success",
+      "local_totals": null,
+      "focused": {
+        "python": 9,
+        "export_checks": 48
+      },
+      "completion_comment": 8283596124
+    },
+    "ka06": {
+      "pr": 157,
+      "head": "d8be52f6f0e3edfb77fa9bf987f28b0670ade5de",
+      "merge_commit": "efc3b72124cfed206e0923f993cc2e2fb17adbae",
+      "workflow_run": 53159333180,
+      "ci_jobs": {
+        "windows": "success",
+        "ubuntu": "success",
+        "adr": "success"
+      },
+      "integration": "merged",
+      "local_integrated": "success",
+      "local_totals": {
+        "node": 149,
+        "python": 769,
+        "python_skips": 2,
+        "chrome": 7,
+        "docs": 163
+      },
+      "focused": {
+        "python": 16,
+        "chrome": 7,
+        "chrome_repeated_checks": 21
+      },
+      "completion_comment": 8284578652
+    },
+    "ka07": {
+      "pr": 155,
+      "head": "e7a49f2da401168e4977b02b66b791cec7ce52f9",
+      "merge_commit": "130fc5119778cadd2104268308fc2b21e2e72840",
+      "workflow_run": 53155357065,
+      "ci_jobs": {
+        "windows": "success",
+        "ubuntu": "success",
+        "adr": "success"
+      },
+      "integration": "merged",
+      "local_integrated": "success",
+      "local_totals": {
+        "node": 132,
+        "python": 740,
+        "python_skips": 2,
+        "docs": 155,
+        "chrome": 5
+      },
+      "focused": {
+        "python": 9,
+        "node": 18,
+        "chrome": 5
+      },
+      "completion_comment": 8283870834
+    },
+    "ka08": {
+      "pr": 158,
+      "head": "6d59202964203fb30df01d53af09abaf3dbc4112",
+      "merge_commit": "1ac83f601c8486992da50041b51c77cd8eecfb28",
+      "workflow_run": 53158470146,
+      "ci_jobs": {
+        "windows": "success",
+        "ubuntu": "success",
+        "adr": "success"
+      },
+      "integration": "merged",
+      "local_integrated": "success",
+      "local_totals": {
+        "node": 140,
+        "node_additional": 9,
+        "python": 753,
+        "python_skips": 2,
+        "docs": 161
+      },
+      "focused": {
+        "node": 9,
+        "python": 6
+      },
+      "completion_comment": 8284358226
+    }
+  },
+  "candidates": [
+    {
+      "issue": 134,
+      "phase": "ka03",
+      "receipt": "ka03",
+      "comparison_kind": "mock_worker_default_vs_isolated_onset",
+      "decision": "blocked",
+      "promotion_eligible": false,
+      "actual_fit_authorized": false,
+      "actual_comparator_available": false,
+      "real_old_skill_receipts": false,
+      "families": 4,
+      "arms": {
+        "default": {
+          "lines": {
+            "reference": 6,
+            "predicted": 6,
+            "matched": 6,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              4,
+              4,
+              3
+            ],
+            "hits100": [
+              6,
+              6,
+              6
+            ],
+            "absolute_error_ms": {
+              "support": 6,
+              "start_q50_q90": [
+                30,
+                70
+              ],
+              "end_q50_q90": [
+                20,
+                60
+              ]
+            }
+          },
+          "units": {
+            "reference": 12,
+            "predicted": 12,
+            "matched": 12,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              9,
+              10,
+              7
+            ],
+            "hits100": [
+              12,
+              12,
+              12
+            ],
+            "absolute_error_ms": {
+              "support": 12,
+              "start_q50_q90": [
+                30,
+                60
+              ],
+              "end_q50_q90": [
+                20,
+                56
+              ]
+            }
+          },
+          "workload": {
+            "check": 1,
+            "predicted_lines": 6,
+            "review_units": 2,
+            "predicted_units": 12,
+            "flagged_cs": 68,
+            "severe_unchecked": 0,
+            "unchecked_misses": 0,
+            "unchecked": 10
+          },
+          "execution": {
+            "kind": "mock_api_worker",
+            "effective_fusion": "applied",
+            "attempted": 6,
+            "valid": 4,
+            "expected_rejected": 2,
+            "invalid": 0,
+            "missing": 0,
+            "runtime_scope": "mock_http_wall_range_ms",
+            "real_acoustic_runtime_ms": null,
+            "mock_wall_range_ms": [
+              146,
+              230
+            ],
+            "fusion_fallback": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "intervention_fallback": null
+          }
+        },
+        "fusion_off": {
+          "lines": {
+            "reference": 6,
+            "predicted": 6,
+            "matched": 6,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              4,
+              4,
+              3
+            ],
+            "hits100": [
+              6,
+              6,
+              6
+            ],
+            "absolute_error_ms": {
+              "support": 6,
+              "start_q50_q90": [
+                30,
+                70
+              ],
+              "end_q50_q90": [
+                20,
+                60
+              ]
+            }
+          },
+          "units": {
+            "reference": 12,
+            "predicted": 12,
+            "matched": 12,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              9,
+              10,
+              7
+            ],
+            "hits100": [
+              12,
+              12,
+              12
+            ],
+            "absolute_error_ms": {
+              "support": 12,
+              "start_q50_q90": [
+                30,
+                60
+              ],
+              "end_q50_q90": [
+                20,
+                56
+              ]
+            }
+          },
+          "workload": {
+            "check": 1,
+            "predicted_lines": 6,
+            "review_units": 2,
+            "predicted_units": 12,
+            "flagged_cs": 68,
+            "severe_unchecked": 0,
+            "unchecked_misses": 0,
+            "unchecked": 10
+          },
+          "execution": {
+            "kind": "mock_api_worker",
+            "effective_fusion": "off",
+            "attempted": 6,
+            "valid": 4,
+            "expected_rejected": 2,
+            "invalid": 0,
+            "missing": 0,
+            "runtime_scope": "mock_http_wall_range_ms",
+            "real_acoustic_runtime_ms": null,
+            "mock_wall_range_ms": [
+              126,
+              155
+            ],
+            "fusion_fallback": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "intervention_fallback": null
+          }
+        },
+        "candidate": {
+          "lines": {
+            "reference": 6,
+            "predicted": 6,
+            "matched": 6,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              4,
+              4,
+              3
+            ],
+            "hits100": [
+              6,
+              6,
+              6
+            ],
+            "absolute_error_ms": {
+              "support": 6,
+              "start_q50_q90": [
+                30,
+                70
+              ],
+              "end_q50_q90": [
+                20,
+                60
+              ]
+            }
+          },
+          "units": {
+            "reference": 12,
+            "predicted": 12,
+            "matched": 12,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              9,
+              10,
+              7
+            ],
+            "hits100": [
+              12,
+              12,
+              12
+            ],
+            "absolute_error_ms": {
+              "support": 12,
+              "start_q50_q90": [
+                30,
+                60
+              ],
+              "end_q50_q90": [
+                20,
+                56
+              ]
+            }
+          },
+          "workload": {
+            "check": 1,
+            "predicted_lines": 6,
+            "review_units": 2,
+            "predicted_units": 12,
+            "flagged_cs": 68,
+            "severe_unchecked": 0,
+            "unchecked_misses": 0,
+            "unchecked": 10
+          },
+          "execution": {
+            "kind": "mock_api_worker",
+            "effective_fusion": "applied",
+            "attempted": 6,
+            "valid": 4,
+            "expected_rejected": 2,
+            "invalid": 0,
+            "missing": 0,
+            "runtime_scope": "mock_http_wall_range_ms",
+            "real_acoustic_runtime_ms": null,
+            "mock_wall_range_ms": [
+              116,
+              161
+            ],
+            "fusion_fallback": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "intervention_fallback": {
+              "numerator": 1,
+              "denominator": 4
+            }
+          }
+        }
+      },
+      "paired_unit_joint100": {
+        "better": 0,
+        "same": 4,
+        "worse": 0,
+        "worst_pp": "0"
+      },
+      "mandatory_blocks": [
+        "no_meaningful_gain",
+        "actual_acoustic_comparator_unavailable",
+        "old_skill_receipts_unavailable"
+      ],
+      "specific_findings": {
+        "attempts_total": 18,
+        "applied_without_movement": 3,
+        "intervention_fallback": 1,
+        "expected_rejections_per_arm": 2,
+        "asr_calls": 0
+      },
+      "checks": [
+        "bounded_onset",
+        "fixed_duration",
+        "track_anchor",
+        "weak_evidence_fallback"
+      ]
+    },
+    {
+      "issue": 133,
+      "phase": "ka04",
+      "receipt": "ka04",
+      "comparison_kind": "toy_fixed_duration_current_uniform_context",
+      "decision": "blocked",
+      "promotion_eligible": false,
+      "actual_fit_authorized": false,
+      "actual_comparator_available": false,
+      "real_old_skill_receipts": false,
+      "families": 17,
+      "arms": {
+        "current": {
+          "lines": {
+            "reference": 18,
+            "predicted": 18,
+            "matched": 18,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              18,
+              18,
+              18
+            ],
+            "hits100": [
+              18,
+              18,
+              18
+            ],
+            "absolute_error_ms": {
+              "support": 18,
+              "start_q50_q90": [
+                0,
+                0
+              ],
+              "end_q50_q90": [
+                0,
+                0
+              ]
+            }
+          },
+          "units": {
+            "reference": 47,
+            "predicted": 47,
+            "matched": 47,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              38,
+              38,
+              29
+            ],
+            "hits100": [
+              46,
+              46,
+              45
+            ],
+            "absolute_error_ms": {
+              "support": 47,
+              "start_q50_q90": [
+                0,
+                100
+              ],
+              "end_q50_q90": [
+                0,
+                100
+              ]
+            }
+          },
+          "workload": {
+            "check": 4,
+            "predicted_lines": 18,
+            "review_units": 8,
+            "predicted_units": 47,
+            "flagged_cs": 211,
+            "severe_unchecked": 0,
+            "unchecked_misses": 0,
+            "unchecked": 39
+          },
+          "execution": {
+            "kind": "toy_fixture_records",
+            "effective_fusion": "off",
+            "attempted": 17,
+            "valid": 17,
+            "expected_rejected": 0,
+            "invalid": 0,
+            "missing": 0,
+            "runtime_scope": "full_pipeline_unavailable",
+            "real_acoustic_runtime_ms": null,
+            "fusion_fallback": {
+              "numerator": 0,
+              "denominator": 17
+            },
+            "declared_fixture_only": true
+          }
+        },
+        "uniform": {
+          "lines": {
+            "reference": 18,
+            "predicted": 18,
+            "matched": 18,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              18,
+              18,
+              18
+            ],
+            "hits100": [
+              18,
+              18,
+              18
+            ],
+            "absolute_error_ms": {
+              "support": 18,
+              "start_q50_q90": [
+                0,
+                0
+              ],
+              "end_q50_q90": [
+                0,
+                0
+              ]
+            }
+          },
+          "units": {
+            "reference": 47,
+            "predicted": 47,
+            "matched": 47,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              39,
+              39,
+              31
+            ],
+            "hits100": [
+              40,
+              40,
+              33
+            ],
+            "absolute_error_ms": {
+              "support": 47,
+              "start_q50_q90": [
+                0,
+                200
+              ],
+              "end_q50_q90": [
+                0,
+                200
+              ]
+            }
+          },
+          "workload": {
+            "check": 4,
+            "predicted_lines": 18,
+            "review_units": 8,
+            "predicted_units": 47,
+            "flagged_cs": 211,
+            "severe_unchecked": 6,
+            "unchecked_misses": 12,
+            "unchecked": 39
+          },
+          "execution": {
+            "kind": "toy_fixture_records",
+            "effective_fusion": "off",
+            "attempted": 17,
+            "valid": 17,
+            "expected_rejected": 0,
+            "invalid": 0,
+            "missing": 0,
+            "runtime_scope": "full_pipeline_unavailable",
+            "real_acoustic_runtime_ms": null,
+            "fusion_fallback": {
+              "numerator": 0,
+              "denominator": 17
+            },
+            "declared_fixture_only": true
+          }
+        },
+        "candidate": {
+          "lines": {
+            "reference": 18,
+            "predicted": 18,
+            "matched": 18,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              18,
+              18,
+              18
+            ],
+            "hits100": [
+              18,
+              18,
+              18
+            ],
+            "absolute_error_ms": {
+              "support": 18,
+              "start_q50_q90": [
+                0,
+                0
+              ],
+              "end_q50_q90": [
+                0,
+                0
+              ]
+            }
+          },
+          "units": {
+            "reference": 47,
+            "predicted": 47,
+            "matched": 47,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              44,
+              44,
+              41
+            ],
+            "hits100": [
+              46,
+              46,
+              45
+            ],
+            "absolute_error_ms": {
+              "support": 47,
+              "start_q50_q90": [
+                0,
+                40
+              ],
+              "end_q50_q90": [
+                0,
+                40
+              ]
+            }
+          },
+          "workload": {
+            "check": 4,
+            "predicted_lines": 18,
+            "review_units": 8,
+            "predicted_units": 47,
+            "flagged_cs": 211,
+            "severe_unchecked": 0,
+            "unchecked_misses": 0,
+            "unchecked": 39
+          },
+          "execution": {
+            "kind": "toy_fixture_records",
+            "effective_fusion": "off",
+            "attempted": 17,
+            "valid": 17,
+            "expected_rejected": 0,
+            "invalid": 0,
+            "missing": 0,
+            "runtime_scope": "full_pipeline_unavailable",
+            "real_acoustic_runtime_ms": null,
+            "fusion_fallback": {
+              "numerator": 0,
+              "denominator": 17
+            },
+            "declared_fixture_only": true
+          }
+        }
+      },
+      "paired_unit_joint100": {
+        "better": 0,
+        "same": 17,
+        "worse": 0,
+        "worst_pp": "0"
+      },
+      "mandatory_blocks": [
+        "actual_acoustic_comparator_unavailable",
+        "full_pipeline_runtime_unavailable",
+        "old_skill_receipts_unavailable"
+      ],
+      "specific_findings": {
+        "cohorts": {
+          "ka02": {
+            "units": 12,
+            "joint50": [
+              0,
+              0,
+              12
+            ],
+            "joint100": [
+              12,
+              0,
+              12
+            ]
+          },
+          "challenge": {
+            "units": 35,
+            "joint50": [
+              29,
+              31,
+              29
+            ],
+            "joint100": [
+              33,
+              33,
+              33
+            ]
+          }
+        },
+        "duration_q50_q90_ms": {
+          "current": [
+            50,
+            100
+          ],
+          "uniform": [
+            10,
+            200
+          ],
+          "candidate": [
+            30,
+            70
+          ]
+        },
+        "held_final_duration_q50_ms": [
+          150,
+          450,
+          210
+        ],
+        "nasal_duration_q90_ms": [
+          18,
+          46,
+          27
+        ],
+        "vowel_initial_duration_q90_ms": [
+          125,
+          265,
+          145
+        ],
+        "uniform_changed": 15,
+        "uniform_unchanged": 1,
+        "uniform_abstain": 2,
+        "candidate_changed": 12,
+        "candidate_unchanged": 3,
+        "candidate_abstain": 3,
+        "paired_joint50": {
+          "better": 5,
+          "same": 12,
+          "worse": 0,
+          "macro_pp": "500/17"
+        },
+        "export_checks": 108
+      },
+      "checks": [
+        "fixed_bounds",
+        "rest_gap_lock",
+        "positive_cs",
+        "no_reference_oracle",
+        "export_k_kf"
+      ]
+    },
+    {
+      "issue": 138,
+      "phase": "ka05",
+      "receipt": "ka05",
+      "comparison_kind": "toy_sustain_release_vs_fixed_current",
+      "decision": "blocked",
+      "promotion_eligible": false,
+      "actual_fit_authorized": false,
+      "actual_comparator_available": false,
+      "real_old_skill_receipts": false,
+      "families": 12,
+      "arms": {
+        "current": {
+          "lines": {
+            "reference": 12,
+            "predicted": 12,
+            "matched": 12,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              12,
+              12,
+              12
+            ],
+            "hits100": [
+              12,
+              12,
+              12
+            ],
+            "absolute_error_ms": {
+              "support": 12,
+              "start_q50_q90": [
+                0,
+                0
+              ],
+              "end_q50_q90": [
+                0,
+                0
+              ]
+            }
+          },
+          "units": {
+            "reference": 24,
+            "predicted": 24,
+            "matched": 24,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              24,
+              16,
+              16
+            ],
+            "hits100": [
+              24,
+              18,
+              18
+            ],
+            "absolute_error_ms": {
+              "support": 24,
+              "start_q50_q90": [
+                0,
+                0
+              ],
+              "end_q50_q90": [
+                0,
+                160
+              ]
+            }
+          },
+          "workload": {
+            "check": 1,
+            "predicted_lines": 12,
+            "review_units": 2,
+            "predicted_units": 24,
+            "flagged_cs": 140,
+            "severe_unchecked": 1,
+            "unchecked_misses": 6,
+            "unchecked": 22
+          },
+          "execution": {
+            "kind": "toy_fixture_records",
+            "effective_fusion": "off",
+            "attempted": 12,
+            "valid": 12,
+            "expected_rejected": 0,
+            "invalid": 0,
+            "missing": 0,
+            "runtime_scope": "full_pipeline_unavailable",
+            "real_acoustic_runtime_ms": null,
+            "fusion_fallback": {
+              "numerator": 0,
+              "denominator": 12
+            },
+            "declared_fixture_only": true
+          }
+        },
+        "candidate": {
+          "lines": {
+            "reference": 12,
+            "predicted": 12,
+            "matched": 12,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              12,
+              12,
+              12
+            ],
+            "hits100": [
+              12,
+              12,
+              12
+            ],
+            "absolute_error_ms": {
+              "support": 12,
+              "start_q50_q90": [
+                0,
+                0
+              ],
+              "end_q50_q90": [
+                0,
+                0
+              ]
+            }
+          },
+          "units": {
+            "reference": 24,
+            "predicted": 24,
+            "matched": 24,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              24,
+              21,
+              21
+            ],
+            "hits100": [
+              24,
+              22,
+              22
+            ],
+            "absolute_error_ms": {
+              "support": 24,
+              "start_q50_q90": [
+                0,
+                0
+              ],
+              "end_q50_q90": [
+                0,
+                54
+              ]
+            }
+          },
+          "workload": {
+            "check": 1,
+            "predicted_lines": 12,
+            "review_units": 2,
+            "predicted_units": 24,
+            "flagged_cs": 140,
+            "severe_unchecked": 0,
+            "unchecked_misses": 2,
+            "unchecked": 22
+          },
+          "execution": {
+            "kind": "toy_fixture_records",
+            "effective_fusion": "off",
+            "attempted": 12,
+            "valid": 12,
+            "expected_rejected": 0,
+            "invalid": 0,
+            "missing": 0,
+            "runtime_scope": "full_pipeline_unavailable",
+            "real_acoustic_runtime_ms": null,
+            "fusion_fallback": {
+              "numerator": 0,
+              "denominator": 12
+            },
+            "declared_fixture_only": true
+          }
+        }
+      },
+      "paired_unit_joint100": {
+        "better": 5,
+        "same": 6,
+        "worse": 1,
+        "worst_pp": "-50"
+      },
+      "mandatory_blocks": [
+        "paired_family_joint100_regression",
+        "nonheld_harm",
+        "actual_acoustic_comparator_unavailable",
+        "full_pipeline_runtime_unavailable",
+        "old_skill_receipts_unavailable"
+      ],
+      "specific_findings": {
+        "ka02_sustain_labels": 3,
+        "ka02_scoreable": 0,
+        "held_n": 7,
+        "nonheld_n": 4,
+        "uncertain_n": 1,
+        "held_error_q50_q90_ms": [
+          [
+            160,
+            188
+          ],
+          [
+            20,
+            28
+          ]
+        ],
+        "nonheld_error_q50_q90_ms": [
+          [
+            80,
+            128
+          ],
+          [
+            100,
+            252
+          ]
+        ],
+        "false_held": 1,
+        "mimic_release_error_ms": [
+          100,
+          300
+        ],
+        "held_early_cut": [
+          4,
+          0
+        ],
+        "nonheld_excessive": [
+          1,
+          2
+        ],
+        "abstentions": 5,
+        "moves": 6,
+        "next_onset_drift_ms": 0,
+        "export_checks": 48
+      },
+      "checks": [
+        "release_only",
+        "source_onsets",
+        "held_nonheld",
+        "rest_lock",
+        "no_reference_oracle"
+      ]
+    },
+    {
+      "issue": 136,
+      "phase": "ka06",
+      "receipt": "ka06",
+      "comparison_kind": "toy_pause_preview_vs_no_new_current",
+      "decision": "blocked",
+      "promotion_eligible": false,
+      "actual_fit_authorized": false,
+      "actual_comparator_available": false,
+      "real_old_skill_receipts": false,
+      "families": 16,
+      "arms": {
+        "current": {
+          "lines": {
+            "reference": 16,
+            "predicted": 16,
+            "matched": 16,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              16,
+              16,
+              16
+            ],
+            "hits100": [
+              16,
+              16,
+              16
+            ],
+            "absolute_error_ms": {
+              "support": 16,
+              "start_q50_q90": [
+                0,
+                0
+              ],
+              "end_q50_q90": [
+                0,
+                0
+              ]
+            }
+          },
+          "units": {
+            "reference": 35,
+            "predicted": 35,
+            "matched": 35,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              35,
+              29,
+              29
+            ],
+            "hits100": [
+              35,
+              30,
+              30
+            ],
+            "absolute_error_ms": {
+              "support": 35,
+              "start_q50_q90": [
+                0,
+                0
+              ],
+              "end_q50_q90": [
+                0,
+                144
+              ]
+            }
+          },
+          "workload": {
+            "check": 0,
+            "predicted_lines": 16,
+            "review_units": 0,
+            "predicted_units": 35,
+            "flagged_cs": 0,
+            "severe_unchecked": 1,
+            "unchecked_misses": 5,
+            "unchecked": 35
+          },
+          "execution": {
+            "kind": "toy_fixture_records",
+            "effective_fusion": "off",
+            "attempted": 16,
+            "valid": 16,
+            "expected_rejected": 0,
+            "invalid": 0,
+            "missing": 0,
+            "runtime_scope": "dummy_1ms_per_record_bookkeeping",
+            "real_acoustic_runtime_ms": null,
+            "fusion_fallback": {
+              "numerator": 0,
+              "denominator": 16
+            },
+            "declared_fixture_only": true
+          }
+        },
+        "candidate": {
+          "lines": {
+            "reference": 16,
+            "predicted": 16,
+            "matched": 16,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              16,
+              16,
+              16
+            ],
+            "hits100": [
+              16,
+              16,
+              16
+            ],
+            "absolute_error_ms": {
+              "support": 16,
+              "start_q50_q90": [
+                0,
+                0
+              ],
+              "end_q50_q90": [
+                0,
+                0
+              ]
+            }
+          },
+          "units": {
+            "reference": 35,
+            "predicted": 35,
+            "matched": 35,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              35,
+              31,
+              31
+            ],
+            "hits100": [
+              35,
+              32,
+              32
+            ],
+            "absolute_error_ms": {
+              "support": 35,
+              "start_q50_q90": [
+                0,
+                0
+              ],
+              "end_q50_q90": [
+                0,
+                36
+              ]
+            }
+          },
+          "workload": {
+            "check": 7,
+            "predicted_lines": 16,
+            "review_units": 14,
+            "predicted_units": 35,
+            "flagged_cs": 640,
+            "severe_unchecked": 0,
+            "unchecked_misses": 1,
+            "unchecked": 21
+          },
+          "execution": {
+            "kind": "toy_fixture_records",
+            "effective_fusion": "off",
+            "attempted": 16,
+            "valid": 16,
+            "expected_rejected": 0,
+            "invalid": 0,
+            "missing": 0,
+            "runtime_scope": "dummy_1ms_per_record_bookkeeping",
+            "real_acoustic_runtime_ms": null,
+            "fusion_fallback": {
+              "numerator": 0,
+              "denominator": 16
+            },
+            "declared_fixture_only": true
+          }
+        }
+      },
+      "paired_unit_joint100": {
+        "better": 2,
+        "same": 13,
+        "worse": 1,
+        "worst_pp": "-50",
+        "macro_pp": "25/6"
+      },
+      "mandatory_blocks": [
+        "paired_family_joint100_regression",
+        "check_and_review_workload_regression",
+        "false_positive_pause",
+        "actual_acoustic_comparator_unavailable",
+        "full_pipeline_runtime_unavailable",
+        "old_skill_receipts_unavailable"
+      ],
+      "specific_findings": {
+        "gap_tp_fp_fn": [
+          [
+            1,
+            1,
+            8
+          ],
+          [
+            4,
+            2,
+            5
+          ]
+        ],
+        "gap_abs_duration_error_cs": [
+          140,
+          112
+        ],
+        "gap_total_cs": [
+          36,
+          116
+        ],
+        "target_total_cs": 176,
+        "authored_rest_preserved": 2,
+        "existing_gap_preserved": 3,
+        "adjacent_onset_drift_cs": 0,
+        "review_advice": 7,
+        "explicit_new_id_probe": "structural_failure_excluded_from_arm",
+        "unsupported_empty_authored_rest_roundtrip": "refused"
+      },
+      "checks": [
+        "preview_copy",
+        "explicit_rests",
+        "existing_gaps",
+        "no_onset_drift",
+        "undo_save_reopen"
+      ]
+    },
+    {
+      "issue": 135,
+      "phase": "ka07",
+      "receipt": "ka07",
+      "comparison_kind": "fixed_id_segmentation_diagnostic_not_registered",
+      "decision": "deferred",
+      "promotion_eligible": false,
+      "actual_fit_authorized": false,
+      "actual_comparator_available": false,
+      "real_old_skill_receipts": false,
+      "families": 14,
+      "arms": {
+        "current": {
+          "lines": {
+            "reference": 15,
+            "predicted": 15,
+            "matched": 15,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              15,
+              15,
+              15
+            ],
+            "hits100": [
+              15,
+              15,
+              15
+            ],
+            "absolute_error_ms": {
+              "support": 15,
+              "start_q50_q90": [
+                null,
+                null
+              ],
+              "end_q50_q90": [
+                null,
+                null
+              ]
+            }
+          },
+          "units": {
+            "reference": 31,
+            "predicted": 31,
+            "matched": 31,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              31,
+              31,
+              31
+            ],
+            "hits100": [
+              31,
+              31,
+              31
+            ],
+            "absolute_error_ms": {
+              "support": 31,
+              "start_q50_q90": [
+                null,
+                null
+              ],
+              "end_q50_q90": [
+                null,
+                null
+              ]
+            }
+          },
+          "workload": {
+            "check": 1,
+            "predicted_lines": 15,
+            "review_units": 2,
+            "predicted_units": 31,
+            "flagged_cs": null,
+            "severe_unchecked": 0,
+            "unchecked_misses": 0,
+            "unchecked": 29
+          },
+          "execution": {
+            "kind": "fixed_id_diagnostic",
+            "effective_fusion": "declared_applied_fixture_only",
+            "attempted": null,
+            "valid": null,
+            "invalid": null,
+            "missing": null,
+            "expected_rejected": null,
+            "runtime_scope": "dummy_1ms_per_record_bookkeeping",
+            "real_acoustic_runtime_ms": null,
+            "structural_problem_recordings": 0
+          }
+        },
+        "candidate": {
+          "lines": {
+            "reference": 15,
+            "predicted": 15,
+            "matched": 15,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              15,
+              15,
+              15
+            ],
+            "hits100": [
+              15,
+              15,
+              15
+            ],
+            "absolute_error_ms": {
+              "support": 15,
+              "start_q50_q90": [
+                null,
+                null
+              ],
+              "end_q50_q90": [
+                null,
+                null
+              ]
+            }
+          },
+          "units": {
+            "reference": 31,
+            "predicted": 27,
+            "matched": 20,
+            "unmatched_reference": 11,
+            "extra_predictions": 7,
+            "hits50": [
+              20,
+              20,
+              20
+            ],
+            "hits100": [
+              20,
+              20,
+              20
+            ],
+            "absolute_error_ms": {
+              "support": 20,
+              "start_q50_q90": [
+                null,
+                null
+              ],
+              "end_q50_q90": [
+                null,
+                null
+              ]
+            }
+          },
+          "workload": {
+            "check": 1,
+            "predicted_lines": 15,
+            "review_units": 1,
+            "predicted_units": 27,
+            "flagged_cs": null,
+            "severe_unchecked": 5,
+            "unchecked_misses": 6,
+            "unchecked": 26
+          },
+          "execution": {
+            "kind": "fixed_id_diagnostic",
+            "effective_fusion": "declared_applied_fixture_only",
+            "attempted": null,
+            "valid": null,
+            "invalid": null,
+            "missing": null,
+            "expected_rejected": null,
+            "runtime_scope": "dummy_1ms_per_record_bookkeeping",
+            "real_acoustic_runtime_ms": null,
+            "structural_problem_recordings": 5
+          }
+        }
+      },
+      "paired_unit_joint100": null,
+      "mandatory_blocks": [
+        "fixed_id_structural_failure",
+        "recall_regression",
+        "unchecked_and_severe_regression",
+        "verified_import_pairing_unavailable",
+        "predeclared_projection_unavailable",
+        "actual_acoustic_comparator_unavailable"
+      ],
+      "specific_findings": {
+        "tokenizer_labeled_lines": 13,
+        "tokenizer_total_lines": 14,
+        "cut_tp_fp_fn": [
+          [
+            9,
+            4,
+            0
+          ],
+          [
+            8,
+            0,
+            1
+          ]
+        ],
+        "suggestions": 5,
+        "correct_suggestions": 4,
+        "manual_whole_unit_control_correct": 1,
+        "total_lines": 15,
+        "total_suggestions": 6,
+        "abstentions": 9,
+        "structural_problem_recordings": 5,
+        "individual_endpoint_hits_derived_from_all_matched_joint": true,
+        "quantiles_not_archived": true
+      },
+      "checks": [
+        "reversible_prototype",
+        "exact_lyrics",
+        "locked_cuts",
+        "rest_gap",
+        "fixed_ids_block"
+      ]
+    },
+    {
+      "issue": 137,
+      "phase": "ka08",
+      "receipt": "ka08",
+      "comparison_kind": "toy_personal_incremental_vs_existing_line_profile",
+      "decision": "blocked",
+      "promotion_eligible": false,
+      "actual_fit_authorized": false,
+      "actual_comparator_available": false,
+      "real_old_skill_receipts": false,
+      "families": 4,
+      "arms": {
+        "none": {
+          "lines": {
+            "reference": 20,
+            "predicted": 20,
+            "matched": 20,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              4,
+              4,
+              4
+            ],
+            "hits100": [
+              20,
+              20,
+              20
+            ],
+            "absolute_error_ms": {
+              "support": 20,
+              "start_q50_q90": [
+                100,
+                100
+              ],
+              "end_q50_q90": [
+                100,
+                100
+              ]
+            }
+          },
+          "units": {
+            "reference": 44,
+            "predicted": 44,
+            "matched": 44,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              36,
+              36,
+              28
+            ],
+            "hits100": [
+              44,
+              44,
+              44
+            ],
+            "absolute_error_ms": {
+              "support": 44,
+              "start_q50_q90": [
+                0,
+                60
+              ],
+              "end_q50_q90": [
+                0,
+                60
+              ]
+            }
+          },
+          "workload": {
+            "check": 4,
+            "predicted_lines": 20,
+            "review_units": 12,
+            "predicted_units": 44,
+            "flagged_cs": 400,
+            "severe_unchecked": 0,
+            "unchecked_misses": 0,
+            "unchecked": 32
+          },
+          "execution": {
+            "kind": "toy_fixture_records",
+            "effective_fusion": "off",
+            "attempted": 4,
+            "valid": 4,
+            "expected_rejected": 0,
+            "invalid": 0,
+            "missing": 0,
+            "runtime_scope": "declared_fixture_runtime_not_model",
+            "real_acoustic_runtime_ms": null,
+            "fusion_fallback": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "declared_fixture_only": true,
+            "fixture_runtime_total_ms": 400
+          }
+        },
+        "line_profile": {
+          "lines": {
+            "reference": 20,
+            "predicted": 20,
+            "matched": 20,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              20,
+              20,
+              20
+            ],
+            "hits100": [
+              20,
+              20,
+              20
+            ],
+            "absolute_error_ms": {
+              "support": 20,
+              "start_q50_q90": [
+                0,
+                0
+              ],
+              "end_q50_q90": [
+                0,
+                0
+              ]
+            }
+          },
+          "units": {
+            "reference": 44,
+            "predicted": 44,
+            "matched": 44,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              36,
+              36,
+              28
+            ],
+            "hits100": [
+              44,
+              44,
+              44
+            ],
+            "absolute_error_ms": {
+              "support": 44,
+              "start_q50_q90": [
+                0,
+                60
+              ],
+              "end_q50_q90": [
+                0,
+                60
+              ]
+            }
+          },
+          "workload": {
+            "check": 4,
+            "predicted_lines": 20,
+            "review_units": 12,
+            "predicted_units": 44,
+            "flagged_cs": 400,
+            "severe_unchecked": 0,
+            "unchecked_misses": 0,
+            "unchecked": 32
+          },
+          "execution": {
+            "kind": "toy_fixture_records",
+            "effective_fusion": "off",
+            "attempted": 4,
+            "valid": 4,
+            "expected_rejected": 0,
+            "invalid": 0,
+            "missing": 0,
+            "runtime_scope": "declared_fixture_runtime_not_model",
+            "real_acoustic_runtime_ms": null,
+            "fusion_fallback": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "declared_fixture_only": true,
+            "fixture_runtime_total_ms": 404
+          }
+        },
+        "candidate": {
+          "lines": {
+            "reference": 20,
+            "predicted": 20,
+            "matched": 20,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              20,
+              20,
+              20
+            ],
+            "hits100": [
+              20,
+              20,
+              20
+            ],
+            "absolute_error_ms": {
+              "support": 20,
+              "start_q50_q90": [
+                0,
+                0
+              ],
+              "end_q50_q90": [
+                0,
+                0
+              ]
+            }
+          },
+          "units": {
+            "reference": 44,
+            "predicted": 44,
+            "matched": 44,
+            "unmatched_reference": 0,
+            "extra_predictions": 0,
+            "hits50": [
+              42,
+              42,
+              40
+            ],
+            "hits100": [
+              42,
+              42,
+              40
+            ],
+            "absolute_error_ms": {
+              "support": 44,
+              "start_q50_q90": [
+                0,
+                0
+              ],
+              "end_q50_q90": [
+                0,
+                0
+              ]
+            }
+          },
+          "workload": {
+            "check": 4,
+            "predicted_lines": 20,
+            "review_units": 12,
+            "predicted_units": 44,
+            "flagged_cs": 400,
+            "severe_unchecked": 2,
+            "unchecked_misses": 4,
+            "unchecked": 32
+          },
+          "execution": {
+            "kind": "toy_fixture_records",
+            "effective_fusion": "off",
+            "attempted": 4,
+            "valid": 4,
+            "expected_rejected": 0,
+            "invalid": 0,
+            "missing": 0,
+            "runtime_scope": "declared_fixture_runtime_not_model",
+            "real_acoustic_runtime_ms": null,
+            "fusion_fallback": {
+              "numerator": 0,
+              "denominator": 4
+            },
+            "declared_fixture_only": true,
+            "fixture_runtime_total_ms": 404
+          }
+        }
+      },
+      "paired_unit_joint100": {
+        "better": 0,
+        "same": 3,
+        "worse": 1,
+        "worst_pp": "-400/11",
+        "macro_pp": "-100/11"
+      },
+      "mandatory_blocks": [
+        "unit_start_end_joint100_regression",
+        "paired_family_joint100_regression",
+        "unchecked_and_severe_regression",
+        "actual_acoustic_comparator_unavailable",
+        "real_model_runtime_unavailable",
+        "old_skill_receipts_unavailable"
+      ],
+      "specific_findings": {
+        "synthetic_fit_families": 6,
+        "synthetic_evaluation_families": 4,
+        "personal_examples": 18,
+        "shared_examples": 0,
+        "history_draft_ai_excluded": 3,
+        "residual_edits": [
+          40,
+          8,
+          2
+        ],
+        "unit_table_incremental_residual_reduction_pct": 75,
+        "paired_joint50": {
+          "better": 3,
+          "same": 1,
+          "worse": 0,
+          "macro_pp": "300/11"
+        },
+        "retained_profile": "#106"
+      },
+      "checks": [
+        "local_only",
+        "disjoint_families",
+        "profile_scope",
+        "expiry_withdraw",
+        "source_copy"
+      ]
+    }
+  ],
+  "summary": {
+    "candidates": 6,
+    "blocked": 5,
+    "deferred": 1,
+    "promotion_eligible": 0,
+    "integration_status": "complete",
+    "issue_close_ready": true,
+    "research_decision": "retain_stable",
+    "production": "Singing V3 + Timing V2 / existing With Lyrics fusion/fallback",
+    "real_data_accessed": false,
+    "real_audio_measured": false,
+    "actual_fit_performed": false,
+    "frozen_test_scored": false,
+    "weights_published": false,
+    "production_changed": false,
+    "actual_release_authorized": false
+  },
+  "handoff": {
+    "113": "synthetic_receipts_and_no_promotion_only",
+    "114": "record_separate_product_and_learning_decisions",
+    "next_real_step": "separate_owner_authorized_verified_cohort_and_actual_comparator"
+  }
+}
