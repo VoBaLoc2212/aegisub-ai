@@ -21,7 +21,10 @@ class SyncTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory(prefix="synthetic-mock-sync-")
         self.addCleanup(self.temp.cleanup)
-        self.root=Path(self.temp.name)
+        # Windows CI may expose TEMP through a DOS short name or ancestor
+        # junction. Canonicalize our trusted freshly-created fixture directory,
+        # not caller-supplied paths in the mock queue's fail-closed guard.
+        self.root=Path(self.temp.name).resolve(strict=True)
         self.auth=MockAuthenticator({"injected-test-credential":uuid4().hex})
         self.service=LocalMockIngestion(self.root/"server",self.auth)
         self.transport=s.MockTransport(self.service,"injected-test-credential")
@@ -61,6 +64,17 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(self.counts(),(0,0,0))
         with self.assertRaises(s.SyncError):
             s.MockSyncClient(self.root/"denied",self.authority,self.transport)
+
+    def test_noncanonical_queue_path_rejected(self):
+        # A real noncanonical path without relying on administrator symlink
+        # privileges on Windows: parent traversal to an existing directory.
+        target=self.root/"alias-target"
+        target.mkdir()
+        alias=self.root/"client"/".."/"alias-target"
+        self.assertNotEqual(alias,alias.resolve(strict=True))
+        with self.assertRaisesRegex(s.SyncError,"Mock queue unavailable"):
+            s.MockSyncClient(alias,self.authority,self.transport,synthetic=True)
+        self.assertFalse((target/"mock_sync.sqlite3").exists())
 
     def test_preview_confirmation_exact_and_scope(self):
         p=self.preview()
