@@ -1,0 +1,1126 @@
+{
+  "actual_real_gold": 0,
+  "evidence": "synthetic_only",
+  "external_transfer_allowed": false,
+  "fixture_cases": 36,
+  "release": "retain_stable",
+  "review_reasons": {
+    "ass_validity:deterministic:dialogue_unavailable": 1,
+    "ass_validity:deterministic:generated_dialogue_syntax_valid": 3,
+    "ass_validity:deterministic:invalid_ass_span": 1,
+    "ass_validity:deterministic:invalid_ass_timestamp": 1,
+    "ass_validity:deterministic:invalid_dialogue_field_count": 1,
+    "ass_validity:deterministic:invalid_karaoke_tag": 1,
+    "ass_validity:deterministic:unsupported_ass_override": 1,
+    "ass_validity:learned:calibrated_model_unavailable": 9,
+    "lyric_agreement:deterministic:exact_or_explicit_alternate": 2,
+    "lyric_agreement:deterministic:reference_leakage": 1,
+    "lyric_agreement:deterministic:self_endorsement_or_shared_lineage": 1,
+    "lyric_agreement:deterministic:source_identity_ambiguous": 1,
+    "lyric_agreement:deterministic:supplied_text_changed": 3,
+    "lyric_agreement:deterministic:supplied_text_unavailable": 1,
+    "lyric_agreement:learned:calibrated_model_unavailable": 7,
+    "lyric_agreement:learned:reference_leakage": 1,
+    "lyric_agreement:learned:self_endorsement_or_shared_lineage": 1,
+    "segmentation:deterministic:circular_teacher_student": 1,
+    "segmentation:deterministic:explicit_unit_or_rest_changed": 2,
+    "segmentation:deterministic:explicit_units_preserved": 2,
+    "segmentation:deterministic:external_disabled": 1,
+    "segmentation:deterministic:intended_split_unverified": 2,
+    "segmentation:deterministic:self_endorsement_or_shared_lineage": 1,
+    "segmentation:deterministic:source_identity_ambiguous": 1,
+    "segmentation:learned:calibrated_model_unavailable": 7,
+    "segmentation:learned:circular_teacher_student": 1,
+    "segmentation:learned:external_disabled": 1,
+    "segmentation:learned:self_endorsement_or_shared_lineage": 1,
+    "timing_consistency:deterministic:acoustic_timing_unvalidated": 2,
+    "timing_consistency:deterministic:audio_missing": 3,
+    "timing_consistency:deterministic:explicit_anchor_mismatch": 1,
+    "timing_consistency:deterministic:nonmonotone_or_outside_line": 1,
+    "timing_consistency:deterministic:timing_geometry_unavailable": 1,
+    "timing_consistency:learned:calibrated_model_unavailable": 8
+  },
+  "rlaif_eligible": false,
+  "routing": {
+    "missing_or_insufficient_evidence": 36
+  },
+  "rules": {
+    "actual_ai_signal_eligible": false,
+    "confidence_kind": "rule_certificate_not_probability",
+    "external_evaluator": "disabled",
+    "false_acceptance_wilson_upper_max": 0.05,
+    "false_rejection_wilson_upper_max": 0.05,
+    "family_unit": "unique family support; report clustered-family worst-case harms",
+    "interval": "Wilson two-sided 95%, diagnostic row support",
+    "known_gold_coverage_min": 0.8,
+    "minimum_damaged_families": 10,
+    "minimum_recording_families": 20,
+    "minimum_valid_families": 10,
+    "precision_wilson_lower_min": 0.9,
+    "task_versions": {
+      "ass_validity": "ass_validity-det-v1",
+      "lyric_agreement": "lyric_agreement-det-v1",
+      "segmentation": "segmentation-det-v1",
+      "timing_consistency": "timing_consistency-det-v1"
+    },
+    "training_allowed": false,
+    "version": "f7-reviewers-v1"
+  },
+  "schema": "f7-scorecard-v1",
+  "source": "independently_authored_synthetic_assessor_labels",
+  "tasks": {
+    "ass_validity": {
+      "cases": 9,
+      "deterministic": {
+        "agreement_on_decided": {
+          "denominator": 6,
+          "numerator": 6,
+          "rate": 1.0,
+          "wilson95": [
+            0.60966571,
+            1
+          ]
+        },
+        "all_input_coverage": {
+          "denominator": 9,
+          "numerator": 7,
+          "rate": 0.77777778,
+          "wilson95": [
+            0.45258897,
+            0.93677489
+          ]
+        },
+        "confidence_agreement": {
+          "certificate_bin_1": {
+            "denominator": 6,
+            "numerator": 6,
+            "rate": 1.0,
+            "wilson95": [
+              0.60966571,
+              1
+            ]
+          },
+          "kind": "rule_certificate_not_probability",
+          "probability_calibration": null,
+          "reason": "no_calibrated_probabilities"
+        },
+        "confusion": {
+          "abstain_damaged": 0,
+          "abstain_valid": 1,
+          "false_accept": 0,
+          "false_reject": 0,
+          "true_accept": 2,
+          "true_reject": 4
+        },
+        "false_acceptance": {
+          "denominator": 4,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0,
+            0.48989084
+          ]
+        },
+        "false_rejection": {
+          "denominator": 3,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.56149703
+          ]
+        },
+        "family_support": {
+          "any_false_accept": {
+            "denominator": 4,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.48989084
+            ]
+          },
+          "any_false_reject": {
+            "denominator": 2,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.65761977
+            ]
+          },
+          "damaged": 4,
+          "total": 6,
+          "valid": 2
+        },
+        "gates": {
+          "actual_calibrated_reviewer": false,
+          "actual_independent_human_gold": false,
+          "coverage": true,
+          "false_acceptance": false,
+          "false_rejection": false,
+          "family_support": false,
+          "precision": false
+        },
+        "known_gold_abstention": {
+          "denominator": 7,
+          "numerator": 1,
+          "rate": 0.14285714,
+          "wilson95": [
+            0.02567962,
+            0.51312783
+          ]
+        },
+        "known_gold_coverage": {
+          "denominator": 7,
+          "numerator": 6,
+          "rate": 0.85714286,
+          "wilson95": [
+            0.48687217,
+            0.97432038
+          ]
+        },
+        "precision_damage": {
+          "denominator": 4,
+          "numerator": 4,
+          "rate": 1.0,
+          "wilson95": [
+            0.51010916,
+            1
+          ]
+        },
+        "rlaif_eligible": false,
+        "status": "unvalidated"
+      },
+      "gold_disputed": 1,
+      "gold_known": 7,
+      "gold_unknown": 1,
+      "human_disagreement": {
+        "denominator": 8,
+        "numerator": 1,
+        "rate": 0.125,
+        "wilson95": [
+          0.02241749,
+          0.47088818
+        ]
+      },
+      "learned": {
+        "agreement_on_decided": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "wilson95": null
+        },
+        "all_input_coverage": {
+          "denominator": 9,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0,
+            0.29914505
+          ]
+        },
+        "confidence_agreement": {
+          "certificate_bin_1": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "wilson95": null
+          },
+          "kind": "unavailable",
+          "probability_calibration": null,
+          "reason": "no_calibrated_probabilities"
+        },
+        "confusion": {
+          "abstain_damaged": 4,
+          "abstain_valid": 3,
+          "false_accept": 0,
+          "false_reject": 0,
+          "true_accept": 0,
+          "true_reject": 0
+        },
+        "false_acceptance": {
+          "denominator": 4,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0,
+            0.48989084
+          ]
+        },
+        "false_rejection": {
+          "denominator": 3,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.56149703
+          ]
+        },
+        "family_support": {
+          "any_false_accept": {
+            "denominator": 4,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.48989084
+            ]
+          },
+          "any_false_reject": {
+            "denominator": 2,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.65761977
+            ]
+          },
+          "damaged": 4,
+          "total": 6,
+          "valid": 2
+        },
+        "gates": {
+          "actual_calibrated_reviewer": false,
+          "actual_independent_human_gold": false,
+          "coverage": false,
+          "false_acceptance": false,
+          "false_rejection": false,
+          "family_support": false,
+          "precision": false
+        },
+        "known_gold_abstention": {
+          "denominator": 7,
+          "numerator": 7,
+          "rate": 1.0,
+          "wilson95": [
+            0.64566956,
+            1
+          ]
+        },
+        "known_gold_coverage": {
+          "denominator": 7,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.35433044
+          ]
+        },
+        "precision_damage": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "wilson95": null
+        },
+        "rlaif_eligible": false,
+        "status": "unvalidated"
+      },
+      "paired_decision_coverage": {
+        "denominator": 9,
+        "numerator": 0,
+        "rate": 0.0,
+        "wilson95": [
+          0,
+          0.29914505
+        ]
+      },
+      "reviewer_disagreement": {
+        "denominator": 0,
+        "numerator": 0,
+        "rate": null,
+        "wilson95": null
+      }
+    },
+    "lyric_agreement": {
+      "cases": 9,
+      "deterministic": {
+        "agreement_on_decided": {
+          "denominator": 5,
+          "numerator": 4,
+          "rate": 0.8,
+          "wilson95": [
+            0.37553463,
+            0.96377589
+          ]
+        },
+        "all_input_coverage": {
+          "denominator": 9,
+          "numerator": 5,
+          "rate": 0.55555556,
+          "wilson95": [
+            0.26665129,
+            0.81122148
+          ]
+        },
+        "confidence_agreement": {
+          "certificate_bin_1": {
+            "denominator": 5,
+            "numerator": 4,
+            "rate": 0.8,
+            "wilson95": [
+              0.37553463,
+              0.96377589
+            ]
+          },
+          "kind": "rule_certificate_not_probability",
+          "probability_calibration": null,
+          "reason": "no_calibrated_probabilities"
+        },
+        "confusion": {
+          "abstain_damaged": 1,
+          "abstain_valid": 2,
+          "false_accept": 0,
+          "false_reject": 1,
+          "true_accept": 2,
+          "true_reject": 2
+        },
+        "false_acceptance": {
+          "denominator": 3,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.56149703
+          ]
+        },
+        "false_rejection": {
+          "denominator": 5,
+          "numerator": 1,
+          "rate": 0.2,
+          "wilson95": [
+            0.03622411,
+            0.62446537
+          ]
+        },
+        "family_support": {
+          "any_false_accept": {
+            "denominator": 3,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.56149703
+            ]
+          },
+          "any_false_reject": {
+            "denominator": 5,
+            "numerator": 1,
+            "rate": 0.2,
+            "wilson95": [
+              0.03622411,
+              0.62446537
+            ]
+          },
+          "damaged": 3,
+          "total": 8,
+          "valid": 5
+        },
+        "gates": {
+          "actual_calibrated_reviewer": false,
+          "actual_independent_human_gold": false,
+          "coverage": false,
+          "false_acceptance": false,
+          "false_rejection": false,
+          "family_support": false,
+          "precision": false
+        },
+        "known_gold_abstention": {
+          "denominator": 8,
+          "numerator": 3,
+          "rate": 0.375,
+          "wilson95": [
+            0.13684429,
+            0.69425761
+          ]
+        },
+        "known_gold_coverage": {
+          "denominator": 8,
+          "numerator": 5,
+          "rate": 0.625,
+          "wilson95": [
+            0.30574239,
+            0.86315571
+          ]
+        },
+        "precision_damage": {
+          "denominator": 3,
+          "numerator": 2,
+          "rate": 0.66666667,
+          "wilson95": [
+            0.2076596,
+            0.93850806
+          ]
+        },
+        "rlaif_eligible": false,
+        "status": "unvalidated"
+      },
+      "gold_disputed": 0,
+      "gold_known": 8,
+      "gold_unknown": 1,
+      "human_disagreement": {
+        "denominator": 8,
+        "numerator": 0,
+        "rate": 0.0,
+        "wilson95": [
+          0,
+          0.32440756
+        ]
+      },
+      "learned": {
+        "agreement_on_decided": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "wilson95": null
+        },
+        "all_input_coverage": {
+          "denominator": 9,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0,
+            0.29914505
+          ]
+        },
+        "confidence_agreement": {
+          "certificate_bin_1": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "wilson95": null
+          },
+          "kind": "unavailable",
+          "probability_calibration": null,
+          "reason": "no_calibrated_probabilities"
+        },
+        "confusion": {
+          "abstain_damaged": 3,
+          "abstain_valid": 5,
+          "false_accept": 0,
+          "false_reject": 0,
+          "true_accept": 0,
+          "true_reject": 0
+        },
+        "false_acceptance": {
+          "denominator": 3,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.56149703
+          ]
+        },
+        "false_rejection": {
+          "denominator": 5,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0,
+            0.43448246
+          ]
+        },
+        "family_support": {
+          "any_false_accept": {
+            "denominator": 3,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.56149703
+            ]
+          },
+          "any_false_reject": {
+            "denominator": 5,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.43448246
+            ]
+          },
+          "damaged": 3,
+          "total": 8,
+          "valid": 5
+        },
+        "gates": {
+          "actual_calibrated_reviewer": false,
+          "actual_independent_human_gold": false,
+          "coverage": false,
+          "false_acceptance": false,
+          "false_rejection": false,
+          "family_support": false,
+          "precision": false
+        },
+        "known_gold_abstention": {
+          "denominator": 8,
+          "numerator": 8,
+          "rate": 1.0,
+          "wilson95": [
+            0.67559244,
+            1
+          ]
+        },
+        "known_gold_coverage": {
+          "denominator": 8,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0,
+            0.32440756
+          ]
+        },
+        "precision_damage": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "wilson95": null
+        },
+        "rlaif_eligible": false,
+        "status": "unvalidated"
+      },
+      "paired_decision_coverage": {
+        "denominator": 9,
+        "numerator": 0,
+        "rate": 0.0,
+        "wilson95": [
+          0,
+          0.29914505
+        ]
+      },
+      "reviewer_disagreement": {
+        "denominator": 0,
+        "numerator": 0,
+        "rate": null,
+        "wilson95": null
+      }
+    },
+    "segmentation": {
+      "cases": 10,
+      "deterministic": {
+        "agreement_on_decided": {
+          "denominator": 4,
+          "numerator": 4,
+          "rate": 1.0,
+          "wilson95": [
+            0.51010916,
+            1
+          ]
+        },
+        "all_input_coverage": {
+          "denominator": 10,
+          "numerator": 4,
+          "rate": 0.4,
+          "wilson95": [
+            0.16818033,
+            0.68732623
+          ]
+        },
+        "confidence_agreement": {
+          "certificate_bin_1": {
+            "denominator": 4,
+            "numerator": 4,
+            "rate": 1.0,
+            "wilson95": [
+              0.51010916,
+              1
+            ]
+          },
+          "kind": "rule_certificate_not_probability",
+          "probability_calibration": null,
+          "reason": "no_calibrated_probabilities"
+        },
+        "confusion": {
+          "abstain_damaged": 1,
+          "abstain_valid": 3,
+          "false_accept": 0,
+          "false_reject": 0,
+          "true_accept": 2,
+          "true_reject": 2
+        },
+        "false_acceptance": {
+          "denominator": 3,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.56149703
+          ]
+        },
+        "false_rejection": {
+          "denominator": 5,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0,
+            0.43448246
+          ]
+        },
+        "family_support": {
+          "any_false_accept": {
+            "denominator": 3,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.56149703
+            ]
+          },
+          "any_false_reject": {
+            "denominator": 5,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.43448246
+            ]
+          },
+          "damaged": 3,
+          "total": 8,
+          "valid": 5
+        },
+        "gates": {
+          "actual_calibrated_reviewer": false,
+          "actual_independent_human_gold": false,
+          "coverage": false,
+          "false_acceptance": false,
+          "false_rejection": false,
+          "family_support": false,
+          "precision": false
+        },
+        "known_gold_abstention": {
+          "denominator": 8,
+          "numerator": 4,
+          "rate": 0.5,
+          "wilson95": [
+            0.21521606,
+            0.78478394
+          ]
+        },
+        "known_gold_coverage": {
+          "denominator": 8,
+          "numerator": 4,
+          "rate": 0.5,
+          "wilson95": [
+            0.21521606,
+            0.78478394
+          ]
+        },
+        "precision_damage": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0,
+          "wilson95": [
+            0.34238023,
+            1
+          ]
+        },
+        "rlaif_eligible": false,
+        "status": "unvalidated"
+      },
+      "gold_disputed": 1,
+      "gold_known": 8,
+      "gold_unknown": 1,
+      "human_disagreement": {
+        "denominator": 9,
+        "numerator": 1,
+        "rate": 0.11111111,
+        "wilson95": [
+          0.01989089,
+          0.43499971
+        ]
+      },
+      "learned": {
+        "agreement_on_decided": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "wilson95": null
+        },
+        "all_input_coverage": {
+          "denominator": 10,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0,
+            0.2775328
+          ]
+        },
+        "confidence_agreement": {
+          "certificate_bin_1": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "wilson95": null
+          },
+          "kind": "unavailable",
+          "probability_calibration": null,
+          "reason": "no_calibrated_probabilities"
+        },
+        "confusion": {
+          "abstain_damaged": 3,
+          "abstain_valid": 5,
+          "false_accept": 0,
+          "false_reject": 0,
+          "true_accept": 0,
+          "true_reject": 0
+        },
+        "false_acceptance": {
+          "denominator": 3,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.56149703
+          ]
+        },
+        "false_rejection": {
+          "denominator": 5,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0,
+            0.43448246
+          ]
+        },
+        "family_support": {
+          "any_false_accept": {
+            "denominator": 3,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.56149703
+            ]
+          },
+          "any_false_reject": {
+            "denominator": 5,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0,
+              0.43448246
+            ]
+          },
+          "damaged": 3,
+          "total": 8,
+          "valid": 5
+        },
+        "gates": {
+          "actual_calibrated_reviewer": false,
+          "actual_independent_human_gold": false,
+          "coverage": false,
+          "false_acceptance": false,
+          "false_rejection": false,
+          "family_support": false,
+          "precision": false
+        },
+        "known_gold_abstention": {
+          "denominator": 8,
+          "numerator": 8,
+          "rate": 1.0,
+          "wilson95": [
+            0.67559244,
+            1
+          ]
+        },
+        "known_gold_coverage": {
+          "denominator": 8,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0,
+            0.32440756
+          ]
+        },
+        "precision_damage": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "wilson95": null
+        },
+        "rlaif_eligible": false,
+        "status": "unvalidated"
+      },
+      "paired_decision_coverage": {
+        "denominator": 10,
+        "numerator": 0,
+        "rate": 0.0,
+        "wilson95": [
+          0,
+          0.2775328
+        ]
+      },
+      "reviewer_disagreement": {
+        "denominator": 0,
+        "numerator": 0,
+        "rate": null,
+        "wilson95": null
+      }
+    },
+    "timing_consistency": {
+      "cases": 8,
+      "deterministic": {
+        "agreement_on_decided": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0,
+          "wilson95": [
+            0.34238023,
+            1
+          ]
+        },
+        "all_input_coverage": {
+          "denominator": 8,
+          "numerator": 2,
+          "rate": 0.25,
+          "wilson95": [
+            0.07147921,
+            0.59072457
+          ]
+        },
+        "confidence_agreement": {
+          "certificate_bin_1": {
+            "denominator": 2,
+            "numerator": 2,
+            "rate": 1.0,
+            "wilson95": [
+              0.34238023,
+              1
+            ]
+          },
+          "kind": "rule_certificate_not_probability",
+          "probability_calibration": null,
+          "reason": "no_calibrated_probabilities"
+        },
+        "confusion": {
+          "abstain_damaged": 1,
+          "abstain_valid": 3,
+          "false_accept": 0,
+          "false_reject": 0,
+          "true_accept": 0,
+          "true_reject": 2
+        },
+        "false_acceptance": {
+          "denominator": 3,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.56149703
+          ]
+        },
+        "false_rejection": {
+          "denominator": 3,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.56149703
+          ]
+        },
+        "family_support": {
+          "any_false_accept": {
+            "denominator": 3,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.56149703
+            ]
+          },
+          "any_false_reject": {
+            "denominator": 3,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.56149703
+            ]
+          },
+          "damaged": 3,
+          "total": 6,
+          "valid": 3
+        },
+        "gates": {
+          "actual_calibrated_reviewer": false,
+          "actual_independent_human_gold": false,
+          "coverage": false,
+          "false_acceptance": false,
+          "false_rejection": false,
+          "family_support": false,
+          "precision": false
+        },
+        "known_gold_abstention": {
+          "denominator": 6,
+          "numerator": 4,
+          "rate": 0.66666667,
+          "wilson95": [
+            0.29999332,
+            0.90322859
+          ]
+        },
+        "known_gold_coverage": {
+          "denominator": 6,
+          "numerator": 2,
+          "rate": 0.33333333,
+          "wilson95": [
+            0.09677141,
+            0.70000668
+          ]
+        },
+        "precision_damage": {
+          "denominator": 2,
+          "numerator": 2,
+          "rate": 1.0,
+          "wilson95": [
+            0.34238023,
+            1
+          ]
+        },
+        "rlaif_eligible": false,
+        "status": "unvalidated"
+      },
+      "gold_disputed": 1,
+      "gold_known": 6,
+      "gold_unknown": 1,
+      "human_disagreement": {
+        "denominator": 7,
+        "numerator": 1,
+        "rate": 0.14285714,
+        "wilson95": [
+          0.02567962,
+          0.51312783
+        ]
+      },
+      "learned": {
+        "agreement_on_decided": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "wilson95": null
+        },
+        "all_input_coverage": {
+          "denominator": 8,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0,
+            0.32440756
+          ]
+        },
+        "confidence_agreement": {
+          "certificate_bin_1": {
+            "denominator": 0,
+            "numerator": 0,
+            "rate": null,
+            "wilson95": null
+          },
+          "kind": "unavailable",
+          "probability_calibration": null,
+          "reason": "no_calibrated_probabilities"
+        },
+        "confusion": {
+          "abstain_damaged": 3,
+          "abstain_valid": 3,
+          "false_accept": 0,
+          "false_reject": 0,
+          "true_accept": 0,
+          "true_reject": 0
+        },
+        "false_acceptance": {
+          "denominator": 3,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.56149703
+          ]
+        },
+        "false_rejection": {
+          "denominator": 3,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.56149703
+          ]
+        },
+        "family_support": {
+          "any_false_accept": {
+            "denominator": 3,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.56149703
+            ]
+          },
+          "any_false_reject": {
+            "denominator": 3,
+            "numerator": 0,
+            "rate": 0.0,
+            "wilson95": [
+              0.0,
+              0.56149703
+            ]
+          },
+          "damaged": 3,
+          "total": 6,
+          "valid": 3
+        },
+        "gates": {
+          "actual_calibrated_reviewer": false,
+          "actual_independent_human_gold": false,
+          "coverage": false,
+          "false_acceptance": false,
+          "false_rejection": false,
+          "family_support": false,
+          "precision": false
+        },
+        "known_gold_abstention": {
+          "denominator": 6,
+          "numerator": 6,
+          "rate": 1.0,
+          "wilson95": [
+            0.60966571,
+            1
+          ]
+        },
+        "known_gold_coverage": {
+          "denominator": 6,
+          "numerator": 0,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.39033429
+          ]
+        },
+        "precision_damage": {
+          "denominator": 0,
+          "numerator": 0,
+          "rate": null,
+          "wilson95": null
+        },
+        "rlaif_eligible": false,
+        "status": "unvalidated"
+      },
+      "paired_decision_coverage": {
+        "denominator": 8,
+        "numerator": 0,
+        "rate": 0.0,
+        "wilson95": [
+          0,
+          0.32440756
+        ]
+      },
+      "reviewer_disagreement": {
+        "denominator": 0,
+        "numerator": 0,
+        "rate": null,
+        "wilson95": null
+      }
+    }
+  },
+  "training_allowed": false
+}
