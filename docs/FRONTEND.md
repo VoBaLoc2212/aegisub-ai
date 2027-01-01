@@ -32,9 +32,45 @@ workspace in offline mode. The previous cache and trained checkpoints
 remain unchanged. About 1.60 GB was copied. A fresh clone does not include
 these private/local cache files or trained checkpoints.
 
+## Desktop timing workbench
+
+Studio now opens in a compact Aegisub-inspired layout:
+
+- **Tệp / Dự án** menus and toolbar: new project, open local media, lyrics/AI,
+  history, Generate, ASS export, playback, previous/next subtitle.
+- **Left**: actual browser video/audio preview and existing optional karaoke
+  overlay (plain, k, kf or off). Reattach media for saved jobs.
+- **Right**: time ruler, audio waveform overview, subtitle spans, selected
+  range, playhead and zoom (whole file, 2×, 4×, 8×); click to seek. Focus the
+  timeline and use Left/Right for 0.5-second seeking, Home/End for endpoints.
+- **Selected line**: start/end/duration and lyrics are read-only; units,
+  CHECK reasons and confidence reflect the immutable result. Use Nghe câu
+  to seek/play. Manual editing remains in Aegisub after exporting ASS.
+- **Below**: full-width subtitle table (including search and CHECK filter).
+  Click or Enter to select/seek/play; Up/Down selects visible neighboring
+  rows and seeks without forcing playback. Retry and compare CHECK work
+  as before. Export options appear below the grid.
+- **Input/history** are collapsible so playback and timing are the primary
+  workspace. Narrow screens stack the two panes and retain horizontal table
+  scrolling without document-width overflow.
+
+Waveforms are real browser-decoded samples of the selected local file.
+OfflineAudioContext resamples the display-only audio to 8 kHz; each of up to
+4096 bins plots its actual min/max channel peaks (up to eight channels).
+One decode is active at a time; stale decode results are discarded. Only
+files up to 64 MiB and six minutes with supported codecs are decoded for
+waveform rendering. Longer/larger media or unsupported video/audio containers
+display an explicit fallback; they retain playback where supported and
+subtitle spans and backend processing otherwise. The waveform uses the
+browser's default audio; non-default model track selection may differ.
+No waveform data is persisted or uploaded; offsets, words, model inference,
+ASS files and existing job API remain unchanged.
+
+
+
 ## Create a project
 
-1. Use **Dự án mới**, drop or select an audio/video file (up to 2 GiB).
+1. Use **Tệp → Dự án mới** or **Mở media**; open Lyrics / AI to drop or select an audio/video file (up to 2 GiB).
    The input supports all media extensions accepted by the job API.
    Browser playback may support fewer codecs than FFmpeg; an unavailable
    preview does not prevent generation.
@@ -161,3 +197,21 @@ Private evidence: `outputs/studio-build/browser-1798722950113/report.json`
 and `outputs/studio-build/whisper-assets.json` (copy verification).
 No personal recording, lyrics, model, API key or generated subtitle is
 included in version control.
+
+### Workbench verification (issue #18)
+
+- Local full Python suite: 253/253 passed (24.742 s); existing export/API
+  compatibility tests retained.
+- `node --check frontend/studio.js` and
+  `node --test tests/studio_karaoke.test.js tests/studio_workbench.test.js`:
+  9/9 passed (existing 5 karaoke tests plus 4 new workbench tests).
+- Isolated local headless Chrome with synthetic 4-second PCM and mocked
+  same-origin API: actual waveform decode produced 4096 bins, measured peak
+  0.427, zero peak in the silent tail. Verified menu/utility panels, Generate
+  request, selected-line inspector and keyboard seek, zoom, playback, CHECK
+  retry comparison/back, export request, history, and honest size/duration
+  fallback. Desktop two-pane alignment and 390px mobile stack both had zero
+  document-width overflow. No JavaScript exceptions. This is a UI/transport
+  smoke test, not a new AI inference or real-user-job run. Real-user Studio
+  server was not restarted or modified.
+- Private local screenshots/report: `outputs/data-expansion-v3/workbench-smoke-1798774227034/`.
