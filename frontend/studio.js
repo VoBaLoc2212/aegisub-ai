@@ -477,6 +477,11 @@ function editUnits(text,start,end){
 }
 // Only offer actual grapheme boundaries; engines without Segmenter safely
 // expose the entire text as one grapheme rather than cutting a surrogate/mark.
+function editIsRest(word){return !!word&&typeof word.text==="string"&&word.text.length>0&&!word.text.trim()}
+function editKaraokeSummary(line){
+  const words=line?.words||[],rests=words.filter(editIsRest).length;
+  return {karaoke:words.length>0,spoken:words.length-rests,rests};
+}
 function editGraphemes(text){
   if(!text)return [];
   if(typeof Intl?.Segmenter!=="function")return [{text,start:0,end:text.length}];
@@ -515,10 +520,13 @@ function editSplitWords(line,text,cuts){
     if(!w)return isStart?line.start:line.end;
     return w.start+Math.round((w.end-w.start)*(n(o)-n(w.a))/(n(w.b)-n(w.a)));
   };
-  const words=edges.slice(0,-1).map((a,i)=>({text:text.slice(a,edges[i+1]),
-      start:edge(a,true),end:edge(edges[i+1],false)}));
+  const words=edges.slice(0,-1).map((a,i)=>{
+    const w={text:text.slice(a,edges[i+1]),start:edge(a,true),end:edge(edges[i+1],false)};
+    if(editIsRest(w))w.rest=true;
+    return w;
+  });
   const result={...line,text,words};
-  return words.every(w=>w.text.trim())&&editValid(result)?result:null;
+  return words.every(w=>w.text.length>0)&&editValid(result)?result:null;
 }
 function editMoveUnitEdge(line,index,side,position){
   if(!Number.isSafeInteger(position)||!line.words[index]||!["start","end"].includes(side))return null;
@@ -548,8 +556,8 @@ function editNearestCut(points,position,existing=new Set(),tolerance=3){
 function editUnitAt(line,position){
   return line.words.findIndex(w=>w.start<=position&&position<w.end);
 }
-function editHandleAt(line,position,tolerance,unitZone=false,selected=-1){
-  const lineHandles=[{kind:"line",side:"start",at:line.start},{kind:"line",side:"end",at:line.end}];
+function editHandleAt(line,position,tolerance,unitZone=false,selected=-1,allowLine=true){
+  const lineHandles=allowLine?[{kind:"line",side:"start",at:line.start},{kind:"line",side:"end",at:line.end}]:[];
   const unitHandles=line.words.flatMap((w,index)=>["start","end"].map(side=>({kind:"unit",index,side,at:w[side]})));
   const rows=(unitZone?[...unitHandles,...lineHandles]:[...lineHandles,...unitHandles]).filter(h=>Math.abs(h.at-position)<=tolerance);
   rows.sort((a,b)=>Math.abs(a.at-position)-Math.abs(b.at-position)||
@@ -557,7 +565,7 @@ function editHandleAt(line,position,tolerance,unitZone=false,selected=-1){
     Number(b.index===selected)-Number(a.index===selected));
   return rows[0]||null;
 }
-function editKeyboardAction(e,editor,pending){
+function editKeyboardAction(e,editor,pending,karaokeFocus=false){
   if(e.isComposing)return;
   const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase();
   const input=e.target.matches("input,textarea,select,[contenteditable]:not([contenteditable=false])")||e.target.isContentEditable;
@@ -570,7 +578,27 @@ function editKeyboardAction(e,editor,pending){
   if(e.altKey&&e.key==="ArrowUp")return "Prev";
   if(e.altKey&&e.key==="ArrowDown")return "Next";
   if(e.key==="Enter"&&e.target===editor&&!e.shiftKey)return "Apply";
-  if(!input&&!mod&&!e.altKey)return ({"[":"MarkA","]":"MarkB"," ":"Listen"})[e.key];
+  if(!input&&!mod&&!e.altKey)return ({"[":"MarkA","]":"MarkB"," ":karaokeFocus?"ListenUnit":"Listen"})[e.key];
+}
+function editUnitAtCut(line,offset){
+  let cursor=0;for(let i=0;i<line.words.length;i++){cursor+=line.words[i].text.length;if(offset<=cursor)return i}
+  return Math.max(-1,line.words.length-1);
+}
+function editValidWaveform(data){
+  return !!data&&Number.isSafeInteger(data.duration_cs)&&data.duration_cs>0&&data.duration_cs<=180000&&
+    data.step_cs===1&&data.sample_rate===16000&&Array.isArray(data.peaks)&&data.peaks.length===data.duration_cs&&
+    data.peaks.every(v=>typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=1);
+}
+function editKaraokeSession(line){
+  const plan=editSplitDraft(line),working=editSplitWords(line,plan.text,plan.cuts);
+  return working?{text:plan.text,cuts:plan.cuts,working}:null;
+}
+function editToggleKaraokeCut(session,offset){
+  const cuts=new Set(session.cuts);
+  if(cuts.has(offset))cuts.delete(offset);else cuts.add(offset);
+  // Repartition the current provisional intervals, not the original line.
+  const working=editSplitWords(session.working,session.text,cuts);
+  return working?{cuts,working}:null;
 }
 function editPlaybackRange(start,end,duration){
   return Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&end>start&&end<=duration;
@@ -607,7 +635,7 @@ function editReadASS(source){
       text="";
       for(const m of raw.matchAll(/\{\\(?:kf|k|K)(\d+)\}([^{}\\]*)/g)){
         const next=pos+Number(m[1]);
-        if(m[2])words.push({start:pos,end:next,text:m[2]});
+        if(m[2]){const w={start:pos,end:next,text:m[2]};if(editIsRest(w))w.rest=true;words.push(w)}
         pos=next;text+=m[2];
       }
     }
@@ -663,7 +691,10 @@ async function openManual(fromJob){
     <section class="me-controls">
       <div class="me-bar">${btn("Listen",t("▶ Phát câu hiện tại","▶ Play current line"),"Space")}
         <label><input type="checkbox" id="meLoop"> ${t("Lặp","Loop")}</label>
-        <small id="meWaveInfo"></small>${btn("Out","−")}${btn("In","+")}
+        <small id="meWaveInfo" role="status"></small>
+        <button type="button" id="meWaveLocal" hidden>${t("Tạo sóng âm (local)","Generate local waveform")}</button>
+        <button type="button" id="meWaveCancel" hidden>${t("Hủy","Cancel")}</button>
+        ${btn("Out","−")}${btn("In","+")}
       </div>
       <canvas id="meWave" height="110" aria-label="${t("Kéo mốc câu và karaoke để căn thời gian","Drag line and karaoke boundaries to time them")}"></canvas>
       <section class="me-karaoke" aria-labelledby="meKaraTitle">
@@ -699,7 +730,7 @@ async function openManual(fromJob){
      <input type="search" id="meSearch" placeholder="${t("Tìm lời…","Find text…")}" aria-label="${t("Tìm lời","Find text")}">
      <label><input type="checkbox" id="meOnly"> CHECK</label><strong id="meTotal"></strong>
    </div>
-   <div class="me-grid"><table><thead><tr><th>#</th><th>${start}</th><th>${end}</th><th>Δ</th><th>${words}</th><th>CHECK</th></tr></thead><tbody id="meRows"></tbody></table></div>
+   <div class="me-grid"><table><thead><tr><th>#</th><th>${start}</th><th>${end}</th><th>Δ</th><th>${words}</th><th title="Karaoke">Kara</th><th>CHECK</th></tr></thead><tbody id="meRows"></tbody></table></div>
    <footer id="meHint" class="me-notice" data-kind="info"><span class="me-notice-icon" aria-hidden="true">ⓘ</span><span id="meHintText" role="status" aria-live="polite"></span>${btn("DismissHint",t("Ẩn","Dismiss"))}</footer>`;
   document.body.append(dialog);
   const q=id=>$("me"+id), media=q("Media"),canvas=q("Wave"),editor=q("Text");
@@ -716,9 +747,11 @@ async function openManual(fromJob){
   let lines=rows,idx=Math.max(0,fromJob?state.selectedLine:0), draft,dirty=false,pending=false;
   let undo=[],redo=[],url="",peaks=null,span=800,left=0,right=800,drag=null,limit=null,frame=0,stopTimer=0,token=0;
   let selectedUnit=-1,splitSession=null,pendingOperation=false,waveClick=null;
+  let waveformFile=null,waveRequest=null,waveDuration=0;
   const blank=at=>({start:at,end:at+250,text:"",words:[],review:false});
   const clock=()=>Math.round(media.currentTime*100)||0;
   const length=()=>Number.isFinite(media.duration)?Math.round(media.duration*100):0;
+  const timelineLength=()=>length()||waveDuration;
   function changed(){pending=true;q('Undo').disabled=false;q("Status").textContent=t("Đang chỉnh sửa","Editing")}
   function snapshot(){return {lines,idx}}
   function draftSnapshot(){return {...snapshot(),draft:structuredClone(draft),pending,pendingOperation,
@@ -743,6 +776,7 @@ async function openManual(fromJob){
     grid();fields();units();paint();
   }
   async function commit(){
+    if(!requireNoSplit())return false;
     if(!pending)return true;
     if(!draft.text.trim()&&!lines.length){pending=false;return true}
     if(lines[idx]?.words.length&&!draft.words.length&&originalWords?.length&&
@@ -755,7 +789,7 @@ async function openManual(fromJob){
     draft=structuredClone(draft);
     return true;
   }
-  function durationInvalid(l){return length()>0&&l.end>length()}
+  function durationInvalid(l){return timelineLength()>0&&l.end>timelineLength()}
   function grid(){
     q("Rows").replaceChildren();
     const search=q("Search").value.trim().toLowerCase();
@@ -765,9 +799,18 @@ async function openManual(fromJob){
       const tr=el("tr");tr.tabIndex=0;tr.dataset.row=i;
       if(idx===i)tr.classList.add("active");
       if(!editValid(l)||durationInvalid(l)||i&&l.start<lines[i-1].end)tr.classList.add("warn");
-      for(const value of [i+1,editStamp(l.start),editStamp(l.end),((l.end-l.start)/100).toFixed(2),l.text,l.review?"CHECK":""]){
+      for(const value of [i+1,editStamp(l.start),editStamp(l.end),((l.end-l.start)/100).toFixed(2),l.text]){
         const td=el("td",value);td.dir="auto";tr.append(td);
       }
+      const k=editKaraokeSummary(l),cell=el("td",undefined,"me-kara-cell"),mark=el("span",k.karaoke?"♪ "+k.spoken:"—","me-kara-mark");
+      mark.title=k.karaoke?t("Đã lưu karaoke: ","Committed karaoke: ")+k.spoken+t(" âm, "," units, ")+k.rests+t(" nhịp nghỉ"," rests"):t("Phụ đề thường","Plain subtitle");
+      mark.setAttribute("role","img");mark.setAttribute("aria-label",mark.title);cell.append(mark);
+      if(i===idx&&splitSession){
+        const working=editKaraokeSummary(splitSession.working),pendingMark=el("span"," ◇","me-kara-pending");
+        pendingMark.title=t("Nháp chưa lưu: ","Uncommitted draft: ")+working.spoken+t(" âm, "," units, ")+working.rests+t(" nhịp nghỉ"," rests");
+        pendingMark.setAttribute("role","img");pendingMark.setAttribute("aria-label",pendingMark.title);cell.append(pendingMark);
+      }
+      tr.append(cell,el("td",l.review?"CHECK":""));
       tr.onclick=()=>{tr.focus({preventScroll:true});go(i)};tr.ondblclick=()=>{editor.focus();editor.select()};
       tr.onkeydown=async e=>{if(e.key==="Enter"){e.preventDefault();if(await go(i))editor.focus()}};
       q("Rows").append(tr);shown++;
@@ -782,7 +825,7 @@ async function openManual(fromJob){
     idx=Math.min(Math.max(0,i),Math.max(0,lines.length-1));load(seek);q("Rows").querySelector(".active")?.focus({preventScroll:true});return true;
   }
   function load(seek=true){
-    clearPlayback();media.pause();pending=false;pendingOperation=false;originalWords=null;splitSession=null;selectedUnit=-1;
+    clearPlayback();media.pause();pending=false;pendingOperation=false;originalWords=null;splitSession=null;selectedUnit=-1;sessionControls(false);
     draft=structuredClone(lines[idx]||blank(0));
     if(!lines.length&&length())draft.end=Math.min(length(),draft.end);
     if(!lines.length){q("Status").textContent=t("Nhập lời đầu tiên","Enter the first lyric");}
@@ -798,18 +841,46 @@ async function openManual(fromJob){
     q("A").value=editStamp(draft.start);q("B").value=editStamp(draft.end);
     q("Duration").textContent=((draft.end-draft.start)/100).toFixed(2)+" s";
   }
+  function karaokeDraft(){return splitSession?.working||draft}
+  function requireNoSplit(){
+    if(!splitSession)return true;
+    hint(t("Đang tách và căn karaoke. Nhấn ✓ để lưu cả hai, hoặc ✕ để hủy.","Karaoke split and timing draft is open. ✓ saves both, ✕ cancels both."),"error");
+    return false;
+  }
+  function sessionControls(active){
+    for(const id of ["A","B","MarkA","MarkB","Text","Check","Plain","Import","Attach","Add","Split","Delete"])q(id).disabled=active;
+    if(active)q("Status").textContent=t("Đang tách và căn karaoke (chưa lưu)","Karaoke split + timing draft (not committed)");
+    else q("Status").textContent=(pending?t("Đang chỉnh sửa","Editing"):dirty?t("Chưa lưu","Unsaved"):t("Bản cục bộ","Local copy"))+" · "+(idx+1);
+  }
+  function syncUnitDuration(){
+    const w=karaokeDraft().words[selectedUnit],v=q("UnitCs");
+    q("UnitDuration").hidden=!w;
+    if(w){v.value=w.end-w.start;v.setAttribute("aria-label",(editIsRest(w)?t("Nhịp nghỉ","Rest"):w.text)+" (cs)")}
+  }
+  function selectKaraokeUnit(index){
+    if(index===selectedUnit)return;
+    clearPlayback();media.pause();selectedUnit=index;syncUnitDuration();paint();
+  }
   function auditionUnit(index,focus=false){
-    const w=draft.words[index];if(!w)return;
-    selectedUnit=index;units();if(focus)q("Units").querySelector(".me-unit.active")?.focus({preventScroll:true});
+    const w=karaokeDraft().words[index];if(!w)return;
+    clearPlayback();media.pause();selectedUnit=index;units();
+    if(focus)q("Units").querySelector(splitSession?".me-split-strip":".me-unit.active")?.focus({preventScroll:true});
     paint();listen(w.start,w.end,"unit");
+  }
+  function toggleFocusedUnit(){
+    const w=karaokeDraft().words[selectedUnit];if(!w){toggleCurrentLine();return}
+    const same=limit?.kind==="unit"&&limit.start===w.start&&limit.end===w.end;
+    if(same&&!media.paused){media.pause();return}
+    if(same&&media.paused&&media.currentTime*100>=w.start&&media.currentTime*100<w.end){play();return}
+    listen(w.start,w.end,"unit");
   }
   function units(){
     const box=q("Units");box.replaceChildren();q("SplitActions").hidden=!splitSession;
-    q("UnitDuration").hidden=!!splitSession||!draft.words[selectedUnit];
+    syncUnitDuration();
     q("Words").setAttribute("aria-pressed",String(!!splitSession));
     if(splitSession){
       const session=splitSession;
-      q("KaraHelp").textContent=t("Rê chuột đến ranh giới, bấm để tách / gộp · ✕ hủy, ✓ áp dụng","Hover a boundary, click to split / merge · ✕ cancel, ✓ apply");
+      q("KaraHelp").textContent=t("Rê chuột và bấm để chia / gộp · Kéo mốc âm · Space nghe âm · ✓ lưu cả timing","Click to split / merge · Drag unit edges · Space auditions · ✓ saves timing too");
       const strip=el("div",undefined,"me-split-strip");strip.tabIndex=0;
       strip.setAttribute("role","group");strip.setAttribute("aria-describedby","meKaraHelp");
       const glyphs=editGraphemes(session.text), nodes=[];
@@ -827,11 +898,19 @@ async function openManual(fromJob){
         nodes.forEach((node,i)=>{
           const offset=glyphs[i].end;
           node.classList.toggle("cut-after",i<glyphs.length-1&&session.cuts.has(offset));
+          node.classList.toggle("cut-before",i>0&&session.cuts.has(glyphs[i-1].end));
           node.classList.toggle("hover-after",offset===hover);
+          const selected=session.working.words[selectedUnit];
+          const from=selected?session.working.words.slice(0,selectedUnit).reduce((n,w)=>n+w.text.length,0):-1;
+          node.classList.toggle("selected-grapheme",!!selected&&glyphs[i].start>=from&&glyphs[i].end<=from+selected.text.length);
+          let at=0,rest=false;for(const w of session.working.words){
+            if(glyphs[i].start>=at&&glyphs[i].end<=at+w.text.length){rest=editIsRest(w);break}at+=w.text.length
+          }
+          node.classList.toggle("rest-grapheme",rest);
         });
         const active=hover===null?"":(t("Ranh giới ","Boundary ")+(offsets.indexOf(hover)+1)+"/"+offsets.length+" · "+
           (session.cuts.has(hover)?t("đã tách","split"):t("đang gộp","joined")));
-        strip.setAttribute("aria-label",t("Tách âm: dùng mũi tên trái phải và Enter để bật tắt.","Split units: use left/right arrows and Enter to toggle.")+" "+active);
+        strip.setAttribute("aria-label",t("Tách âm: mũi tên chọn, Enter tách / gộp, Space nghe âm.","Split units: arrows select, Enter toggles, Space auditions unit.")+" "+active);
       }
       function nearest(e){
         const points=nodes.slice(0,-1).map((node,i)=>({offset:glyphs[i].end,
@@ -840,8 +919,11 @@ async function openManual(fromJob){
       }
       function toggle(offset){
         if(splitSession!==session||offset===null||!offsets.includes(offset))return;
-        if(session.cuts.has(offset))session.cuts.delete(offset);else session.cuts.add(offset);
-        hover=offset;marks();
+        const next=editToggleKaraokeCut(session,offset);
+        if(!next){hint(t("Mốc tách tạo thời lượng không hợp lệ. Timing trước đó được giữ.","This cut would create a collapsed unit. Previous timing retained."),"error");return}
+        clearPlayback();media.pause();session.cuts=next.cuts;session.working=next.working;
+        selectedUnit=editUnitAtCut(session.working,offset);
+        hover=offset;marks();syncUnitDuration();grid();paint();
       }
       strip.onpointermove=e=>{hover=nearest(e);marks()};
       strip.onpointerleave=()=>{hover=null;marks()};
@@ -849,15 +931,16 @@ async function openManual(fromJob){
       // Focus alone does not paint a mouse hover cut; arrow keys select it.
       strip.onblur=()=>{hover=null;marks()};
       strip.onkeydown=e=>{
-        if(!offsets.length&&e.key!=="Escape")return;
+        if(!offsets.length&&!["Escape"," "].includes(e.key))return;
         if(["ArrowLeft","ArrowRight","Home","End","Enter"," ","Escape"].includes(e.key)){
           e.preventDefault();e.stopPropagation();
           if(e.key==="Escape"){q("CancelWords").click();q("Words").focus();return}
-          if(e.key==="Enter"||e.key===" "){toggle(hover??offsets[0]);return}
+          if(e.key===" "){if(!e.repeat)toggleFocusedUnit();return}
+          if(e.key==="Enter"){toggle(hover??offsets[0]);return}
           let i=offsets.indexOf(hover);
           i=e.key==="Home"?0:e.key==="End"?offsets.length-1:
             Math.max(0,Math.min(offsets.length-1,i+(e.key==="ArrowRight"?1:-1)));
-          hover=offsets[i];marks();nodes[i]?.scrollIntoView({block:"nearest",inline:"nearest"});
+          hover=offsets[i];selectKaraokeUnit(editUnitAtCut(session.working,hover));marks();nodes[i]?.scrollIntoView({block:"nearest",inline:"nearest"});
         }
       };
       box.append(strip);marks();return;
@@ -866,27 +949,30 @@ async function openManual(fromJob){
     if(!draft.words.length){box.append(el("span",t("Chọn Tách / Gộp để chia karaoke theo ý muốn.","Choose Split / Merge to customize karaoke units."),"me-unit-empty"));return}
     const strip=el("div",undefined,"me-unit-strip");strip.setAttribute("role","group");strip.setAttribute("aria-label",t("Các âm karaoke","Karaoke units"));
     draft.words.forEach((w,i)=>{
-      const b=el("button",w.text,"me-unit");b.type="button";b.dataset.unit=String(i);
+      const rest=editIsRest(w),b=el("button",rest?"Ⅱ":w.text,"me-unit");b.type="button";b.dataset.unit=String(i);
+      b.classList.toggle("me-rest-unit",rest);if(rest)b.setAttribute("aria-label",t("Nghe nhịp nghỉ","Play rest"));
       b.classList.toggle("active",selectedUnit===i);
-      b.title=t("Nghe âm","Play unit")+" · "+editStamp(w.start)+" – "+editStamp(w.end);
+      b.title=(rest?t("Nghe nhịp nghỉ","Play rest"):t("Nghe âm","Play unit"))+" · "+editStamp(w.start)+" – "+editStamp(w.end);
       b.setAttribute("aria-pressed",String(selectedUnit===i));b.onclick=()=>auditionUnit(i,true);
       strip.append(b);
     });
     box.append(strip);
-    const w=draft.words[selectedUnit],v=q("UnitCs");
-    if(w){v.value=w.end-w.start;v.setAttribute("aria-label",w.text+" (cs)")}
+    syncUnitDuration();
   }
   q("UnitCs").onchange=()=>{
-    const i=selectedUnit,w=draft.words[i],v=q("UnitCs");if(!w)return;
+    const i=selectedUnit,working=karaokeDraft(),w=working.words[i],v=q("UnitCs");if(!w)return;
     const value=Number(v.value),before=draftSnapshot();
     if(!Number.isSafeInteger(value)||value<1){v.value=w.end-w.start;hint(t("Thời lượng phải là số centisecond dương.","Duration must be a positive centisecond value."),"error");return}
-    const next=editMoveUnitEdge(draft,i,"end",w.start+value);
+    const next=editMoveUnitEdge(working,i,"end",w.start+value);
     if(!next||next.words[i].end!==w.start+value){
       v.value=w.end-w.start;hint(t("Thời lượng vượt giới hạn âm kế tiếp hoặc cuối câu.","Duration exceeds the next unit or line end."),"error");return;
     }
-    clearPlayback();media.pause();draft=next;originalWords=null;finishDraft(before);
+    clearPlayback();media.pause();
+    if(splitSession){splitSession.working=next;syncUnitDuration();paint()}
+    else {draft=next;originalWords=null;finishDraft(before)}
   };
   function retime(a,b,base=draft){
+    if(!requireNoSplit()){fields();return false}
     const next=editRetime(base,a,b);
     if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<0||b<=a||b>3599999||durationInvalid(next)||
         (next.words.length&&!editValid(next))){
@@ -914,6 +1000,7 @@ async function openManual(fromJob){
   q("MarkB").onclick=()=>{if(retime(draft.start,clock())){units();center()}};
   let originalWords;
   editor.oninput=()=>{
+    if(!requireNoSplit()){editor.value=draft.text;return}
     splitSession=null;selectedUnit=-1;pendingOperation=false;
     if(!originalWords)originalWords=draft.words.map(w=>({...w}));
     draft.text=editor.value.replace(/[\r\n]+/g," ");
@@ -926,24 +1013,33 @@ async function openManual(fromJob){
     }
     changed();units();paint();
   };
-  q("Check").onchange=()=>{draft.review=q("Check").checked;changed()};
+  q("Check").onchange=()=>{if(!requireNoSplit()){q("Check").checked=draft.review;return}draft.review=q("Check").checked;changed()};
   q("Plain").onclick=async()=>{
-    if(!draft.words.length)return;
+    if(!requireNoSplit()||!draft.words.length)return;
     if(!await confirmInApp(t("Bỏ timing karaoke của câu này, giữ nguyên lời và mốc câu?","Remove karaoke timing from this line while retaining its text and line bounds?"),{destructive:true}))return;
     const before=draftSnapshot();clearPlayback();media.pause();splitSession=null;draft.words=[];originalWords=null;selectedUnit=-1;finishDraft(before);
   };
   q("Words").onclick=()=>{
-    if(splitSession){splitSession=null;units();return}
+    if(splitSession){q("Units").querySelector(".me-split-strip")?.focus({preventScroll:true});return}
     if(!draft.text.trim()){hint(t("Nhập lời trước khi tách âm.","Enter lyrics before splitting units."),"error");return}
-    clearPlayback();media.pause();splitSession=editSplitDraft(draft);units();q("Units").querySelector(".me-split-strip")?.focus({preventScroll:true});
+    const session=editKaraokeSession(draft);
+    if(!session){hint(t("Không thể tạo các âm hợp lệ trong mốc câu hiện tại.","Cannot create valid karaoke units within this line."),"error");return}
+    clearPlayback();media.pause();splitSession={...session,before:draftSnapshot()};
+    selectedUnit=Math.max(0,Math.min(selectedUnit,session.working.words.length-1));
+    sessionControls(true);grid();units();paint();q("Units").querySelector(".me-split-strip")?.focus({preventScroll:true});
   };
-  q("CancelWords").onclick=()=>{splitSession=null;units();paint()};
+  q("CancelWords").onclick=()=>{
+    if(!splitSession)return;
+    clearPlayback();media.pause();selectedUnit=splitSession.before.selectedUnit;splitSession=null;
+    sessionControls(false);grid();units();paint();hint(t("Đã hủy tách âm và timing chưa lưu.","Canceled both split and timing changes."));
+  };
   q("ConfirmWords").onclick=()=>{
     if(!splitSession)return;
-    const next=editSplitWords(draft,splitSession.text,splitSession.cuts);
-    if(!next){hint(t("Mỗi âm cần lời và thời lượng ít nhất 1 cs. Hãy gộp hoặc chỉnh lại.","Each unit needs text and at least 1 cs. Merge or adjust the splits."),"error");return}
-    const before=draftSnapshot();draft=next;editor.value=draft.text;splitSession=null;selectedUnit=-1;originalWords=null;
-    finishDraft(before);hint(t("Đã áp dụng cách chia karaoke.","Karaoke splits applied."),"success");
+    const session=splitSession,next=session.working;
+    if(!editValid(next)||durationInvalid(next)){hint(t("Karaoke chưa hợp lệ. Chỉnh timing hoặc hủy.","Invalid karaoke draft. Adjust timing or cancel."),"error");return}
+    clearPlayback();media.pause();draft=structuredClone(next);editor.value=draft.text;splitSession=null;originalWords=null;
+    sessionControls(false);finishDraft(session.before);
+    hint(t("Đã lưu cả cách chia âm và timing karaoke.","Applied both karaoke splits and timing."),"success");
   };
   function replace(at,count,items,select=at){
     const next=lines.slice();next.splice(at,count,...items);
@@ -974,6 +1070,7 @@ async function openManual(fromJob){
     replace(i,0,[item]);editor.focus();
   };
   q("Delete").onclick=async()=>{
+    if(!requireNoSplit())return;
     if(!lines.length){load();return}
     if(!await confirmInApp(t("Xóa câu đã chọn khỏi bản chỉnh sửa? Có thể hoàn tác.","Remove the selected line from the edit? You can undo this."),{destructive:true}))return;
     replace(idx,1,[]);
@@ -1014,6 +1111,7 @@ async function openManual(fromJob){
     }
   }
   function history(back){
+    if(!requireNoSplit())return;
     if(pending&&!pendingOperation&&back){redo.push(draftSnapshot());load(false);return}
     const stack=back?undo:redo;
     if(!stack.length)return;
@@ -1023,14 +1121,14 @@ async function openManual(fromJob){
   q("Search").oninput=grid;q("Only").onchange=grid;q("DismissHint").onclick=()=>hint(help);
   function center(){
     const width=Math.max(span,draft.end-draft.start+40);
-    left=Math.max(0,Math.min(Math.round((draft.start+draft.end-width)/2),length()?length()-width:Infinity));
-    right=Math.max(left+1,Math.min(length()||Infinity,left+width));paint();
+    left=Math.max(0,Math.min(Math.round((draft.start+draft.end-width)/2),timelineLength()?timelineLength()-width:Infinity));
+    right=Math.max(left+1,Math.min(timelineLength()||Infinity,left+width));paint();
   }
   function paint(){
     if(!dialog.open)return;
-    const now=clock();
+    const now=clock(),working=karaokeDraft();
     q("Clock").textContent=editStamp(now);q("Seek").value=now;
-    const line=now>=draft.start&&now<draft.end?draft:lines.find((l,i)=>i!==idx&&now>=l.start&&now<l.end);
+    const line=now>=working.start&&now<working.end?working:lines.find((l,i)=>i!==idx&&now>=l.start&&now<l.end);
     const caption=q("Caption");caption.replaceChildren();
     if(line&&q("Mode").value!=="plain"&&line.words.length){
       for(const w of line.words){
@@ -1048,7 +1146,7 @@ async function openManual(fromJob){
     if(canvas.width!==Math.round(W*scale)||canvas.height!==Math.round(H*scale)){canvas.width=Math.round(W*scale);canvas.height=Math.round(H*scale)}
     const ctx=canvas.getContext("2d"),x=v=>(v-left)*W/(right-left);
     ctx.setTransform(scale,0,0,scale,0,0);ctx.fillStyle="#17112d";ctx.fillRect(0,0,W,H);
-    ctx.fillStyle="#302247";ctx.fillRect(x(draft.start),0,x(draft.end)-x(draft.start),H);
+    ctx.fillStyle="#302247";ctx.fillRect(x(working.start),0,x(working.end)-x(working.start),H);
     const tick=[10,25,50,100,200,500,1000,3000,6000].find(k=>x(left+k)>67)||12000;
     ctx.font="10px Consolas, monospace";ctx.textAlign="left";ctx.textBaseline="alphabetic";
     for(let c=Math.ceil(left/tick)*tick;c<right;c+=tick){
@@ -1057,12 +1155,13 @@ async function openManual(fromJob){
     }
     const centerY=H*.57,maxWave=Math.max(1,Math.min(centerY-27,H-15-centerY));
     ctx.fillStyle="#b8a9ec";ctx.fillRect(0,centerY,W,1);
-    if(peaks&&length())for(let i=0;i<W;i++){
-      const from=Math.floor((left+(right-left)*i/W)*peaks.length/length()),to=Math.ceil((left+(right-left)*(i+1)/W)*peaks.length/length());
+    if(peaks)for(let i=0;i<W;i++){
+      const from=Math.floor(left+(right-left)*i/W),to=Math.ceil(left+(right-left)*(i+1)/W);
+      if(from>=peaks.length||to<=0)continue;
       let y=0;for(let j=Math.max(0,from);j<to&&j<peaks.length;j++)y=Math.max(y,peaks[j]);
       ctx.fillRect(i,centerY-y*maxWave,1,Math.max(1,y*maxWave*2));
     }
-    draft.words.forEach((w,index)=>{
+    working.words.forEach((w,index)=>{
       const active=index===selectedUnit,a=x(w.start),b=x(w.end),lo=Math.max(0,a),hi=Math.min(W,b);
       if(hi<=lo)return;
       ctx.fillStyle=active?"#8b73cb44":"#6b54a51c";ctx.fillRect(lo,0,hi-lo,H-14);
@@ -1071,12 +1170,14 @@ async function openManual(fromJob){
       if(hi-lo>2){
         ctx.save();ctx.beginPath();ctx.rect(lo+1,2,hi-lo-2,Math.min(27,H-16));ctx.clip();
         ctx.font="bold 19px Segoe UI, Arial, sans-serif";ctx.textBaseline="top";
-        const wide=ctx.measureText(w.text).width<=b-a-4;
+        const rest=editIsRest(w),label=rest?"Ⅱ":w.text;
+        if(rest)ctx.font="bold 13px Segoe UI, Arial, sans-serif";
+        const wide=ctx.measureText(label).width<=b-a-4;
         ctx.textAlign=wide?"center":"left";
-        ctx.fillStyle="#fff";ctx.fillText(w.text,wide?(a+b)/2:a+2,4);ctx.restore();
+        ctx.fillStyle=rest?"#c2b7da":"#fff";ctx.fillText(label,wide?(a+b)/2:a+2,4);ctx.restore();
       }
     });
-    for(const [v,color] of [[draft.start,"#44e8b7"],[draft.end,"#ffae67"]]){
+    for(const [v,color] of [[working.start,"#44e8b7"],[working.end,"#ffae67"]]){
       ctx.fillStyle=color;ctx.fillRect(x(v)-1,0,2,H);ctx.fillRect(x(v)-5,0,10,17);
     }
     ctx.fillStyle="#fff";ctx.fillRect(x(now),0,1.5,H);
@@ -1084,7 +1185,7 @@ async function openManual(fromJob){
   function pos(e){return Math.round(left+(e.clientX-canvas.getBoundingClientRect().left)*(right-left)/Math.max(1,canvas.clientWidth))}
   function handle(e){
     const rect=canvas.getBoundingClientRect(),unitZone=e.clientY-rect.top>=rect.height*.65;
-    return editHandleAt(draft,pos(e),9*(right-left)/Math.max(1,canvas.clientWidth),unitZone,selectedUnit);
+    return editHandleAt(karaokeDraft(),pos(e),9*(right-left)/Math.max(1,canvas.clientWidth),unitZone,selectedUnit,!splitSession);
   }
   canvas.tabIndex=0;
   canvas.onpointerdown=e=>{
@@ -1094,13 +1195,14 @@ async function openManual(fromJob){
     if(!h){
       const rect=canvas.getBoundingClientRect(),time=pos(e);
       waveClick={pointerId:e.pointerId,x:e.clientX,y:e.clientY,time,
-        unit:e.clientY-rect.top<rect.height-14?editUnitAt(draft,time):-1,cancelled:false};
+        unit:e.clientY-rect.top<rect.height-14?editUnitAt(karaokeDraft(),time):-1,cancelled:false};
       canvas.setPointerCapture(e.pointerId);return;
     }
-    if(splitSession){hint(t("Áp dụng hoặc hủy cách chia trước khi kéo mốc.","Apply or cancel splits before dragging timing."));return}
-    const before=draftSnapshot();clearPlayback();media.pause();
+    const session=splitSession;
+    const before=session?{draft:structuredClone(session.working),selectedUnit}:draftSnapshot();
+    clearPlayback();media.pause();
     if(h.kind==="unit")selectedUnit=h.index;
-    drag={handle:h,before,pointerId:e.pointerId};canvas.setPointerCapture(e.pointerId);canvas.style.cursor="ew-resize";paint();
+    drag={handle:h,before,session,pointerId:e.pointerId};canvas.setPointerCapture(e.pointerId);canvas.style.cursor="ew-resize";paint();
   };
   canvas.onpointermove=e=>{
     if(!drag){
@@ -1119,12 +1221,20 @@ async function openManual(fromJob){
       if(b<=a||durationInvalid(next)||(next.words.length&&!editValid(next)))next=null;
     }
     if(!next)return;
-    draft=next;changed();fields();paint();
+    if(drag.session){
+      if(splitSession!==drag.session)return;
+      splitSession.working=next;syncUnitDuration();paint();
+    }else{draft=next;changed();fields();paint()}
   };
   function finishDrag(cancel=false){
     if(!drag)return;
-    const {before,pointerId}=drag;drag=null;canvas.style.cursor="default";
-    if(cancel){
+    const {before,pointerId,session}=drag;drag=null;canvas.style.cursor="default";
+    if(session){
+      if(splitSession===session){
+        if(cancel){session.working=before.draft;selectedUnit=before.selectedUnit}
+        units();paint();
+      }
+    }else if(cancel){
       draft=structuredClone(before.draft);pending=before.pending;pendingOperation=before.pendingOperation;
       originalWords=before.originalWords;selectedUnit=before.selectedUnit;
       grid();fields();units();paint();
@@ -1136,7 +1246,7 @@ async function openManual(fromJob){
     const c=waveClick;waveClick=null;
     if(!cancel&&!c.cancelled){
       if(c.unit>=0)auditionUnit(c.unit);
-      else manualSeek(c.time);
+      else {if(!splitSession)selectedUnit=-1;manualSeek(c.time);units()}
     }
     if(canvas.hasPointerCapture?.(c.pointerId))canvas.releasePointerCapture(c.pointerId);
   }
@@ -1214,38 +1324,83 @@ async function openManual(fromJob){
   q("Seek").oninput=()=>manualSeek(Number(q("Seek").value));
   q("Rate").onchange=()=>media.playbackRate=Number(q("Rate").value);
   q("Mode").onchange=paint;
-  q("Attach").onclick=()=>q("Local").click();
-  q("Local").onchange=e=>attach(e.target.files[0]);
+  q("Attach").onclick=()=>{if(requireNoSplit())q("Local").click()};
+  q("Local").onchange=e=>{if(requireNoSplit())attach(e.target.files[0]);else e.target.value=""};
+  function waveFallback(message){
+    const tooLarge=waveformFile?.size>2*1024**3;
+    q("WaveInfo").textContent=tooLarge?t("Media vượt giới hạn tạo sóng local 2 GiB","Media exceeds the 2 GiB local waveform limit"):message;
+    q("WaveLocal").hidden=!waveformFile||tooLarge;
+  }
+  function cancelWaveRequest(){
+    const xhr=waveRequest;waveRequest=null;
+    if(xhr)xhr.abort();q("WaveCancel").hidden=true;
+  }
+  q("WaveCancel").onclick=()=>{
+    cancelWaveRequest();waveFallback(t("Đã hủy yêu cầu sóng âm","Waveform request canceled"));
+  };
+  q("WaveLocal").onclick=()=>{
+    const f=waveformFile,version=token;
+    if(!f||waveRequest||f.size>2*1024**3)return;
+    if(!state.key){hint(t("Kết nối backend local để tạo sóng âm.","Connect the local backend to generate a waveform."),"error");return}
+    const ext=extension(f.name);if(!ext){waveFallback(t("Không nhận diện được định dạng media","Unknown media extension"));return}
+    const xhr=new XMLHttpRequest();waveRequest=xhr;
+    xhr.open("POST","/api/v1/manual/waveform?extension="+encodeURIComponent(ext));
+    xhr.setRequestHeader("Content-Type","application/octet-stream");xhr.setRequestHeader("X-Aegisub-Key",state.key);
+    xhr.responseType="json";xhr.timeout=300000;
+    q("WaveLocal").hidden=true;q("WaveCancel").hidden=false;q("WaveInfo").textContent=t("Đang gửi media tới backend local…","Sending media to local backend…");
+    const live=()=>dialog.open&&version===token&&waveRequest===xhr&&waveformFile===f;
+    function fail(message){if(!live())return;waveRequest=null;q("WaveCancel").hidden=true;waveFallback(message);hint(message,"error")}
+    xhr.upload.onprogress=e=>{if(live()&&e.lengthComputable)q("WaveInfo").textContent=t("Đang gửi local ","Local upload ")+Math.round(100*e.loaded/e.total)+"%"};
+    xhr.upload.onload=()=>{if(live())q("WaveInfo").textContent=t("Đang giải mã audio tại máy…","Decoding audio locally…")};
+    xhr.onerror=()=>fail(t("Không kết nối được backend sóng âm","Local waveform backend unavailable"));
+    xhr.ontimeout=()=>fail(t("Tạo sóng âm quá thời gian","Waveform request timed out"));
+    xhr.onabort=()=>fail(t("Đã hủy yêu cầu sóng âm","Waveform request canceled"));
+    xhr.onload=()=>{
+      if(!live())return;
+      const d=xhr.response;
+      if(xhr.status!==200){fail(t("Tạo sóng âm thất bại","Could not generate waveform")+" (HTTP "+xhr.status+")"+(typeof d?.detail==="string"?" · "+d.detail:""));return}
+      if(!editValidWaveform(d)){fail(t("Backend trả về sóng âm không hợp lệ","Invalid waveform response"));return}
+      waveRequest=null;q("WaveCancel").hidden=true;peaks=Float32Array.from(d.peaks);waveDuration=d.duration_cs;
+      q("WaveInfo").textContent=length()?t("Sóng âm (local)","Waveform (local)"):t("Sóng âm local · trình duyệt không phát được media","Local waveform · browser cannot play media");
+      center();grid();paint();
+    };
+    try{xhr.send(f)}catch{fail(t("Không thể gửi media tới backend local","Could not send media to local backend"))}
+  };
   function attach(f){
     if(!f)return;
-    const version=++token;clearPlayback();media.pause();peaks=null;
+    const version=++token;cancelWaveRequest();waveformFile=f;waveDuration=0;clearPlayback();media.pause();peaks=null;
+    q("WaveLocal").hidden=true;q("WaveCancel").hidden=true;
     if(url)URL.revokeObjectURL(url);
     media.src=url=URL.createObjectURL(f);q("Name").textContent=f.name;
     q("WaveInfo").textContent=t("Đang mở…","Loading…");
-    media.onerror=()=>{clearPlayback();q("WaveInfo").textContent=t("Không phát được media","Unsupported media");hint(t("Trình duyệt không phát được media này.","This browser cannot play the selected media."),"error")};
+    media.onerror=()=>{if(version!==token)return;clearPlayback();waveFallback(t("Không phát được media · có thể tạo sóng local","Unsupported media · local waveform available"));hint(t("Trình duyệt không phát được media này.","This browser cannot play the selected media."),"error")};
     media.onloadedmetadata=async()=>{
+      if(version!==token)return;
       q("Seek").max=length();q("NoVideo").textContent=media.videoWidth?"":"♫";
       media.currentTime=draft.start/100;
-      if(!lines.length&&!pending&&length()<draft.end){draft.end=length();fields()}
+      if(!lines.length&&!pending&&!splitSession&&length()<draft.end){draft.end=length();fields()}
       center();grid();
       q("WaveInfo").textContent=t("Trục thời gian","Time ruler");
-      if(!length()||f.size>64*1024*1024||length()>60000||!window.AudioContext)return;
+      if(!length()||f.size>64*1024*1024||length()>60000||!window.AudioContext){
+        waveFallback(t("Chưa có sóng âm · tạo local để giải mã","No waveform · generate locally to decode"));return
+      }
       let ctx;
       try{
         ctx=new AudioContext({sampleRate:16000});
         const data=await ctx.decodeAudioData(await f.arrayBuffer());
         if(version!==token)return;
-        const buf=new Float32Array(Math.max(1,Math.round(data.duration*100)));
+        const buf=new Float32Array(Math.max(1,Math.ceil(data.duration*100)));
         for(let ch=0;ch<data.numberOfChannels;ch++){
           const a=data.getChannelData(ch);
-          for(let i=0;i<a.length;i+=2){const j=Math.floor(i*buf.length/a.length);buf[j]=Math.max(buf[j],Math.abs(a[i]))}
+          for(let i=0;i<a.length;i++){const j=Math.min(buf.length-1,Math.floor(i*100/data.sampleRate));buf[j]=Math.max(buf[j],Math.min(1,Math.abs(a[i])))}
         }
-        peaks=buf;q("WaveInfo").textContent=t("Dạng sóng","Waveform");paint();
-      }catch{}finally{if(ctx)ctx.close()}
+        peaks=buf;waveDuration=buf.length;q("WaveInfo").textContent=t("Dạng sóng","Waveform");paint();
+      }catch{if(version===token)waveFallback(t("Trình duyệt không giải mã được · tạo sóng local","Browser decode failed · generate local waveform"))}finally{if(ctx)ctx.close()}
     };
   }
   const warn=t("Bỏ các thay đổi chưa lưu?","Discard unsaved changes?");
-  async function safe(){return !(dirty||pending)||await confirmInApp(warn,{destructive:true})}
+  async function safe(){return !(dirty||pending||splitSession)||await confirmInApp(splitSession?
+    t("Bỏ cả cách chia âm, timing karaoke và các thay đổi chưa lưu khác?","Discard uncommitted karaoke splits, timing and any other unsaved edits?"):warn,{destructive:true})}
   async function validAll(){
     if(!await commit())return false;
     const bad=lines.findIndex(l=>!editValid(l)||durationInvalid(l));
@@ -1253,10 +1408,10 @@ async function openManual(fromJob){
     if(!lines.length){hint(t("Hãy nhập ít nhất một câu.","Enter at least one line."),"error");return false}
     grid();return true;
   }
-  q("Import").onclick=()=>q("File").click();
+  q("Import").onclick=()=>{if(requireNoSplit())q("File").click()};
   q("File").onchange=async e=>{
     const f=e.target.files[0];e.target.value="";
-    if(!f||!await safe())return;
+    if(!f||!requireNoSplit()||!await safe())return;
     try{
       if(f.size>5*1024*1024)throw Error();
       const imported=editReadASS(new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer()));
@@ -1281,21 +1436,25 @@ async function openManual(fromJob){
     catch{hint(t("Bộ nhớ trình duyệt không khả dụng. Hãy xuất ASS.","Browser storage unavailable. Export ASS instead."),"error")}
   };
   q("Clear").onclick=async()=>{
+    if(!requireNoSplit())return;
     if(!await confirmInApp(t("Xóa bản nháp trên trình duyệt?","Remove the saved browser draft?"),{destructive:true}))return;
     try{localStorage.removeItem(key);overwrite=false;q("Clear").disabled=true;dirty=true;q("Status").textContent=t("Đã xóa nháp","Draft removed");hint(t("Đã xóa bản nháp trên trình duyệt.","Saved draft removed."),"success")}catch{hint(t("Không thể truy cập bộ nhớ trình duyệt.","Storage unavailable"),"error")}
   };
-  function unload(e){if(dirty||pending){e.preventDefault();e.returnValue=""}}
+  function unload(e){if(dirty||pending||splitSession){e.preventDefault();e.returnValue=""}}
   async function close(){
     if(!await safe())return;
-    ++token;window.removeEventListener("beforeunload",unload);observer.disconnect();
+    ++token;cancelWaveRequest();waveformFile=null;window.removeEventListener("beforeunload",unload);observer.disconnect();
     clearPlayback();cancelAnimationFrame(frame);media.onplay=media.onpause=media.onloadedmetadata=media.onseeked=media.onerror=media.ontimeupdate=media.onratechange=media.onended=null;
     media.pause();media.removeAttribute("src");media.load();if(url)URL.revokeObjectURL(url);
     dialog.close();dialog.remove();
   }
   dialog.oncancel=e=>{e.preventDefault();close()};q("Close").onclick=close;
   dialog.onkeydown=e=>{
-    const action=editKeyboardAction(e,editor,pending);
-    if(action){e.preventDefault();if(!e.repeat||!["Play","Listen"].includes(action))q(action).click()}
+    const karaokeFocus=selectedUnit>=0&&(e.target===canvas||!!e.target.closest?.("#meUnits"));
+    const action=editKeyboardAction(e,editor,pending,karaokeFocus);
+    if(action){e.preventDefault();if(!e.repeat||!["Play","Listen","ListenUnit"].includes(action)){
+      if(action==="ListenUnit")toggleFocusedUnit();else q(action).click()
+    }}
   };
   window.addEventListener("beforeunload",unload);
   state.player?.pause();

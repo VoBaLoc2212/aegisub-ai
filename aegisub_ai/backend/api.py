@@ -23,6 +23,7 @@ from .catalog import dataset_path, list_datasets, list_models, model_path
 from .manager import Manager, PROJECT
 from .store import Store, VIDEO_FILES, HistoryConflict, HISTORY_BATCH_LIMIT
 from .studio import install_studio
+from .manual_waveform import install_waveform, MAX_UPLOAD as MAX_WAVEFORM_UPLOAD
 from .check_retry import MAX_RETRY_LINES, base_result, selected_checks, media_source, read_artifact, apply_candidates
 from .worker import digest
 
@@ -142,6 +143,8 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
             length = request.headers.get("content-length")
             if length:
                 try:
+                    if request.url.path.endswith("/manual/waveform") and int(length) > MAX_WAVEFORM_UPLOAD:
+                        return JSONResponse({"detail": "Waveform media exceeds the 2 GiB upload limit"}, status_code=413)
                     limit = MAX_MEDIA if request.url.path.endswith(("/karaoke/jobs", "/subtitles/jobs", "/retry-check-video")) else MAX_ZIP
                     if request.url.path.endswith(("/retry-check", "/apply-retry")) and int(length) > 65536:
                         return JSONResponse({"detail": "Retry request is too large"}, status_code=413)
@@ -169,6 +172,7 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
                             status_code=200 if worker["ready"] else 503)
 
     router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_key)])
+    install_waveform(router)
 
     def job_or_404(job_id):
         job = store.get(job_id)

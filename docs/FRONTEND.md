@@ -320,10 +320,13 @@ are never sent back to the backend or model.
   pauses playback from the current playhead without a selected-line
   cutoff. The printable-page shortcut is intercepted only inside the
   open Manual Editor.
-- **Play current line — Space** starts at the selected subtitle's start
+- **Play current line — Space outside karaoke focus** starts at the selected subtitle's start
   and stops at its end; press again to pause or resume within that same
   interval. Ctrl+Enter remains an alternative. Space inside a text/number
   input, textarea or select is not stolen from ordinary editing.
+  When a karaoke unit is selected and the waveform or karaoke strip has
+  focus, Space instead auditions that exact unit, toggling pause/resume
+  inside its range.
 - **Loop** loops only the selected line or the individually auditioned
   karaoke unit; its start/end remain bounded. Clicking a different row,
   editing timing, replacing media or manually seeking cancels the old
@@ -356,7 +359,8 @@ audition.
 
 Select **Split / Merge** for split mode. The text stays contiguous
 and letter-spaced: there are no permanent button gaps between
-characters. Existing cuts are thin cyan separators. Moving the mouse
+characters. Each actual separated unit has modest 4-pixel inner spacing
+at its edges, and isolated rests have a usable minimum hit width. Existing cuts are thin cyan separators. Moving the mouse
 within the strip shows a transient vertical marker at the nearest
 legal interior grapheme boundary using the ordinary arrow cursor.
 A near existing separator (within three pixels) takes precedence and
@@ -365,7 +369,7 @@ marker. Left-click adds/removes that separator immediately in the
 split draft. The marker disappears when the pointer leaves. Confirm
 with the green ✓ or cancel with the red ✕ at the left of the strip.
 A focused split strip also supports left/right arrows, Home/End,
-Enter or Space to toggle a cut, and Escape to cancel; this deliberate
+Enter to toggle a cut, Space to audition the selected unit, and Escape to cancel; this deliberate
 split-control keyboard scope does not intercept ordinary lyric typing
 or the selected-line playback shortcut elsewhere.
 
@@ -379,8 +383,7 @@ unit interpolates the new internal centisecond boundary by grapheme
 count while preserving its original endpoints; merging units spans
 their outer endpoints. Unchanged units keep their existing positions
 and gaps. For new text with no compatible old unit mapping, distribute
-over the existing line bounds. Empty, whitespace-only or collapsed
-units fail closed.
+over the existing line bounds. Empty or collapsed units fail closed; isolated whitespace can be a timed rest.
 
 The outer green/orange markers retime the subtitle line and cyan unit
 markers adjust karaoke intervals. When handles coincide, the lower
@@ -391,7 +394,9 @@ preserved where possible and endpoints clamp rather than overlap or
 collapse neighboring units. Line-edge drags may not create a new/worse
 adjacent line overlap. Pointer capture keeps a drag coherent,
 cancellation rolls it back, and one completed drag is one undo/redo
-operation. Apply or cancel an active split draft before dragging.
+operation outside a split session. During the session the internal karaoke
+boundaries are draggable immediately, while outer phrase handles are
+locked. All provisional changes stay in the one transaction until ✓.
 
 Behavior reference, independently implemented in Studio JavaScript
 rather than copying C++: official Aegisub
@@ -431,3 +436,93 @@ keyboard fallback, pointer waveform drag with one undo/redo and no
 post-drag audition, draft confirmation/cancel and no browser exceptions
 or native JavaScript dialogs. No private media, lyrics, model inference, job,
 backend restart or deployment is necessary for these checks.
+
+### One split-and-timing transaction
+
+Entering Split / Merge starts a separate working karaoke line while
+the existing subtitle remains unchanged. Clicking a split or merge
+boundary immediately redraws the timed labels on the waveform. Drag
+a provisional internal boundary or edit the focused duration without
+leaving split mode. Click a timed waveform body to select and hear
+that exact working unit; Space in the waveform/strip auditions the
+focused unit. If you split or merge again, the operation uses the
+**current provisional intervals** (including earlier timing edits),
+preserving unaffected units, gaps and the merged units' outer
+boundaries wherever possible. Invalid or collapsed splits preserve
+the last valid draft.
+
+✓ commits the complete unit segmentation and all unit timing changes
+as one undo/redo operation. ✕ restores the exact pre-session line and
+waveform. Save, export, line switching and other unrelated edits
+cannot implicitly commit this transaction; apply or cancel first.
+Closing or navigating away with an active transaction is protected
+as unsaved work. Existing whole-line playback outside karaoke focus,
+Ctrl+P, plain/k/kf export and optional Loop remain unchanged.
+
+The subtitle grid's **Kara** column displays ♪ plus the committed
+spoken-unit count, or — for a plain subtitle. A tooltip and accessible
+label separately report timed rests (not counted as spoken units).
+A small ◇ marker on the selected row indicates a provisional split
+or timing draft; its tooltip shows the draft count without changing
+the committed marker. ✓ updates the committed count, and ✕ removes
+only the draft marker. CHECK, line selection, search/filter and the
+original subtitle ordering remain independent.
+
+To mark a musical rest, isolate existing whitespace using cuts on
+both sides or type an explicit pipe split such as Hi | | ru. The
+middle space becomes its own positive-duration rest unit; no spoken
+character is inserted. Timed rests appear as a blank, faintly
+highlighted cell with a small pause indicator on the waveform.
+They can be selected, dragged, auditioned, split/merged, canceled or
+committed like other units. Export writes the actual whitespace with
+its karaoke duration; k/kf import preserves it and the literal text
+after removing the pipe instructions (no additional spaces added).
+An existing bare empty ASS timing tag (for example a 20-cs tag with
+no following text) is canonicalized to an implicit timing gap on
+import/export. Its ticks are preserved, the following sung unit keeps
+its exact start, and no filler lyric or independently editable unit is
+invented. Literal whitespace with a timed tag is different: it
+remains an independently editable rest. This operation
+does not insert a new zero-text rest when no whitespace exists;
+use an explicit space in the lyric first.
+
+### Real local waveform fallback
+
+Small supported media uses the browser's AudioContext fast path.
+When that fails, the media container is incompatible with browser
+decode, or the browser fast-path size/duration budget is exceeded,
+Studio shows **Generate local waveform** instead of pretending the
+ruler is audio. The button requires an explicit click and a connected
+local backend; the selected file is sent only to this local endpoint
+as an authenticated raw binary request, not automatically as a job.
+Progress/status and Cancel are visible. The backend accepts up to
+2 GiB input and 30 minutes of decoded audio, one extraction at a
+time, and returns real normalized 10-ms amplitude peaks on their own
+centisecond clock; no stretching to an unrelated media duration.
+Unsupported/oversized data, malformed responses, unavailable backend
+or a canceled client request produce a status message rather than
+invented peaks. Replacing or closing the media aborts the client
+request, and a stale response cannot redraw a newer media file.
+If decode was already underway, the bounded server operation may
+finish and clean its temporary input even after the client cancels.
+Waveform data and temporary source are not a Studio project/history
+entry. A local waveform may be available even when the browser
+cannot play the selected media; the app does not claim audio
+audition is possible in that case.
+
+The native behavior reference remains the official Aegisub
+audio_karaoke.cpp and audio_timing_karaoke.cpp paths documented above:
+native AcceptSplit and timing commit are separate internal operations.
+The single ✓ saving both here is an intentional user-requested web
+transaction, not an assertion that the native application's internal
+implementation is identical. No C++ code is copied.
+
+Synthetic real-browser regression includes pointer split → immediate
+waveform labels → provisional timing drag → exact unit Space stop →
+merge retaining edited outer boundary → another split → one ✓ →
+atomic undo/redo, cancel and save/export/switch refusal, explicit
+whitespace rest timing and ASS roundtrip, real word padding/cursor
+geometry, explicit local waveform request/cancel and stale guards.
+The browser fallback is verified with a synthetic authenticated
+mock response; actual extraction is verified separately by the
+backend tests (synthetic WAV and MP4). See [Manual waveform API](MANUAL_WAVEFORM_API.md). No native application or user media is involved.
