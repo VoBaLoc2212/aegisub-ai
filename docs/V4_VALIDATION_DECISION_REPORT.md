@@ -159,7 +159,7 @@ The complete aggregate JSON includes unrounded integer inputs, exact rational ra
 
 ## Execution receipt
 
-Actual aggregate-only Workboard job completed in 2.7 seconds, exit 0. Aggregate SHA-256 2d16f9763f866445065bcc42cbbc68d27a6acc784101c0066d32aa1706e6f80f. Original generated report SHA-256 c36628200eeb2c496f4578647fea8622d0814b4c39316b2ebcbcae80184d3e6. Measured source SHA-256 17d4497d222471ab68e41a2f6b6eccaa3fe17ef5665cd9be2532b9988210b359; public copy and report renderer clarify unchecked denominator wording only, no numerical or gate logic changes. Original local output preserved.
+Actual aggregate-only Workboard job completed in 2.7 seconds, exit 0. Aggregate SHA-256 2d16f9763f866445065bcc42cbbc68d27a6acc784101c0066d32aa1706e6f80f. Original generated report SHA-256 bc36628200eeb2c496f4578647fea8622d0814b4c39316b2ebcbcae80184d3e6. Measured source SHA-256 17d4497d222471ab68e41a2f6b6eccaa3fe17ef5665cd9be2532b9988210b359; public copy and report renderer clarify unchecked denominator wording only, no numerical or gate logic changes. Original local output preserved.
 
 ## Full regression verification
 
