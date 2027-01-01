@@ -48,6 +48,7 @@ function createQueue({review,diff,request,makeId=uuid,now}){
     }
     return results;
   }
+  async function usage(id){return request("/jobs/"+id+"/feedback-usage")}
   async function lookup(id,eventId){
     const receipt=await request(key(id)+"/"+eventId);
     pending.delete(eventId);return receipt;
@@ -63,7 +64,7 @@ function createQueue({review,diff,request,makeId=uuid,now}){
     const receipt=await request(key(id)+"/"+eventId+"/withdraw",{method:"POST"});
     pending.delete(eventId);return receipt;
   }
-  return Object.freeze({receipts,send,lookup,retry,withdraw,getPending});
+  return Object.freeze({receipts,send,lookup,retry,withdraw,getPending,usage});
 }
 function install({review,diff,request,context,button,labels}){
   const queue=createQueue({review,diff,request});
@@ -86,11 +87,25 @@ function install({review,diff,request,context,button,labels}){
     const note=node("p",t("Optional, private local review. Saving or EDITED does not approve any contribution. No media upload. Training is not enabled.","Xem xét riêng tư, tự nguyện, chỉ trên máy này. Lưu hoặc EDITED không đồng nghĩa đồng ý đóng góp. Không tải media lên. Chưa bật huấn luyện."));
     const msg=node("p",t("Loading saved comparison…","Đang tải bản so sánh đã lưu…"),"feedback-status");msg.setAttribute("role","status");
     const content=node("div");const receiptBox=node("section");const controls=node("div",undefined,"feedback-actions");
+    const usageBox=node("p",undefined,"feedback-status");usageBox.setAttribute("role","status");
+    async function refreshUsage(){
+      try{
+        const u=await queue.usage(a.job),fmt=n=>Number.isFinite(n)?(n/1048576).toFixed(2)+" MiB":"—";
+        if(active!==a||!u?.queue||!u?.limits)return;
+        usageBox.textContent=t("Feedback storage (charged / budget): ","Dung lượng feedback (đã tính / giới hạn): ")+
+          fmt(u.queue.charged_bytes)+" / "+fmt(u.limits.queue_bytes)+" · "+
+          t("Project: ","Dự án: ")+fmt(u.project.charged_bytes)+" / "+fmt(u.limits.project_bytes)+" · "+
+          t("Browser timeline: ","Timeline trình duyệt: ")+fmt(ctx.timelineBytes?.(a.job))+" · "+
+          t("Managed files: ","File feedback: ")+fmt(u.managed_files.logical_bytes)+" · "+
+          t("Eligible abandoned files (project): ","File bỏ dở có thể dọn (dự án): ")+fmt(u.managed_files.reclaimable_bytes)+
+          (u.collection_blocked?" · "+t("Collection paused; saving and exporting remain available.","Tạm ngừng thu thập; vẫn có thể lưu và xuất."):"");
+      }catch{/* Usage is optional and never blocks review/save/export. */}
+    }
     const approval=node("section",undefined,"feedback-approval");approval.hidden=true;
     const prepare=btn(t("Preview approved fields","Xem các trường sẽ gửi"),showApproval);prepare.disabled=true;
     const closeButton=btn(t("Close","Đóng"),close);
-    controls.append(prepare,closeButton);d.append(h,note,msg,content,approval,receiptBox,controls);
-    document.body.append(d);d.showModal();
+    controls.append(prepare,closeButton);d.append(h,note,msg,usageBox,content,approval,receiptBox,controls);
+    document.body.append(d);d.showModal();void refreshUsage();
     let player,timer,url,unsubscribe;
     function stop(){if(timer)clearInterval(timer);timer=null;player?.pause()}
     function close(){if(a.busy)return;stop();if(player){player.removeAttribute("src");player.load()}if(url)URL.revokeObjectURL(url);
@@ -166,6 +181,9 @@ function install({review,diff,request,context,button,labels}){
           approval.hidden=true;
           for(const r of results){if(r.receipt){const row=a.rows.find(x=>x.r.id===r.id);row.include.checked=false;row.include.disabled=true}}
           msg.textContent=t("Confirmed "+count+"/"+selections.length+". Unsent items were not recorded. Check receipts below; reopen to approve another batch.","Đã xác nhận "+count+"/"+selections.length+". Các mục chưa gửi không được ghi. Xem biên nhận bên dưới; mở lại để duyệt lượt khác.");
+          if(results.some(r=>r.pending?.status===507)){
+            msg.textContent=t("Feedback storage is full. Recorded "+count+"/"+selections.length+". Saving and exporting are unaffected; review again after freeing capacity.","Dung lượng feedback đã đầy. Đã ghi "+count+"/"+selections.length+". Vẫn có thể lưu và xuất; xem lại khi có dung lượng.");
+          }
           if(results.some(r=>r.stale||r.pending?.status===409))invalidate();
         });
       },"primary");confirm.disabled=true;consent.onchange=()=>confirm.disabled=!consent.checked;
@@ -177,7 +195,7 @@ function install({review,diff,request,context,button,labels}){
       approval.querySelectorAll("button,input").forEach(e=>e.disabled=true);
       receiptBox.querySelectorAll("button").forEach(e=>e.disabled=true);
       try{await fn()}catch{msg.textContent=t("Local review request failed. No automatic retries; inspect receipts.","Yêu cầu local thất bại. Không tự thử lại; kiểm tra biên nhận.")}
-      finally{a.busy=false;closeButton.disabled=false;renderReceipts();
+      finally{a.busy=false;closeButton.disabled=false;renderReceipts();void refreshUsage();
         // Reopening is required for another consent batch after any attempt.
         if(!a.stale){content.querySelectorAll("button").forEach(e=>e.disabled=false);prepare.disabled=true;}
       }

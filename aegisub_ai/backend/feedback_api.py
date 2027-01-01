@@ -7,10 +7,12 @@ from starlette.requests import ClientDisconnect
 
 from ..feedback.contract import FeedbackValidationError, MAX_RECORD_BYTES, load_record_json
 from .feedback_queue import FeedbackConflict, FeedbackMissing, FeedbackQueue, FeedbackUnavailable
+from .feedback_storage import CleanupConflict, FeedbackCapacity, FeedbackFiles
 
 
 def install_feedback(router, store):
     queue = FeedbackQueue(store)
+    storage = FeedbackFiles(store)
 
     def guarded(fn, *args):
         try:
@@ -19,6 +21,10 @@ def install_feedback(router, store):
             raise HTTPException(404, "Job or feedback receipt not found") from None
         except FeedbackValidationError:
             raise HTTPException(422, "Invalid feedback record or local consent") from None
+        except FeedbackCapacity as exc:
+            raise HTTPException(507, str(exc)) from None
+        except CleanupConflict as exc:
+            raise HTTPException(409, str(exc)) from None
         except FeedbackConflict as exc:
             # Only fixed field-less messages from the local implementation.
             raise HTTPException(409, str(exc)) from None
@@ -30,6 +36,23 @@ def install_feedback(router, store):
             raise HTTPException(503, "Feedback storage unavailable; retry later") from None
         except (OSError, RuntimeError, ValueError, KeyError, TypeError):
             raise HTTPException(503, "Feedback storage unavailable; retry later") from None
+
+    @router.get("/jobs/{job_id}/feedback-usage")
+    def feedback_usage(job_id: str):
+        # Aggregate-only; no feedback schema migration, payload read or directory writes.
+        return guarded(storage.usage, job_id)
+
+    @router.get("/jobs/{job_id}/feedback-cleanup")
+    def feedback_cleanup_plan(job_id: str):
+        return guarded(storage.plan, job_id)
+
+    @router.post("/jobs/{job_id}/feedback-cleanup")
+    def feedback_cleanup_apply(job_id: str, plan_token: str = Header(..., alias="X-Feedback-Cleanup-Plan"),
+                               confirm: str = Header(..., alias="X-Feedback-Cleanup-Confirm")):
+        # Separate deliberate invocation; no caller-supplied file/path or wildcard.
+        if confirm != "DELETE_EXPIRED_ABANDONED_FEEDBACK_FILES":
+            raise HTTPException(400, "Explicit feedback cleanup confirmation required")
+        return guarded(lambda: storage.cleanup(job_id, plan_token, confirmed=True))
 
     @router.get("/jobs/{job_id}/feedback")
     def list_feedback(job_id: str, limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0)):

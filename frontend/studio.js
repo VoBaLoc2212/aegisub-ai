@@ -586,6 +586,7 @@ function installFeedbackUI(){
   feedbackUI=StudioFeedbackUI.install({review:StudioFeedbackReview,diff:StudioFeedbackDiff,button,
     labels:manualLabel,
     context:()=>({id:state.job?.id,file:state.previewFile,pause:()=>state.player?.pause(),
+      timelineBytes:id=>{try{if(!id)return null;return [editTimelineKey(id),"studio.manual.v1:"+id].reduce((n,k)=>n+new TextEncoder().encode(window.localStorage.getItem(k)||"").length,0)}catch{return null}},
       available:!!(state.job?.status==="succeeded"&&state.originalResult&&!state.retry&&!state.retryPending)}),
     request:async(path,options={})=>{
       if(!state.key)throw Object.assign(Error("feedback_auth"),{status:401});
