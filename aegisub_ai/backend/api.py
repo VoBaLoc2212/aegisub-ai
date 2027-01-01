@@ -6,6 +6,7 @@ import json
 import os
 import secrets
 import shutil
+import sqlite3
 from collections import Counter
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -14,13 +15,13 @@ from typing import Literal
 from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.security import APIKeyHeader
-from pydantic import BaseModel, Field, StrictInt
+from pydantic import BaseModel, Field, StrictInt, StrictStr
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from ..batch import MEDIA
 from .catalog import dataset_path, list_datasets, list_models, model_path
 from .manager import Manager, PROJECT
-from .store import Store, VIDEO_FILES
+from .store import Store, VIDEO_FILES, HistoryConflict, HISTORY_BATCH_LIMIT
 from .studio import install_studio
 from .check_retry import MAX_RETRY_LINES, base_result, selected_checks, media_source, read_artifact, apply_candidates
 from .worker import digest
@@ -86,6 +87,10 @@ class TrainRequest(BaseModel):
 class RetryCheckRequest(BaseModel):
     indices: list[StrictInt] | None = Field(None, min_length=1, max_length=MAX_RETRY_LINES)
     strategy: Literal["realign", "recognize"] = "realign"
+
+
+class ClearHistoryRequest(BaseModel):
+    ids: list[StrictStr] = Field(..., max_length=HISTORY_BATCH_LIMIT)
 
 
 class ApplyRetryRequest(BaseModel):
@@ -189,6 +194,9 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
             if prepare:
                 prepare(path)
             job = store.enqueue(job_id, kind, params)
+        except HistoryConflict as exc:
+            shutil.rmtree(path, ignore_errors=True)
+            raise HTTPException(409, str(exc)) from None
         except BaseException:
             shutil.rmtree(path, ignore_errors=True)
             raise
@@ -207,6 +215,37 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
     @router.get("/jobs/{job_id}")
     def job(job_id: str):
         return store.metadata(job_or_404(job_id))
+
+    def remove_history(job_id=None, *, ids=None):
+        try:
+            return store.delete_history(job_id, ids=ids)
+        except KeyError:
+            raise HTTPException(404, "Job not found") from None
+        except HistoryConflict as exc:
+            reasons = {
+                "not_studio": "Only Studio projects can be deleted",
+                "active": "Queued or running projects cannot be deleted",
+                "dependency": "Another project references this project",
+                "unsafe_or_unavailable": "Project storage is unsafe or unavailable",
+            }
+            raise HTTPException(409, reasons.get(str(exc), str(exc))) from None
+        except (OSError, sqlite3.Error, RuntimeError):
+            raise HTTPException(409, "Project deletion could not complete safely; retry later") from None
+
+    @router.delete("/jobs/{job_id}")
+    def delete_job(job_id: str):
+        return remove_history(job_id)
+
+    @router.get("/studio/history")
+    def preview_clear_history():
+        try:
+            return store.preview_history()
+        except (OSError, sqlite3.Error, RuntimeError):
+            raise HTTPException(409, "Project history unavailable; retry later") from None
+
+    @router.delete("/studio/history")
+    def clear_history(spec: ClearHistoryRequest):
+        return remove_history(ids=spec.ids)
 
     @router.post("/jobs/{job_id}/cancel", status_code=202)
     def cancel(job_id: str):
