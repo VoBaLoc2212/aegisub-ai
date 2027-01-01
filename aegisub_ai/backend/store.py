@@ -439,6 +439,8 @@ class Store:
                         moved.append((original, target))
                         con.execute("INSERT INTO history_gc(job_id) VALUES(?)", (candidate,))
                     con.execute("DELETE FROM temporary_videos WHERE job_id=?", (candidate,))
+                    from .feedback_queue import delete_feedback_for_job
+                    delete_feedback_for_job(con, candidate)
                     con.execute("DELETE FROM jobs WHERE id=?", (candidate,))
         except BaseException:
             # connect() has rolled back the SQLite transaction. If restoring

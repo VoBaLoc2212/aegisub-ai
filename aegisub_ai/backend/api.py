@@ -23,6 +23,7 @@ from .catalog import dataset_path, list_datasets, list_models, model_path
 from .manager import Manager, PROJECT
 from .store import Store, VIDEO_FILES, HistoryConflict, HISTORY_BATCH_LIMIT
 from .studio import install_studio
+from .feedback_api import install_feedback
 from .manual_waveform import install_waveform, MAX_UPLOAD as MAX_WAVEFORM_UPLOAD
 from .check_retry import MAX_RETRY_LINES, base_result, selected_checks, media_source, read_artifact, apply_candidates
 from .worker import digest
@@ -173,6 +174,7 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
 
     router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_key)])
     install_waveform(router)
+    install_feedback(router, store)
 
     def job_or_404(job_id):
         job = store.get(job_id)
