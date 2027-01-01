@@ -32,7 +32,7 @@ weaken a hard CHECK reason, change thresholds, or substitute the old
 evidence and stable serving. Report no actual quality/workload,
 precision, latency or timing gain for an unexecuted mapper.
 
-## Verification and consequences
+## Consequences
 
 The NEXORA Workboard disposition job
 `80446389163a468da889ecaecfd2ed66` succeeded. Ledger dispositions:

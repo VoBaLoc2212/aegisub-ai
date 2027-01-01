@@ -30,7 +30,7 @@ neighborhood or capacity after seeing those outcomes would violate the
 prospective protocol. #65 also lacks completed component safety
 evidence. Retain the current mapper and stable production.
 
-## Verification and consequences
+## Consequences
 
 The registered stage `66-mapper` has no attempt. The NEXORA Workboard
 disposition job `494221e382c34b07a97224844d3ced87` succeeded; ledger
