@@ -54,7 +54,7 @@ after confirmation. The user may attach media explicitly in that editor.
 
 The existing review and consent flow remains separate. Neither import,
 preview, Save nor export grant any training permission, or verify recording
-identity, selected audio track or timebase. #125 owns independent pairing;
+identity, selected audio track or timebase. #125 defines independent pairing in [REFERENCE_PAIRING.md](REFERENCE_PAIRING.md) (synthetic-only; real imports remain unpaired);
 #126 owns verified reference comparison. The merged #120 optional capture
 hook runs only after a successful checked Save, using previous committed
 rows and the newly written bytes. Before Save, import, undo, redo and

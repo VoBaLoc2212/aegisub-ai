@@ -11,6 +11,20 @@
     lyrics_candidate:["Có thể là lời hát","Lyric candidate"],ko_rendering_loss:["Không giữ hiệu ứng ko","ko rendering not preserved"],
     mixed_karaoke_modes:["Không giữ các kiểu karaoke hỗn hợp","Mixed karaoke modes not preserved"]
   };
+  function pairingNotice(context,t){
+    const prefix=t("Chưa ghép cặp âm thanh: ","Unpaired recording: ");
+    if(!context.sourceJob)return {reason:"standalone",text:prefix+t("ASS độc lập không có kết quả Generate để xác minh.","Standalone ASS has no Generate source to verify.")};
+    const track=context.audioTrack,known=Number.isInteger(track)&&track>=0&&track<=255;
+    const trackNote=known&&track>0?
+      t("Generate dùng audio ordinal ","Generate selected audio ordinal ")+track+
+      t(" (từ 0); sóng local đọc ordinal 0 và trình duyệt có thể phát track mặc định khác."," (zero-based); local waveform decodes ordinal 0 and browser playback may use another default track."):
+      !known?t("Chưa biết audio ordinal đã Generate.","The Generate audio ordinal is unknown."):
+      t("Sóng local và nghe preview không tự xác minh đúng bản ghi hoặc track.","Local waveform and browser audition do not independently verify the recording or track.");
+    const sourceNote=context.hasMedia?t("Chọn lại media không đủ để chứng minh cùng bản ghi.","Reselecting media alone does not prove recording identity."):
+      t("Thiếu bằng chứng media gốc.","Original media evidence is missing.");
+    return {reason:known&&track>0?"non_default_track_unverified":!context.hasMedia?"source_media_unverified":"independent_association_missing",
+      text:prefix+sourceNote+" "+trackNote+" "+t("Tên file, độ dài và mốc gần nhau không phải bằng chứng ghép cặp. Vẫn chỉnh sửa và xuất ASS được.","File name, duration and nearby times are not pairing evidence. Editing and ASS export remain available.")};
+  }
   function preview(report,t,stamp,context={}){
     return new Promise(resolve=>{
       const make=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node};
@@ -19,6 +33,8 @@
       const title=make("h2",t("Xem trước track ASS","Preview ASS tracks"));title.id="assTrackTitle";dlg.append(title);
       dlg.append(make("p",t("Chỉ nhập lời và timing (centisecond). Kiểu, layer, metadata và hiệu ứng gốc không được giữ khi xuất.","Import text and timing (centiseconds) only. Original styles, layers, metadata and effects are not preserved on export.")));
       dlg.append(make("p",t("Chỉ thay thế timeline có thể chỉnh sửa sau khi xác nhận; không đổi bản AI gốc hoặc media. Chỉ Save mới lưu vào dự án. Không xác minh audio hoặc cấp quyền học.","Only the editable timeline will be replaced after confirmation; the AI original and media stay intact. Save alone persists to a project. No audio verification or learning permission.")));
+      const pairing=pairingNotice(context,t),pairingNode=make("p",pairing.text);
+      pairingNode.className="ass-pairing-note";pairingNode.dataset.pairingStatus="unpaired";pairingNode.dataset.reason=pairing.reason;dlg.append(pairingNode);
       dlg.append(make("p",t("Số sự kiện: ","Events: ")+report.total+" · "+t("hỗ trợ: ","supported: ")+report.valid+" · "+t("loại trừ: ","excluded: ")+report.excluded.length));
       if(report.ambiguous)dlg.append(make("p",t("Chọn track rõ ràng; tên kiểu và ngôn ngữ chỉ là gợi ý.","Choose a track explicitly; style and script hints are not verified languages.")));
       const list=make("fieldset"),legend=make("legend",t("Track cần nhập","Track to import"));list.append(legend);
@@ -68,5 +84,5 @@
       document.body.append(dlg);update();dlg.showModal();cancel.focus();
     });
   }
-  root.StudioAssTrackPreview=Object.freeze({preview});
+  root.StudioAssTrackPreview=Object.freeze({preview,pairingNotice});
 })(globalThis);
