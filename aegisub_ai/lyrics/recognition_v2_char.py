@@ -22,8 +22,8 @@ def _add(a,b):
     return max(a,b)+math.log1p(math.exp(-abs(a-b)))
 
 
-def prefix_beam(log_probs, insertion_penalty=0., width=8, top=6):
-    """CTC prefix forward probabilities with one cost per appended character."""
+def _prefix_beams(log_probs, insertion_penalty, width, top):
+    """Shared final prefix states; preserve the historical traversal/tie order."""
     beams={(): (0.,-math.inf)}
     for row in np.asarray(log_probs):
         options=list(np.argsort(row)[:-top-1:-1])
@@ -45,6 +45,12 @@ def prefix_beam(log_probs, insertion_penalty=0., width=8, top=6):
                 else:
                     add(prefix+(c,),1,allp+lp-insertion_penalty)
         beams=dict(sorted(nxt.items(),key=lambda kv:_add(*kv[1]),reverse=True)[:width])
+    return beams
+
+
+def prefix_beam(log_probs, insertion_penalty=0., width=8, top=6):
+    """CTC prefix forward probabilities with one cost per appended character."""
+    beams=_prefix_beams(log_probs,insertion_penalty,width,top)
     best=max(beams,key=lambda k:_add(*beams[k]))
     return list(best)
 

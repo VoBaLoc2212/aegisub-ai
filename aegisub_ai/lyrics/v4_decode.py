@@ -4,6 +4,7 @@ from copy import deepcopy
 from itertools import groupby
 import math
 import string
+from time import perf_counter
 
 import numpy as np
 import torch
@@ -16,6 +17,7 @@ from .recognition_v2_char_sparse import sparse_line
 from .recognition_v2_eval import cer_distance
 from .refine import ctc_score
 from .timing_refine import fit, risk
+from .v4_nbest import SearchPolicy, search_nbest
 
 ALPHABET = string.ascii_lowercase
 INDEX = {c:i for i,c in enumerate(ALPHABET)}
@@ -198,12 +200,27 @@ def _trace_outcome(candidate, outcome, reason=None):
         candidate.update(outcome=outcome, reason=reason)
 
 
-def proposals(line, raw, foreground, lexicon, local=None, *, trace=None, phrase_index=None):
+def proposals(line, raw, foreground, lexicon, local=None, *, trace=None, phrase_index=None,
+              search_policy=None, search_observer=None):
     # Never access reference lyrics; all hypotheses come from the provided
     # audio's paired acoustic views, limited to this existing phrase window.
     old = "".join(latin(w["text"]) for w in line["words"])
+    if search_policy is not None and not isinstance(search_policy, SearchPolicy):
+        raise TypeError("Explicit SearchPolicy required")
+    if search_observer is not None and search_policy is None:
+        raise ValueError("Search timing requires an opt-in search policy")
     row = trace._start(phrase_index,old,line) if trace is not None else None
+    search = None
+    if row is not None and search_policy is not None:
+        search = row["search"] = dict(policy=search_policy.name,width=search_policy.width,
+            n=search_policy.n,bypass_agreement=search_policy.bypass_agreement,
+            triggered=False,attempted=False,trigger_reason=None,skip_reason=None,
+            returned=0,short_list=False,ties=0,returned_ties=0,duplicates=0,unique_added=0)
+    def skip_search(reason):
+        if search is not None:
+            search["skip_reason"]=reason
     if not old or line.get("recovered"):
+        skip_search("empty_baseline" if not old else "recovered")
         if row is not None:
             row["generation_skips"].append(dict(stage="all",reason="empty_baseline" if not old else "recovered"))
         return []
@@ -212,6 +229,7 @@ def proposals(line, raw, foreground, lexicon, local=None, *, trace=None, phrase_
     if row is not None:
         row["window"]=[a,b]
     if b-a<4 or b-a>650:
+        skip_search("invalid_window")
         if row is not None:
             row["generation_skips"].append(dict(stage="all",reason="invalid_window"))
         return []
@@ -239,19 +257,46 @@ def proposals(line, raw, foreground, lexicon, local=None, *, trace=None, phrase_
     if row is not None:
         for q,source in zip(greedy,("raw_greedy","foreground_greedy","mixed_greedy")):
             record(q,source)
-    if ids=={tuple(ids_of(old))}:
+    agreement=ids=={tuple(ids_of(old))}
+    bypass=agreement and search_policy is not None and search_policy.bypass_agreement
+    if agreement and not bypass:
+        skip_search("greedy_agreement")
         if row is not None:
             row["generation_skips"].extend([dict(stage="beam",reason="greedy_agreement"),
                                             dict(stage="candidate_scoring",reason="greedy_agreement")])
             for c in records.values():
                 _trace_outcome(c,"rejected","same_as_baseline")
         return []
-    if line["review"] or text_of(greedy[2])!=old:
-        beam=tuple(prefix_beam(mix,.25,width=5,top=5))
-        ids.add(beam)
-        record(beam,"mixed_beam")
-    elif row is not None:
-        row["generation_skips"].append(dict(stage="beam",reason="mixed_matches_unflagged"))
+    if bypass or line["review"] or text_of(greedy[2])!=old:
+        if search_policy is None:
+            # Historical default: no new metadata and exactly the old beam call.
+            beam=tuple(prefix_beam(mix,.25,width=5,top=5))
+            ids.add(beam)
+            record(beam,"mixed_beam")
+        else:
+            if search is not None:
+                search.update(triggered=True,attempted=True,
+                    trigger_reason="greedy_agreement_bypass" if bypass else
+                    "review_flag" if line["review"] else "mixed_differs")
+            started=perf_counter() if search_observer is not None else None
+            beam_result=search_nbest(mix,search_policy)
+            if started is not None:
+                search_observer(perf_counter()-started)
+            if search is not None:
+                search.update(returned=len(beam_result.hypotheses),
+                    short_list=len(beam_result.hypotheses)<search_policy.n,
+                    ties=beam_result.ties,returned_ties=beam_result.returned_ties)
+            for rank,(beam,score) in enumerate(beam_result.hypotheses,1):
+                if search is not None:
+                    search["duplicates" if beam in ids else "unique_added"]+=1
+                ids.add(beam)
+                record(beam,"mixed_beam")
+                if row is not None:
+                    records[beam].update(beam_rank=rank,beam_score=_trace_number(score))
+    else:
+        skip_search("mixed_matches_unflagged")
+        if row is not None:
+            row["generation_skips"].append(dict(stage="beam",reason="mixed_matches_unflagged"))
     old_ids=ids_of(old)
     rv,fv=[torch.from_numpy(v.copy()) for v in (r,f)]
     base=[ctc_score(v,old_ids,BLANK) for v in (rv,fv)]
