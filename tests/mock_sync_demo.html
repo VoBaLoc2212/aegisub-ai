@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>F4b synthetic sharing mock</title>
+<style>
+ body{font:16px system-ui;max-width:850px;margin:2rem auto;padding:0 1rem;background:#eef1f6;color:#1b2435}
+ section{background:white;border:1px solid #c8d1df;border-radius:8px;padding:1rem;margin:1rem 0}
+ button{margin:.25rem;padding:.45rem .8rem}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+ .warn{color:#962f26;font-weight:bold}label{margin-right:.75rem}
+</style>
+<h1>Optional sharing — isolated synthetic mock</h1>
+<p class="warn">Production sync disabled. This demonstration uses invented records and a local mock only. No real files, remote connection, learning or unlearning.</p>
+<section><h2>Independent local editor simulation</h2>
+ <label>Local text <input id="editor" value="invented subtitle"></label>
+ <button id="save">Save locally</button><output id="saveStatus"></output>
+ <p>Local Save never calls the sharing mock. Actual Studio Save/export code is unchanged.</p>
+</section>
+<section><h2>Separate sharing approval</h2>
+ <label><input id="timing" type="checkbox"> Timing/rest</label>
+ <label><input id="text" type="checkbox"> Text</label>
+ <label><input id="statistics" type="checkbox"> Statistics</label>
+ <label>Purpose <select id="purpose"><option value="">Choose purpose</option><option value="model_research">Model research (mock)</option><option value="aggregate_statistics">Aggregate statistics (mock)</option></select></label>
+ <button id="preview">Preview exact scope</button>
+ <pre id="previewBox"></pre>
+ <label><input id="rights" type="checkbox"> I confirm rights and this exact mock sharing scope</label>
+ <button id="confirm" disabled>Confirm sharing</button><button id="cancel">Cancel preview</button>
+</section>
+<section><h2>Local queue and deletion receipts</h2>
+ <label><input id="online" type="checkbox"> Simulated online</label>
+ <label><input id="timeout" type="checkbox"> Lose next acceptance response</label>
+ <button id="resume">Resume mock queue</button><button id="pause">Pause</button>
+ <button id="tick">Run one mock dispatch</button><button id="restart">Restart mock client</button>
+ <button id="withdraw">Withdraw latest</button><button id="retry">Retry blocked latest</button>
+ <button id="delete">Delete synthetic project</button>
+ <pre id="history"></pre>
+ <p>Pending deletion is not verified deletion. A deletion receipt proves only logical removal in the mock; previously trained weights would require separate review, never an automatic unlearning claim.</p>
+</section>
+<output id="message" role="status"></output>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let displayed=null,latest=null,busy=false,requestCount=0;
+window.mockRequestCount=()=>requestCount;
+async function call(action,args={}){
+ requestCount++;
+ const response=await fetch("/mock",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...args})});
+ const data=await response.json();if(!response.ok)throw Error(data.error);return data;
+}
+function clearPreview(){
+ displayed=null;$("previewBox").textContent="";$("rights").checked=false;$("confirm").disabled=true;
+}
+function history(data){
+ $("history").textContent=JSON.stringify(data,null,2);
+ latest=data.records.at(-1)?.event||null;
+}
+async function run(work){
+ if(busy)return;
+ busy=true;$("message").textContent="";
+ try{await work();$("message").textContent="Complete";}catch(e){$("message").textContent=e.message;}
+ finally{busy=false}
+}
+$("save").onclick=()=>{
+ localStorage.setItem("synthetic-editor-save",$("editor").value);
+ $("saveStatus").textContent="Saved locally";
+};
+for(const id of ["timing","text","statistics","purpose"])$(id).onchange=clearPreview;
+$("rights").onchange=()=>{$("confirm").disabled=!(displayed&&$("rights").checked)};
+$("cancel").onclick=clearPreview;
+$("preview").onclick=()=>run(async()=>{
+ clearPreview();const scopes=["timing","text","statistics"].filter(id=>$(id).checked);
+ displayed=await call("preview",{scopes,purposes:$("purpose").value?[$("purpose").value]:[]});
+ $("previewBox").textContent=JSON.stringify(displayed,null,2);
+});
+$("confirm").onclick=()=>run(async()=>{
+ if(!displayed||!$("rights").checked)throw Error("Explicit rights and preview required");
+ history(await call("confirm",{preview:displayed,rights:true,explicit:true}));clearPreview();
+});
+$("resume").onclick=()=>run(async()=>history(await call("pause",{paused:false})));
+$("pause").onclick=()=>run(async()=>history(await call("pause",{paused:true})));
+$("tick").onclick=()=>run(async()=>{
+ history(await call("tick",{online:$("online").checked,lost:$("timeout").checked}));
+ $("timeout").checked=false;
+});
+$("restart").onclick=()=>run(async()=>{clearPreview();history(await call("restart"))});
+$("withdraw").onclick=()=>run(async()=>{
+ if(!latest)throw Error("No queued record");history(await call("withdraw",{event:latest}));
+});
+$("retry").onclick=()=>run(async()=>{
+ if(!latest)throw Error("No queued record");history(await call("retry",{event:latest}));
+});
+$("delete").onclick=()=>run(async()=>{clearPreview();history(await call("delete"))});
+run(async()=>history(await call("history")));
+</script>
+</html>
