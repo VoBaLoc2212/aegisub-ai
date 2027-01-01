@@ -1,0 +1,347 @@
+{
+  "scope": "synthetic_fixture",
+  "compatibility": {
+    "model_family": "with-lyrics-fixture",
+    "parent_digest": "72a5cd97043b7032473dc8347dd9f96cfce1011635504e75a60453057a985759",
+    "tokenizer": {
+      "id": "fixture-tokenizer-v1",
+      "sha256": "e788b0fa75a315b58a581b3f297c4779be354c4d2fc9094542ccfaa7316034d7"
+    },
+    "feature_extractor": {
+      "id": "fixture-extractor-v1",
+      "sha256": "951e2919f611b2b264f361e06031719da6b3b6652556a5f82ef0f4a15506d1b8",
+      "sample_rate": 16000,
+      "frame_hop_cs": 2
+    },
+    "studio_version": "1.2.0"
+  },
+  "policy": {
+    "revoked_package_digests": [],
+    "minimum_sequence": {
+      "candidate": 0,
+      "stable": 0
+    }
+  },
+  "base": {
+    "manifest": {
+      "schema_version": 1,
+      "scope": "synthetic_fixture",
+      "model_family": "with-lyrics-fixture",
+      "package_version": "5.0.1",
+      "kind": "adapter",
+      "parent_digest": "72a5cd97043b7032473dc8347dd9f96cfce1011635504e75a60453057a985759",
+      "tokenizer": {
+        "id": "fixture-tokenizer-v1",
+        "sha256": "e788b0fa75a315b58a581b3f297c4779be354c4d2fc9094542ccfaa7316034d7"
+      },
+      "feature_extractor": {
+        "id": "fixture-extractor-v1",
+        "sha256": "951e2919f611b2b264f361e06031719da6b3b6652556a5f82ef0f4a15506d1b8",
+        "sample_rate": 16000,
+        "frame_hop_cs": 2
+      },
+      "minimum_studio_version": "1.2.0",
+      "components": [
+        {
+          "path": "components/adapter.fixture",
+          "role": "adapter",
+          "bytes": 39,
+          "sha256": "49706a1c037fd62ccb025fe86c70e56bf75ce2404b794534d07046680e56beec"
+        },
+        {
+          "path": "components/tokenizer.fixture",
+          "role": "tokenizer",
+          "bytes": 45,
+          "sha256": "e788b0fa75a315b58a581b3f297c4779be354c4d2fc9094542ccfaa7316034d7"
+        },
+        {
+          "path": "components/extractor.fixture",
+          "role": "feature_extractor",
+          "bytes": 52,
+          "sha256": "951e2919f611b2b264f361e06031719da6b3b6652556a5f82ef0f4a15506d1b8"
+        },
+        {
+          "path": "components/license.fixture",
+          "role": "license_receipt",
+          "bytes": 61,
+          "sha256": "fc2e39a3f152940e447f08b0748721b7aa72ae36370288b22b549cdaa8de4dc9"
+        },
+        {
+          "path": "components/evaluation.fixture",
+          "role": "evaluation_receipt",
+          "bytes": 65,
+          "sha256": "78a43f1bfcf19e005fb94d4783319da177ea66355c46cc6ca80468834cc83cd5"
+        }
+      ],
+      "license": {
+        "status": "synthetic_only",
+        "receipt_sha256": "fc2e39a3f152940e447f08b0748721b7aa72ae36370288b22b549cdaa8de4dc9"
+      },
+      "evaluation": {
+        "status": "synthetic_only",
+        "receipt_sha256": "78a43f1bfcf19e005fb94d4783319da177ea66355c46cc6ca80468834cc83cd5",
+        "comparator_digest": "c762c2aa17dc623db3920647e154d87ae74f784e454a3ee71f7fd18c9d60322e"
+      },
+      "storage": {
+        "installed_bytes": 262,
+        "staging_bytes": 262,
+        "rollback_bytes": 262
+      }
+    },
+    "manifest_signature": {
+      "algorithm": "ed25519",
+      "key_id": "f10a-synthetic-package",
+      "signature": "ZgcUm+pGqPnH/cN5nkVdX7lDHpqzOqHI+khQV1IPH46OEVrz1ppahbqHDU/xovR1kQGGOjgvbLPP36MR5ItKCQ=="
+    },
+    "files": {
+      "components/adapter.fixture": "Invented non-model adapter fixture v1.\n",
+      "components/tokenizer.fixture": "Invented tokenizer fixture, not a tokenizer.\n",
+      "components/extractor.fixture": "Invented feature extractor fixture, not executable.\n",
+      "components/license.fixture": "Synthetic fixture only. No model or redistribution approval.\n",
+      "components/evaluation.fixture": "Synthetic arithmetic evidence only; no trained model or release.\n"
+    },
+    "channels": {
+      "stable": {
+        "record": {
+          "schema_version": 1,
+          "scope": "synthetic_fixture",
+          "channel": "stable",
+          "package_digest": "d50e277bf76fc4f007bb9df325fe8e47d37c9d2df4369ae482bcd717ca3ba70f",
+          "sequence": 7,
+          "approved": true,
+          "approval_receipt_sha256": "13b92630772d38b33209aba97317a8c7f84c7cb5f3c29c20a5c9795dd63e6a35"
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "key_id": "f10a-synthetic-stable",
+          "signature": "yjAIKgSBpIc5YTIMdlhxFhTANC1aZPQSuwgf07evbjo61QPbcGE2yZ4MU7wP8fcvNbdD9eQqeulJLkTZ+XKqDQ=="
+        }
+      },
+      "candidate": {
+        "record": {
+          "schema_version": 1,
+          "scope": "synthetic_fixture",
+          "channel": "candidate",
+          "package_digest": "d50e277bf76fc4f007bb9df325fe8e47d37c9d2df4369ae482bcd717ca3ba70f",
+          "sequence": 7,
+          "approved": false,
+          "approval_receipt_sha256": null
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "key_id": "f10a-synthetic-candidate",
+          "signature": "3rX0BcQnOmURRGSDRzavc5m8ppuNd+r4xDhlJKYnOwRpaGZnCHmnaI7U4zIR2gBJ7ZPqvEaw0BmhIHkp+mijDw=="
+        }
+      },
+      "unapproved": {
+        "record": {
+          "schema_version": 1,
+          "scope": "synthetic_fixture",
+          "channel": "stable",
+          "package_digest": "d50e277bf76fc4f007bb9df325fe8e47d37c9d2df4369ae482bcd717ca3ba70f",
+          "sequence": 7,
+          "approved": false,
+          "approval_receipt_sha256": null
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "key_id": "f10a-synthetic-stable",
+          "signature": "ElBlXZy6zpXm7AXeDmQjdtSTYZuJ/qJbwHC0pIPNSqDOr9yXGkBUplufsCcLcsbEn12RwyynH4clPNjCmk75Bw=="
+        }
+      },
+      "wrong_binding": {
+        "record": {
+          "schema_version": 1,
+          "scope": "synthetic_fixture",
+          "channel": "stable",
+          "package_digest": "34e9eb7d1c27b2106addf51932c843069c83361cd8fe467f08f8bc347c076527",
+          "sequence": 7,
+          "approved": true,
+          "approval_receipt_sha256": "13b92630772d38b33209aba97317a8c7f84c7cb5f3c29c20a5c9795dd63e6a35"
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "key_id": "f10a-synthetic-stable",
+          "signature": "T1ovWg9wjDL+a+w9C4kExESc8UvRfE5w4iKBda1jl2I7BQC+ioxBlvSD+QG2IS9to9i6kLSowJ8wHK/paV/SBA=="
+        }
+      },
+      "wrong_signer": {
+        "record": {
+          "schema_version": 1,
+          "scope": "synthetic_fixture",
+          "channel": "stable",
+          "package_digest": "d50e277bf76fc4f007bb9df325fe8e47d37c9d2df4369ae482bcd717ca3ba70f",
+          "sequence": 7,
+          "approved": true,
+          "approval_receipt_sha256": "13b92630772d38b33209aba97317a8c7f84c7cb5f3c29c20a5c9795dd63e6a35"
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "key_id": "f10a-synthetic-candidate",
+          "signature": "pzHBVnXuTd1OdBYw2QGOOhCVHcuc7FflLWCCmxy5Yn85MSzvvksNl8Iun1cwjZP1YzipWJLt2ON3wb8ccI5jCQ=="
+        }
+      }
+    }
+  },
+  "alternate": {
+    "manifest": {
+      "schema_version": 1,
+      "scope": "synthetic_fixture",
+      "model_family": "with-lyrics-fixture",
+      "package_version": "5.0.1",
+      "kind": "adapter",
+      "parent_digest": "72a5cd97043b7032473dc8347dd9f96cfce1011635504e75a60453057a985759",
+      "tokenizer": {
+        "id": "fixture-tokenizer-v1",
+        "sha256": "e788b0fa75a315b58a581b3f297c4779be354c4d2fc9094542ccfaa7316034d7"
+      },
+      "feature_extractor": {
+        "id": "fixture-extractor-v1",
+        "sha256": "951e2919f611b2b264f361e06031719da6b3b6652556a5f82ef0f4a15506d1b8",
+        "sample_rate": 16000,
+        "frame_hop_cs": 2
+      },
+      "minimum_studio_version": "1.2.0",
+      "components": [
+        {
+          "path": "components/adapter.fixture",
+          "role": "adapter",
+          "bytes": 49,
+          "sha256": "2e9e7434910d1c6c16ade78570efa37830327fb8eb7b8a9a38e733c0a55f633d"
+        },
+        {
+          "path": "components/tokenizer.fixture",
+          "role": "tokenizer",
+          "bytes": 45,
+          "sha256": "e788b0fa75a315b58a581b3f297c4779be354c4d2fc9094542ccfaa7316034d7"
+        },
+        {
+          "path": "components/extractor.fixture",
+          "role": "feature_extractor",
+          "bytes": 52,
+          "sha256": "951e2919f611b2b264f361e06031719da6b3b6652556a5f82ef0f4a15506d1b8"
+        },
+        {
+          "path": "components/license.fixture",
+          "role": "license_receipt",
+          "bytes": 61,
+          "sha256": "fc2e39a3f152940e447f08b0748721b7aa72ae36370288b22b549cdaa8de4dc9"
+        },
+        {
+          "path": "components/evaluation.fixture",
+          "role": "evaluation_receipt",
+          "bytes": 65,
+          "sha256": "78a43f1bfcf19e005fb94d4783319da177ea66355c46cc6ca80468834cc83cd5"
+        }
+      ],
+      "license": {
+        "status": "synthetic_only",
+        "receipt_sha256": "fc2e39a3f152940e447f08b0748721b7aa72ae36370288b22b549cdaa8de4dc9"
+      },
+      "evaluation": {
+        "status": "synthetic_only",
+        "receipt_sha256": "78a43f1bfcf19e005fb94d4783319da177ea66355c46cc6ca80468834cc83cd5",
+        "comparator_digest": "c762c2aa17dc623db3920647e154d87ae74f784e454a3ee71f7fd18c9d60322e"
+      },
+      "storage": {
+        "installed_bytes": 272,
+        "staging_bytes": 272,
+        "rollback_bytes": 272
+      }
+    },
+    "manifest_signature": {
+      "algorithm": "ed25519",
+      "key_id": "f10a-synthetic-package",
+      "signature": "oeo6wBDOX7iQV+Na3t+xO0SWDEA2s6YULuN2sr53joVoTJUduIjusHDefTLgsmawaM5A1GyUAuSqZfw2KvjvBQ=="
+    },
+    "files": {
+      "components/adapter.fixture": "Invented different non-model adapter fixture v1.\n",
+      "components/tokenizer.fixture": "Invented tokenizer fixture, not a tokenizer.\n",
+      "components/extractor.fixture": "Invented feature extractor fixture, not executable.\n",
+      "components/license.fixture": "Synthetic fixture only. No model or redistribution approval.\n",
+      "components/evaluation.fixture": "Synthetic arithmetic evidence only; no trained model or release.\n"
+    },
+    "channels": {
+      "stable": {
+        "record": {
+          "schema_version": 1,
+          "scope": "synthetic_fixture",
+          "channel": "stable",
+          "package_digest": "58397df25a1eeed5052924b3334cdeb49503350b110d461e7af7880b35a7ff77",
+          "sequence": 7,
+          "approved": true,
+          "approval_receipt_sha256": "13b92630772d38b33209aba97317a8c7f84c7cb5f3c29c20a5c9795dd63e6a35"
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "key_id": "f10a-synthetic-stable",
+          "signature": "Hdh+2yZza+YFhvNONgbv+LXRPsZB+3lxZZwwJmQ+PUBpOnc9r8q47v2XLUAIEU9gvjiNxcvY5Vh4I7CpzxuYCg=="
+        }
+      },
+      "candidate": {
+        "record": {
+          "schema_version": 1,
+          "scope": "synthetic_fixture",
+          "channel": "candidate",
+          "package_digest": "58397df25a1eeed5052924b3334cdeb49503350b110d461e7af7880b35a7ff77",
+          "sequence": 7,
+          "approved": false,
+          "approval_receipt_sha256": null
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "key_id": "f10a-synthetic-candidate",
+          "signature": "Lgl5ayPJ/HVYlxiukQFau6RKDTlkOcCi0B5LHK5Xu1FSF7FNO6NiwEfmUf9m1l1erOFg6Zc44UuwvzpS+4e/DA=="
+        }
+      },
+      "unapproved": {
+        "record": {
+          "schema_version": 1,
+          "scope": "synthetic_fixture",
+          "channel": "stable",
+          "package_digest": "58397df25a1eeed5052924b3334cdeb49503350b110d461e7af7880b35a7ff77",
+          "sequence": 7,
+          "approved": false,
+          "approval_receipt_sha256": null
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "key_id": "f10a-synthetic-stable",
+          "signature": "lDuSSkq9ltLgJGoK4IMq/wMbH1rlrgxVoVjFomWuSHwg4EjksyckJVMLEdYS07HvNCVzXq6iahFdCd+Zu041CQ=="
+        }
+      },
+      "wrong_binding": {
+        "record": {
+          "schema_version": 1,
+          "scope": "synthetic_fixture",
+          "channel": "stable",
+          "package_digest": "34e9eb7d1c27b2106addf51932c843069c83361cd8fe467f08f8bc347c076527",
+          "sequence": 7,
+          "approved": true,
+          "approval_receipt_sha256": "13b92630772d38b33209aba97317a8c7f84c7cb5f3c29c20a5c9795dd63e6a35"
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "key_id": "f10a-synthetic-stable",
+          "signature": "T1ovWg9wjDL+a+w9C4kExESc8UvRfE5w4iKBda1jl2I7BQC+ioxBlvSD+QG2IS9to9i6kLSowJ8wHK/paV/SBA=="
+        }
+      },
+      "wrong_signer": {
+        "record": {
+          "schema_version": 1,
+          "scope": "synthetic_fixture",
+          "channel": "stable",
+          "package_digest": "58397df25a1eeed5052924b3334cdeb49503350b110d461e7af7880b35a7ff77",
+          "sequence": 7,
+          "approved": true,
+          "approval_receipt_sha256": "13b92630772d38b33209aba97317a8c7f84c7cb5f3c29c20a5c9795dd63e6a35"
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "key_id": "f10a-synthetic-candidate",
+          "signature": "LlQX2ntAMjpEamrq19BXh4WeXZngtpV4JfqHzImm53oz6dg5+KdfI6ixpmTYlLnXyrQKgpgGGifNcz8fwBN3Aw=="
+        }
+      }
+    }
+  }
+}

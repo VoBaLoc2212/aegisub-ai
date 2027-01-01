@@ -162,3 +162,7 @@ The full suite passed 154 Python tests and 5 JavaScript tests; split
 Docker Compose config validation passed. A Windows CI path-normalization
 regression in checkpoint history protection was corrected by comparing
 resolved paths. Docker image build/runtime remains untested.
+
+## Synthetic immutable package research
+
+For the separate F10a offline verification contract, see [model package contract](MODEL_PACKAGE_CONTRACT.md) and [registry options](MODEL_REGISTRY_OPTIONS.md). These synthetic fixtures do not change the pinned setup lock, provider, model catalog, serving path or legacy prerequisites. Node 22 is needed only to exercise the new standalone verifier.
