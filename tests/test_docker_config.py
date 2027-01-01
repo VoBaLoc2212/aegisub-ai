@@ -119,6 +119,8 @@ class DockerConfigTests(unittest.TestCase):
         copied=set(re.findall(r"frontend/locales/([A-Za-z-]+)\.json",front))
         self.assertEqual(copied,expected)
         self.assertIn("frontend/i18n.js",front)
+        self.assertIn("frontend/feedback_contract.js",front)
+        self.assertIn("frontend/feedback_snapshot.js",front)
         self.assertNotIn("frontend/locales/*",front)
         match=re.search(r"location ~ \^/studio/assets/locales/\(([^)]+)\)\\.json\$",self.proxy)
         self.assertIsNotNone(match)
@@ -129,7 +131,7 @@ class DockerConfigTests(unittest.TestCase):
         self.assertNotIn("location ^~ /studio/assets/",self.proxy)
 
     def test_proxy_serves_exact_assets_and_streams_uploads(self):
-        for name in ("studio.css", "studio.js", "i18n.js"):
+        for name in ("studio.css", "studio.js", "i18n.js", "feedback_contract.js", "feedback_snapshot.js"):
             self.assertIn(f"location = /studio/assets/{name}", self.proxy)
             self.assertIn(f"alias /srv/studio/{name};", self.proxy)
         self.assertIn("location /studio/assets/ { return 404; }", self.proxy)

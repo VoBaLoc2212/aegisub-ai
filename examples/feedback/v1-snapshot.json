@@ -1,0 +1,85 @@
+{
+  "source": {
+    "lines": [
+      {
+        "start": 100,
+        "end": 200,
+        "text": "ka  な",
+        "review": true,
+        "words": [
+          {
+            "text": "ka ",
+            "start": 101,
+            "end": 144
+          },
+          {
+            "text": " ",
+            "start": 144,
+            "end": 152
+          },
+          {
+            "text": "な",
+            "start": 160,
+            "end": 195
+          }
+        ]
+      },
+      {
+        "start": 220,
+        "end": 300,
+        "text": "plain demo",
+        "review": false,
+        "words": [
+          {
+            "text": "plain",
+            "start": 221,
+            "end": 240,
+            "plain": true
+          },
+          {
+            "text": " demo",
+            "start": 245,
+            "end": 299
+          }
+        ]
+      }
+    ]
+  },
+  "expected_payload": {
+    "format": "studio-subtitle-v1",
+    "lines": [
+      {
+        "start_cs": 100,
+        "end_cs": 200,
+        "text": "ka  な",
+        "units": [
+          {
+            "start_cs": 101,
+            "end_cs": 144,
+            "text": "ka ",
+            "rest": false
+          },
+          {
+            "start_cs": 144,
+            "end_cs": 152,
+            "text": " ",
+            "rest": true
+          },
+          {
+            "start_cs": 160,
+            "end_cs": 195,
+            "text": "な",
+            "rest": false
+          }
+        ]
+      },
+      {
+        "start_cs": 220,
+        "end_cs": 300,
+        "text": "plain demo",
+        "units": []
+      }
+    ]
+  },
+  "expected_digest": "ae26c6cc2e3e73d802fce017938e94acd0c43b5944bd78bdec8861f431008fd2"
+}
