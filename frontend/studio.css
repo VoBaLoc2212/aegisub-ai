@@ -444,3 +444,14 @@ dialog.personal-profile{width:min(94vw,940px);max-width:94vw;max-height:90dvh;ov
 .personal-profile button{margin:2px}
 .personal-profile select{width:auto;max-width:100%}
 .personal-actions{position:sticky;bottom:0;background:var(--surface);justify-content:flex-end}
+
+/* Local project privacy: compact, theme-aware, accessible modal. */
+dialog.history-privacy-dialog{width:min(94vw,580px);max-height:90vh;overflow:auto;padding:20px;border:1px solid var(--edge);border-radius:10px;background:var(--surface);color:var(--text)}
+.history-privacy-dialog::backdrop{background:#071322aa}
+.history-privacy-dialog h2,.history-privacy-dialog h3{margin:0 0 10px}
+.history-privacy-dialog section{border-top:1px solid var(--edge);padding:14px 0}
+.history-privacy-dialog p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;line-height:1.5}
+.history-privacy-dialog label{display:grid;gap:4px;margin:8px 0}
+.history-privacy-dialog input{width:100%;min-width:0}
+.history-privacy-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.history-privacy-status{color:var(--muted)}
