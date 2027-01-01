@@ -56,7 +56,17 @@ try{
  report.checks.explicitConfirmNeutral=true;
  await select();await sleep(150);assert.equal((await read()).examples.length,3);report.checks.duplicateNoInflation=true;
  await close();assert.equal(await ev('JSON.stringify(state.originalResult)'),aiOriginal);
- await open(fixture.other_job);await edit();await panel();await wait(()=>ev('document.querySelectorAll(".personal-section .personal-example input").length===3'));
+ await open(fixture.other_job);await edit();
+ // Enable draft capture after the existing edits (no backfill), then
+ // exercise all profile operations with draft opt-in active.
+ await ev('$("feedbackDraftSettings").click()');
+ await wait(()=>ev('$("draftTitle")'));
+ await ev('document.querySelector("dialog.feedback-review input[value=timing]").click();document.querySelector("dialog.feedback-review .feedback-actions button:first-child").click()');
+ await wait(()=>ev('feedbackDrafts.summary().enabled'));
+ await ev('document.querySelector("dialog.feedback-review .feedback-actions button:last-child").click()');
+ const draftsBefore=await ev('localStorage.getItem(feedbackDrafts.storageKey)');
+ assert.equal(await ev('feedbackDrafts.summary().count'),0);
+ await panel();await wait(()=>ev('document.querySelectorAll(".personal-section .personal-example input").length===3'));
  await select();await wait(()=>ev('StudioPersonalProfile.load(localStorage.getItem(StudioPersonalProfile.KEY)).examples.length===6'));
  assert.equal(await ev('StudioPersonalProfile.summarize(StudioPersonalProfile.load(localStorage.getItem(StudioPersonalProfile.KEY))).start_cs'),-10);
  assert.equal(await ev('StudioPersonalProfile.summarize(StudioPersonalProfile.load(localStorage.getItem(StudioPersonalProfile.KEY))).end_cs'),20);
@@ -82,6 +92,8 @@ try{
  await wait(()=>ev('$("meHintText").textContent.includes("not acoustic corrections")'));
  assert.equal(await ev('$("meRows").textContent'),beforeRows);report.checks.markedCopyCannotBecomeCorrection=true;
  await ev('$("meClose").click()');await wait(()=>ev('!$("manualDialog")'));
+ assert.equal(await ev('localStorage.getItem(feedbackDrafts.storageKey)'),draftsBefore);
+ assert.equal(await ev('feedbackDrafts.summary().count'),0);report.checks.optedDraftsIgnorePersonalProfileAndMarkedCopy=true;
  assert.equal(await ev('profileTraffic.length'),0);report.checks.noFeedbackOrProfileNetwork=true;
  assert.deepEqual(exceptions,[]);report.checks.noRuntimeExceptions=true;
  console.log(JSON.stringify(report,null,2));

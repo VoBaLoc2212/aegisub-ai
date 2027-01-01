@@ -61,3 +61,6 @@ See [FEEDBACK_CONTRACT.md](FEEDBACK_CONTRACT.md),
 [FEEDBACK_SNAPSHOT.md](FEEDBACK_SNAPSHOT.md),
 [FEEDBACK_DIFF.md](FEEDBACK_DIFF.md), [LOCAL_FEEDBACK_QUEUE.md](LOCAL_FEEDBACK_QUEUE.md)
 and [ADR 0052](adr/0052-explicit-local-review-ui.md).
+
+CL01 optional unapproved local drafts, disabled by default, are documented
+in [FEEDBACK_DRAFTS.md](FEEDBACK_DRAFTS.md). Explicit review remains independent.

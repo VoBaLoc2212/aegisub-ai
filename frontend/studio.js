@@ -112,6 +112,7 @@ async function deleteHistory(all=false){
     if(!Array.isArray(result.deleted)||!Array.isArray(result.skipped)||!Array.isArray(result.cleanup_pending))throw Error(tx("error.invalid_data",{},"Dữ liệu không hợp lệ"));
     const removed=new Set(result.deleted);
     for(const id of removed){state.files.delete(id);try{window.localStorage.removeItem(editTimelineKey(id))}catch{}}
+    void feedbackDrafts?.removeProjects([...removed]);
     if(state.job&&removed.has(state.job.id))newProject();
     await refreshJobs();
     const pending=result.cleanup_pending.length,skipped=new Set([...previewSkipped,...result.skipped].map(x=>x.id)).size;
@@ -498,6 +499,7 @@ function reattach(file){if(!file||!state.job||!state.result)return;const params=
 function reuseLyrics(){if(!state.result)return;const text=state.result.lines.map(l=>l.words?.length?l.words.map(w=>w.text).join("|"):l.text).join("\n");const file=state.files.get(state.job?.id);newProject();$("lyrics").value=text.slice(0,30000);$("lyricsFormat").value="romaji";updateLyrics();if(file)showFile(file);else notify("notice.reuse_lyrics",{},"","Đã chuyển lyrics. Hãy chọn lại media đúng phiên bản.");$("lyrics").focus()}
 
 function refreshLocale(){
+  feedbackDraftUI?.refresh();
   if($("manualEdit"))manualButtons();
   const engine=globalThis.StudioI18n;if(!engine)return;
   if($("languageSelect"))$("languageSelect").value=engine.getLocale();
@@ -620,7 +622,7 @@ function editLoadSavedResult(id,base){
   }catch{/* Ignore incompatible source; ordinary editor remains intact. */}
   return null;
 }
-let feedbackAdapter=null,feedbackUI=null;
+let feedbackAdapter=null,feedbackUI=null,feedbackDrafts=null,feedbackDraftUI=null;
 function feedbackInvalidate(reason){
   try{feedbackAdapter?.invalidate(reason)}catch{/* Feedback must never interrupt normal Studio actions. */}
 }
@@ -652,12 +654,34 @@ function installFeedbackSnapshot(){
       feedbackInvalidate("saved_revision_changed");
   });
 }
+function installFeedbackDrafts(){
+  if(!globalThis.StudioFeedbackDrafts||!globalThis.StudioFeedbackSnapshot||!globalThis.StudioFeedbackDiff)return;
+  try{
+    feedbackDrafts=StudioFeedbackDrafts.browserController(document.querySelector('meta[name="aegisub-feedback-workspace"]')?.content);
+    const button=el("button",undefined,"quiet");button.type="button";button.id="feedbackDraftSettings";
+    $("connection").insertAdjacentElement("beforebegin",button);
+    feedbackDraftUI=StudioFeedbackDrafts.install({controller:feedbackDrafts,button,labels:manualLabel,
+      openReview:async id=>{await openJob(id);if(state.job?.id===id&&!$("feedbackReview")?.hidden)$("feedbackReview")?.click()}});
+  }catch{/* Draft support can never disable the editor. */}
+}
+function captureFeedbackDraft({job,original,previousRows,written,sequence}){
+  if(!feedbackDrafts)return;
+  const saved=editReadSavedTimeline(job.id,true);
+  if(saved.status!=="ready"||saved.raw!==written)return;
+  const isCurrent=()=>state.seq===sequence&&state.job?.id===job.id&&state.originalResult===original&&
+    state.job?.params?.track===job.params?.track&&state.job?.params?.source_job_id===job.params?.source_job_id&&
+    state.job?.params?.retry_job_id===job.params?.retry_job_id&&
+    !state.retry&&!state.retryPending&&!state.historyDeleting&&editReadSavedTimeline(job.id,true).raw===written;
+  void feedbackDrafts.capture({job,original,saved,previousRows,isCurrent}).then(result=>{
+    if(result.status==="unavailable")notice(manualLabel("Không lưu được bản nháp feedback; timeline và xuất ASS không bị ảnh hưởng.","Feedback draft storage unavailable; saved timeline and ASS export are unaffected."),"error",true);
+  }).catch(()=>{/* Draft errors must never reclassify a successful Save. */});
+}
 function installFeedbackUI(){
   if(!globalThis.StudioFeedbackUI||!globalThis.StudioFeedbackReview||!globalThis.StudioFeedbackDiff)return;
   const button=el("button",undefined,"manual-open");button.type="button";button.id="feedbackReview";
   $("manualOriginal").insertAdjacentElement("afterend",button);
   feedbackUI=StudioFeedbackUI.install({review:StudioFeedbackReview,diff:StudioFeedbackDiff,button,
-    labels:manualLabel,
+    labels:manualLabel,draftMatch:snapshot=>feedbackDrafts?.match(snapshot),
     context:()=>({id:state.job?.id,file:state.previewFile,pause:()=>state.player?.pause(),
       timelineBytes:id=>{try{if(!id)return null;return [editTimelineKey(id),"studio.manual.v1:"+id].reduce((n,k)=>n+new TextEncoder().encode(window.localStorage.getItem(k)||"").length,0)}catch{return null}},
       available:!!(state.job?.status==="succeeded"&&state.originalResult&&!state.retry&&!state.retryPending)}),
@@ -1051,7 +1075,7 @@ async function openManual(fromJob){
   const length=()=>Number.isFinite(media.duration)?Math.round(media.duration*100):0;
   const timelineLength=()=>length()||waveDuration;
   function changed(){pending=true;q('Undo').disabled=false;q("Status").textContent=t("Đang chỉnh sửa","Editing")}
-  function snapshot(){return {lines,idx}}
+  function snapshot(){return {lines,idx,origin:savedOrigin}}
   function draftSnapshot(){return {...snapshot(),draft:structuredClone(draft),pending,pendingOperation,
     originalWords:originalWords?structuredClone(originalWords):null,selectedUnit}}
   function record(next,index,before=snapshot()){
@@ -1410,7 +1434,7 @@ async function openManual(fromJob){
     replace(idx,1,[editCommittedLine(l,first),editCommittedLine(l,last)],idx+1);
   };
   function restoreDraft(s){
-    ({lines,idx}=s);dirty=true;load(false);
+    ({lines,idx}=s);savedOrigin=s.origin||"editor";dirty=true;load(false);
     if(s.draft){
       draft=structuredClone(s.draft);pending=!!s.pending;pendingOperation=!!s.pendingOperation;originalWords=s.originalWords;selectedUnit=s.selectedUnit;
       editor.value=draft.text;q("Check").checked=draft.review;grid();fields();units();center();paint();
@@ -1776,7 +1800,7 @@ async function openManual(fromJob){
       const imported=StudioAssTracks.selection(report,chosen).rows;
       if(!imported.every(editValid))throw Object.assign(Error("invalid_editor_rows"),{code:"invalid_editor_rows"});
       if(!await safe()||!stillCurrent())return;
-      savedOrigin="imported";record(imported,0);load();
+      record(imported,0);savedOrigin="imported";load();
       hint(t("Đã nhập track. Kiểm tra rồi Lưu thay đổi.","Track imported. Review it, then Save changes."),"success");
     }catch(error){if(stillCurrent())hint(t("Không thể đọc ASS UTF-8 hợp lệ trong giới hạn 5 MiB. Timeline vẫn giữ nguyên.","Cannot read a valid UTF-8 ASS within the 5 MiB limit. Timeline unchanged.")+
       (typeof error?.code==="string"?" ("+error.code+")":""),"error")}
@@ -1793,21 +1817,29 @@ async function openManual(fromJob){
   };
   q("Save").onclick=async()=>{
     if(!await validAll())return;
+    let capture=null;
     if(state.job?.id!==jobId||state.retry){hint(t("Dự án đã thay đổi.","The project changed."),"error");return}
     try{
       const base=state.originalResult||source,current=editResultRows(state.result);
       if(!editSameRows(current,lines)){
         const updated=editSameRows(editResultRows(base),lines)?null:editBuildResult(base,lines,jobId);
         const origin=updated?savedOrigin:"editor";
-        window.localStorage.setItem(editTimelineKey(jobId),JSON.stringify({version:1,lines,source_job_id:jobId,origin}));
+        const previousSaved=editReadSavedTimeline(jobId,true);
+        const previousRows=previousSaved.status==="ready"?previousSaved.rows:editResultRows(state.editedResult||base);
+        const written=JSON.stringify({version:1,lines,source_job_id:jobId,origin});
+        window.localStorage.setItem(editTimelineKey(jobId),written);
         savedOrigin=origin;feedbackInvalidate("saved_revision_changed");
         state.originalResult=base;state.editedResult=updated;state.result=updated||base;
         state.audition=null;resetCaption();showResult();
         selectLine(Math.min(idx,lines.length-1),false);seekTo(lines[Math.min(idx,lines.length-1)].start);
+        capture={job:state.job,original:base,previousRows,written,sequence:state.seq};
       }
       dirty=false;q("Status").textContent=t("Đã lưu timeline","Timeline saved");
       hint(t("Đã cập nhật timeline và preview karaoke.","Timeline and karaoke preview updated."),"success");
-    }catch{hint(t("Không lưu được timeline trên trình duyệt. Hãy xuất ASS trước khi đóng.","Cannot save timeline in browser storage. Export ASS before closing."),"error")}
+    }catch{hint(t("Không lưu được timeline trên trình duyệt. Hãy xuất ASS trước khi đóng.","Cannot save timeline in browser storage. Export ASS before closing."),"error");return}
+    // Draft capture is deliberately outside the successful Save transaction.
+    // It must not affect ordinary timeline/preview/export success.
+    if(capture)try{captureFeedbackDraft(capture)}catch{}
   };
   function unload(e){if(dirty||pending||splitSession){e.preventDefault();e.returnValue=""}}
   async function close(){
@@ -1835,4 +1867,4 @@ async function openManual(fromJob){
   if(!lines.length)editor.focus();
 }
 
-wire();installManual();installFeedbackSnapshot();installFeedbackUI();installPersonalProfile();initLocale();initTheme();updateLyrics();drawTimeline();health();setInterval(health,5000);if(state.key){refreshJobs();loadModels()}else requestAuth();
+wire();installManual();installFeedbackSnapshot();installFeedbackDrafts();installFeedbackUI();installPersonalProfile();initLocale();initTheme();updateLyrics();drawTimeline();health();setInterval(health,5000);if(state.key){refreshJobs();loadModels()}else requestAuth();
