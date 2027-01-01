@@ -79,7 +79,8 @@ def fit_inputs():
                                 "producer_receipt":authority["producers"]["manual_save"],"record":event})
             mappings[inp]=map_
             projected[inp]={"unit":i<2,"before":before_raw,"after":after_raw,"provenance":provenance,
-                            "key":canonical_digest({"family":source["family"],"source_span":before["source_span"],"purpose":"ka08-personal"})}
+                            "key":canonical_digest({"purpose":"ka08-personal-boundary-v1","family":source["family"],"line":before["id"],
+                                                    "left":before["units"][0]["id"],"right":before["units"][1]["id"]})}
     # Explicit negative observations have no event, body or vote.
     for offset,source,kind in [(1,"generate_history","activity"),(2,"manual_save","draft"),(3,"generate_history","ai_original")]:
         submissions.append({"input_id":uid(9000+offset),"event_id":None,"source":source,"kind":kind,"producer_receipt":None,"record":None})

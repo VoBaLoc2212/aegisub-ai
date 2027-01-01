@@ -71,6 +71,7 @@ function projectConfirmation(c,day){
     c.evidence!=="synthetic_only"||c.classification!=="personal_style"||c.source_kind!=="confirmed_personal"||
     c.decision!=="intentional_style"||c.profile_generated!==false||!["family","source_revision","revision","admission_receipt","key"].every(k=>dig(c[k])))fail("not_explicit_personal_fixture");
   const a=c.before,b=c.after;
+  if(a?.ka08_personal_copy||b?.ka08_personal_copy)fail("profile_generated_example");
   if(!validLine(a,1800000)||!validLine(b,1800000)||a.review||b.review||a.id!==b.id||a.text!==b.text||a.start_cs!==b.start_cs||a.end_cs!==b.end_cs||
      !eq(a.locked_cuts,b.locked_cuts)||a.units.length!==b.units.length)fail("unsupported_unit_relation");
   // Exactly one contiguous internal boundary may differ; all other bytes,
@@ -81,10 +82,12 @@ function projectConfirmation(c,day){
     const delta=b.units[i].end_cs-a.units[i].end_cs;
     if(!int(delta,-LOCK.max_observed_cs,LOCK.max_observed_cs)||delta===0||b.units[i+1].start_cs-a.units[i+1].start_cs!==delta)continue;
     const expected=structuredClone(a);expected.units[i].end_cs+=delta;expected.units[i+1].start_cs+=delta;
-    if(eq(expected,b))choices.push({context:ctx,delta_cs:delta});
+    if(eq(expected,b))choices.push({context:ctx,delta_cs:delta,left:a.units[i].id,right:a.units[i+1].id});
   }
   if(choices.length!==1)fail("unsupported_unit_relation");
-  return {key:c.key,family:c.family,source_revision:c.source_revision,revision:c.revision,...choices[0],
+  const chosen=choices[0],key=hash({purpose:"ka08-personal-boundary-v1",family:c.family,line:a.id,left:chosen.left,right:chosen.right});
+  if(c.key!==key)fail("source_key_mismatch");
+  return {key,family:c.family,source_revision:c.source_revision,revision:c.revision,context:chosen.context,delta_cs:chosen.delta_cs,
     confirmed_day:day,admission_receipt:c.admission_receipt};
 }
 function reduce(profile,action,day){
@@ -129,7 +132,7 @@ function summarize(profile,day){
   return {version:LOCK.version,enabled:p.enabled,active_examples:p.examples.length,table,bytes:Buffer.byteLength(JSON.stringify(p))};
 }
 function validRecord(r){
-  return r&&typeof r.recording_id==="string"&&r.recording_id.startsWith("synthetic-ka08-")&&typeof r.family_id==="string"&&r.family_id.startsWith("synthetic-ka08-")&&
+  return r&&!r.ka08_personal_copy&&typeof r.recording_id==="string"&&r.recording_id.startsWith("synthetic-ka08-")&&typeof r.family_id==="string"&&r.family_id.startsWith("synthetic-ka08-")&&
     int(r.duration_cs,1,1800000)&&Array.isArray(r.lines)&&r.lines.length<=128&&r.lines.every(l=>validLine(l,r.duration_cs))&&
     new Set(r.lines.map(l=>l.id)).size===r.lines.length&&new Set(r.lines.flatMap(l=>l.units.map(u=>u.id))).size===r.lines.reduce((n,l)=>n+l.units.length,0);
 }
@@ -190,7 +193,10 @@ function apply(session,proposal,profile,day,lineSummary,confirmed){
   if(!eq(expected,proposal))fail("stale_or_modified_preview");
   if(session.applied===proposal.preview_digest)return structuredClone(session);
   if(session.applied)fail("undo_before_apply");
-  return {...session,applied:proposal.preview_digest,copy:structuredClone(proposal.unit)};
+  const copy=structuredClone(proposal.unit);
+  copy.ka08_personal_copy=true;
+  for(const row of copy.lines)row.ka08_personal_copy=true;
+  return {...session,applied:proposal.preview_digest,copy};
 }
 function undo(s){
   if(s?.kind!=="ka08_session"||hash(s.base)!==s.base_digest)fail("invalid_session");
