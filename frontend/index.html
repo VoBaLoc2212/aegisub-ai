@@ -11,34 +11,30 @@
 </head>
 <body>
 <div class="app">
-  <main class="workspace">
-    <header class="workbench-header">
-      <div class="titlebar"><a class="brand" href="/studio"><span class="brand-mark">A</span><strong>Auto Subtitle Timing Studio</strong></a><span class="document-title" id="workspaceTitle">Dự án mới</span><div class="header-actions"><span id="connection" class="connection"><i></i><span>Đang kết nối</span></span><button id="authButton" class="quiet" hidden>API key</button></div></div>
-      <nav class="menu-bar" aria-label="Menu Studio">
-        <details class="menu"><summary>Tệp</summary><div class="menu-content"><button id="newProject" type="button">Dự án mới</button><button id="menuMedia" type="button">Mở audio / video…</button><button id="menuExport" type="button" disabled>Xuất ASS…</button></div></details>
-        <details class="menu"><summary>Dự án</summary><div class="menu-content"><button id="menuInput" type="button">Media, lyrics & AI…</button><button id="menuHistory" type="button">Lịch sử dự án…</button></div></details>
-        <details class="menu"><summary>Trợ giúp</summary><div class="menu-content"><a href="/docs" target="_blank" rel="noopener">API / Swagger</a><small>Chọn câu, Enter để tua. Mũi tên để duyệt bảng.</small></div></details>
-      </nav>
-      <div class="workbench-toolbar" role="group" aria-label="Công cụ phụ đề">
-        <button id="toolbarMedia" class="tool-button" type="button" title="Mở media"><span>▣</span> Mở media</button>
-        <button id="toolbarInput" class="tool-button" type="button" aria-controls="inputPanel" aria-expanded="false"><span>▤</span> Lyrics / AI</button>
-        <button id="toolbarHistory" class="tool-button" type="button" aria-controls="historyPanel" aria-expanded="false"><span>◷</span> Lịch sử</button>
-        <span class="toolbar-divider"></span>
-        <button id="toolbarGenerate" class="primary" type="button" disabled>✦ Generate</button>
-        <button id="toolbarExport" class="tool-button" type="button" disabled>↓ Xuất ASS</button>
-        <span class="toolbar-divider"></span>
-        <button id="toolbarPlay" class="tool-button" type="button" disabled>▶ Phát</button>
-        <button id="toolbarPrev" class="tool-button" type="button" disabled>◀ Câu trước</button>
-        <button id="toolbarNext" class="tool-button" type="button" disabled>Câu sau ▶</button>
-      </div>
-      <div class="steps" aria-label="Tiến trình"><div class="step active" id="step1"><b>1. Nhập media</b></div><div class="step" id="step2"><b>2. Căn timing</b></div><div class="step" id="step3"><b>3. Kiểm tra & xuất</b></div></div>
-    </header>
-    <details id="historyPanel" class="utility-panel"><summary>Lịch sử dự án</summary><div class="utility-content">    <div class="sidebar-label"><span>LỊCH SỬ DỰ ÁN</span><button id="refreshJobs" class="icon-button" title="Làm mới lịch sử" aria-label="Làm mới lịch sử">↻</button></div>
+  <aside class="sidebar">
+    <a class="brand" href="/studio"><span class="brand-mark">A<span>✦</span></span><span><strong>Auto Subtitle Timing</strong><small>STUDIO / LOCAL</small></span></a>
+    <button id="newProject" class="primary new">＋ <span>Dự án mới</span></button>
+    <div class="sidebar-label"><span>LỊCH SỬ DỰ ÁN</span><button id="refreshJobs" class="icon-button" title="Làm mới lịch sử" aria-label="Làm mới lịch sử">↻</button></div>
     <nav id="jobsList" class="jobs" aria-label="Lịch sử công việc"><p class="muted small">Đang tải…</p></nav>
     <button id="loadMoreJobs" class="quiet full" hidden>Xem thêm dự án</button>
-</div></details>
+    <div class="side-bottom">
+      <span class="privacy-icon">◉</span><div><b>Local-first</b><p>Media và model xử lý trên máy của bạn.</p></div>
+    </div>
+    <a class="docs-link" href="/docs" target="_blank" rel="noopener">API / Swagger <span>↗</span></a>
+  </aside>
+  <main class="workspace">
+    <header class="topbar">
+      <div><p class="eyebrow">WORKSPACE / SUBTITLE GENERATOR</p><h1 id="workspaceTitle">Tạo phụ đề từ âm thanh</h1><p class="subtitle">Nhập media, căn lời và xuất timeline cho Aegisub.</p></div>
+      <div class="header-actions"><span class="connection" id="connection"><i></i><span>Đang kết nối</span></span><button id="authButton" class="quiet" hidden>API key</button></div>
+    </header>
+    <section class="steps" aria-label="Tiến trình">
+      <div class="step active" id="step1"><span>01</span><div><b>Nhập dữ liệu</b><small>Audio / video & lyrics</small></div></div>
+      <div class="step" id="step2"><span>02</span><div><b>Căn timing</b><small>AI xử lý local</small></div></div>
+      <div class="step" id="step3"><span>03</span><div><b>Kiểm tra & xuất</b><small>ASS / karaoke</small></div></div>
+    </section>
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-    <details id="inputPanel" class="utility-panel"><summary>Media & lyrics / Cấu hình AI</summary>      <section class="panel input-panel" aria-labelledby="inputTitle">
+    <div class="main-grid">
+      <section class="panel input-panel" aria-labelledby="inputTitle">
         <div class="panel-heading"><div><p class="eyebrow">01 / INPUT</p><h2 id="inputTitle">Media & lyrics</h2></div><span class="pill">Bắt buộc media</span></div>
         <form id="projectForm">
           <input id="media" type="file" accept=".wav,.mp3,.m4a,.aac,.ogg,.opus,.flac,.wma,.aiff,.aif,.mka,.mp4,.mkv,.webm,.mov,.avi,.flv,.ts,.mpeg,.m4v,audio/*,video/*" hidden>
@@ -80,8 +76,6 @@
           <p class="small muted form-note">ASS thường là mặc định. Có thể bật karaoke sau khi hoàn tất, không cần chạy lại AI.</p>
         </form>
       </section>
-    </details>
-    <div class="main-grid">
       <section class="panel preview-panel" aria-labelledby="previewTitle">
         <div class="panel-heading"><div><p class="eyebrow">02 / PREVIEW</p><h2 id="previewTitle">Xem trước</h2></div><span id="durationBadge" class="pill">00:00</span></div>
         <div id="playerStage" class="player-stage">
@@ -104,12 +98,8 @@
         <input id="previewSource" type="file" accept="audio/*,video/*,.mkv,.flac,.mka,.avi,.ts,.mpeg,.wma" hidden>
         <button id="reattachPreview" class="quiet" type="button" hidden>Chọn lại media để xem trước</button>
         <p id="previewNote" class="small muted">Backend hỗ trợ các định dạng rộng hơn trình duyệt. Nếu bản xem trước không phát được, vẫn có thể tạo timing.</p>
-      </section>
-      <section class="panel timing-panel" aria-labelledby="timingTitle">
-        <div class="panel-heading"><h2 id="timingTitle">Audio / Timing</h2><label class="zoom-label">Zoom <select id="timelineZoom" aria-label="Thu phóng timeline"><option value="1">Toàn bộ</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label></div>
-        <div class="timeline-heading"><div><b>Timeline</b><small id="timelineInfo">Timeline media / phụ đề</small></div><span id="playheadTime" class="mono">0:00:00.00</span></div>
-        <p id="waveformStatus" class="wave-status" role="status">Chưa có media — timeline chỉ hiển thị timing khi có kết quả.</p>
-        <canvas id="timeline" tabindex="0" aria-label="Waveform và timeline; bấm để tua, mũi tên trái phải để tua 0,5 giây"></canvas>
+        <div class="timeline-heading"><div><b>Timeline</b><small id="timelineInfo">Sẽ hiển thị sau khi AI hoàn tất</small></div><span id="playheadTime" class="mono">0:00:00.00</span></div>
+        <canvas id="timeline" aria-label="Timeline phụ đề; bấm để tua"></canvas>
         <div class="legend"><span><i class="swatch good"></i> Timing</span><span><i class="swatch check"></i> CHECK</span><span><i class="swatch recovered"></i> Phục hồi</span></div>
         <div id="jobStatus" class="job-status" hidden>
           <div class="status-head"><div><span id="statusLabel" class="status-text">Đang xử lý</span><p id="stageText" class="muted small"></p></div><b id="progressText">0%</b></div>
@@ -117,11 +107,6 @@
           <div class="status-foot"><small class="muted" id="jobIdText"></small><button id="cancelJob" type="button" class="danger quiet" hidden>Hủy tác vụ</button></div>
           <details id="jobLog"><summary>Chi tiết xử lý</summary><pre id="logText">Chưa có log.</pre><button id="refreshLog" class="quiet" type="button">Làm mới log</button></details>
         </div>
-        <section class="line-inspector" aria-labelledby="inspectorTitle"><div class="inspector-heading"><h3 id="inspectorTitle">Câu đang chọn</h3><span class="small muted">Chỉ đọc · sửa timing trong Aegisub sau khi xuất</span></div>
-          <div class="line-fields"><label>Bắt đầu<input id="lineStart" readonly value="—"></label><label>Kết thúc<input id="lineEnd" readonly value="—"></label><label>Thời lượng<input id="lineDuration" readonly value="—"></label><button id="seekSelected" class="quiet" type="button" disabled>▶ Nghe câu</button></div>
-          <label class="line-text-label">Lời bài hát<textarea id="lineText" readonly rows="2" placeholder="Chọn một câu trong bảng…"></textarea></label>
-          <div id="lineDetail" class="line-detail"><span class="muted small">Chọn một câu để xem các đơn vị timing và lý do CHECK.</span></div>
-        </section>
         <div id="previewEmptyResult" class="info">Khi đã có timing, bấm từng câu để tua và xem karaoke theo từng âm. Model không xóa CHECK tự động.</div>
       </section>
     </div>
@@ -148,8 +133,8 @@
         <div class="result-grid">
           <div class="table-area">
             <div class="table-toolbar"><label class="search"><span>⌕</span><input id="searchLines" placeholder="Tìm trong lyrics…" aria-label="Tìm lyrics"></label><label class="check-filter"><input id="onlyCheck" type="checkbox"> Chỉ CHECK</label><span id="filteredCount" class="muted small"></span></div>
-            <div class="table-wrap"><table aria-label="Bảng phụ đề"><thead><tr><th>#</th><th>Bắt đầu</th><th>Kết thúc</th><th>Lời bài hát</th><th>Review</th><th>Confidence</th></tr></thead><tbody id="lineRows"></tbody></table><p id="noMatches" class="empty-notice" hidden>Không tìm thấy câu phù hợp.</p></div>
-
+            <div class="table-wrap"><table><thead><tr><th>#</th><th>Bắt đầu</th><th>Kết thúc</th><th>Lời bài hát</th><th>Review</th><th>Confidence</th></tr></thead><tbody id="lineRows"></tbody></table><p id="noMatches" class="empty-notice" hidden>Không tìm thấy câu phù hợp.</p></div>
+            <div id="lineDetail" class="line-detail"><span class="muted small">Chọn một câu để xem các đơn vị timing và lý do CHECK.</span></div>
           </div>
           <aside class="export-card" id="exportCard">
             <p class="eyebrow">OUTPUT</p><h3>Xuất phụ đề</h3>
@@ -164,7 +149,7 @@
         </div>
       </div>
     </section>
-    <footer class="statusbar">Auto Subtitle Timing Studio <span>•</span> Backend local <span>•</span> Model & project files remain on your device.</footer>
+    <footer>Auto Subtitle Timing Studio <span>•</span> Backend local <span>•</span> Model & project files remain on your device.</footer>
   </main>
 </div>
 <dialog id="authDialog"><form method="dialog" id="authForm"><h2>Kết nối backend</h2><p class="muted">Nhập API key của backend local (không lưu ra ngoài trình duyệt).</p><label>API key<input id="apiKeyInput" type="password" autocomplete="off" minlength="24"></label><div class="dialog-actions"><button class="quiet" value="cancel">Đóng</button><button class="primary" value="connect">Kết nối</button></div></form></dialog>

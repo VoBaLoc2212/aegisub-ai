@@ -33,10 +33,10 @@ function setStep(n){for(let i=1;i<=3;i++)$("step"+i).className="step "+(i===n?"a
 function setMode(mode){$("mode").value=mode;const manual=mode==="align_romaji";$("lyricsSection").hidden=!manual;$("autoInfo").hidden=manual;$("autoSettings").hidden=manual;$("manualFusionSettings").hidden=!manual;document.querySelectorAll(".mode-choice").forEach(btn=>{const active=btn.dataset.mode===mode;btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active))});$("generate").textContent=manual?"✦  Bắt đầu căn timing":"✦  Nhận diện & căn timing"}
 function updateLyrics(){const text=$("lyrics").value;$("lyricsCount").textContent=text.split(/\r?\n/).filter(x=>x.trim()).length+" câu · "+text.length+" ký tự"}
 function stopPoll(){clearTimeout(state.timer);state.timer=null;state.seq++}
-function clearResult(){$("reattachPreview").hidden=true;state.result=null;state.retry=null;state.retryPending=false;state.retrySelection.clear();state.audition=null;$("retryControls").hidden=true;$("retryComparison").hidden=true;$("exportCard").hidden=false;state.selectedLine=-1;state.playhead=0;$("resultContent").hidden=true;$("resultEmpty").hidden=false;$("resultState").textContent="Chưa có kết quả";$("previewEmptyResult").hidden=false;$("timelineInfo").textContent="Sẽ hiển thị sau khi AI hoàn tất";$("karaokePreviewControls").hidden=true;stopCaptionFrame();resetCaption();$("lineRows").replaceChildren();$("lineDetail").replaceChildren(el("span","Chọn một câu để xem các đơn vị timing và lý do CHECK.","muted small"));drawTimeline();syncWorkbench()}
+function clearResult(){$("reattachPreview").hidden=true;state.result=null;state.retry=null;state.retryPending=false;state.retrySelection.clear();state.audition=null;$("retryControls").hidden=true;$("retryComparison").hidden=true;$("exportCard").hidden=false;state.selectedLine=-1;state.playhead=0;$("resultContent").hidden=true;$("resultEmpty").hidden=false;$("resultState").textContent="Chưa có kết quả";$("previewEmptyResult").hidden=false;$("timelineInfo").textContent="Sẽ hiển thị sau khi AI hoàn tất";$("karaokePreviewControls").hidden=true;stopCaptionFrame();resetCaption();$("lineRows").replaceChildren();drawTimeline()}
 function clearJob(){stopPoll();state.job=null;clearResult();$("jobStatus").hidden=true;$("workspaceTitle").textContent="Tạo phụ đề từ âm thanh";setStep(1);renderJobs()}
 function newProject(preserveLyrics=false){if(state.uploading)return;clearJob();state.file=null;detachMedia();$("media").value="";$("dropzone").hidden=false;$("fileCard").hidden=true;if(!preserveLyrics){$("lyrics").value="";$("lyricsFile").value="";setMode("align_romaji")}updateLyrics();notice("");$("searchLines").value="";$("onlyCheck").checked=false}
-function detachMedia(){stopCaptionFrame();resetCaption();if(state.player){state.player.pause();state.player.removeAttribute("src");state.player.load()}if(state.mediaUrl)URL.revokeObjectURL(state.mediaUrl);state.player=null;state.mediaUrl=null;state.previewFile=null;$("video").hidden=true;$("audio").hidden=true;$("emptyMedia").hidden=false;$("emptyMedia").querySelector("b").textContent="Chưa có media";$("emptyMedia").querySelector("span").textContent="Chọn audio/video để nghe và xem trước.";$("caption").hidden=true;$("durationBadge").textContent="00:00";$("previewNote").textContent="Backend hỗ trợ nhiều định dạng. Nếu bản xem trước không phát được, vẫn có thể tạo timing.";resetWaveform();syncWorkbench()}
+function detachMedia(){stopCaptionFrame();resetCaption();if(state.player){state.player.pause();state.player.removeAttribute("src");state.player.load()}if(state.mediaUrl)URL.revokeObjectURL(state.mediaUrl);state.player=null;state.mediaUrl=null;state.previewFile=null;$("video").hidden=true;$("audio").hidden=true;$("emptyMedia").hidden=false;$("emptyMedia").querySelector("b").textContent="Chưa có media";$("emptyMedia").querySelector("span").textContent="Chọn audio/video để nghe và xem trước.";$("caption").hidden=true;$("durationBadge").textContent="00:00";$("previewNote").textContent="Backend hỗ trợ nhiều định dạng. Nếu bản xem trước không phát được, vẫn có thể tạo timing."}
 function attachMedia(file){detachMedia();if(!file)return;state.previewFile=file;state.mediaUrl=URL.createObjectURL(file);const video=videos.has(extension(file.name))||file.type.startsWith("video/");const player=video?$("video"):$("audio");state.player=player;player.hidden=false;player.src=state.mediaUrl;if(video)$("emptyMedia").hidden=true;else{$("emptyMedia").querySelector("b").textContent="Audio đã nhập";$("emptyMedia").querySelector("span").textContent=file.name;$("emptyMedia").querySelector(".play-symbol").textContent="♫"}
   $("caption").classList.toggle("audio-caption",!video);
   player.load();
@@ -51,7 +51,7 @@ function renderJobs(){const list=$("jobsList");list.replaceChildren();if(!state.
 async function refreshJobs(append=false){if(!state.key)return;try{let offset=append?state.offset:0;const data=await json("/jobs?limit=50&offset="+offset);const subset=data.items.filter(x=>["subtitles","karaoke","retry_check"].includes(x.kind));if(append){const m=new Map(state.jobs.map(j=>[j.id,j]));for(const j of subset)m.set(j.id,j);state.jobs=[...m.values()]}else state.jobs=subset;state.offset=offset+data.items.length;$("loadMoreJobs").hidden=data.items.length<50;renderJobs()}catch(e){notice("Không tải được lịch sử: "+e.message,"error")}}
 async function loadModels(){if(!state.key)return;try{const data=await json("/models");for(const [id,kind,def] of [["timingModel","timing_v2","timing-default"],["lyricsModel","lyrics_ctc","lyrics-default"]]){const select=$(id);const selected=select.value;select.replaceChildren();const list=data.items.filter(x=>x.kind===kind);if(!list.some(x=>x.id===def))select.append(new Option("Mặc định (chưa có local)",def));for(const item of list){select.append(new Option(item.id===def?(kind==="timing_v2"?"Timing V2 · mặc định":"CTC · mặc định"):(item.id.length>20?item.id.slice(0,12)+"…":item.id)+" · "+item.origin,item.id))}if([...select.options].some(o=>o.value===selected))select.value=selected;else select.value=def}}catch(e){notice("Không tải được model: "+e.message,"error")}}
 function upload(form){return new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open("POST","/api/v1/subtitles/jobs");xhr.setRequestHeader("X-Aegisub-Key",state.key);xhr.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.round(100*e.loaded/e.total);$("jobProgress").value=p;$("progressText").textContent=p+"%";$("stageText").textContent="Đang copy media vào backend local"}};xhr.onload=()=>{let data;try{data=JSON.parse(xhr.responseText)}catch{}if(xhr.status>=200&&xhr.status<300)resolve(data);else{if(xhr.status===401){state.key="";requestAuth()}reject(Error(errorMessage(data,"HTTP "+xhr.status)))}};xhr.onerror=()=>reject(Error("Không kết nối được backend"));xhr.send(form)})}
-async function submit(e){e.preventDefault();if(state.uploading)return;if(!state.key){requestAuth();return}if(!state.ready){notice("Backend worker chưa sẵn sàng.","error");return}if(!state.file){$("inputPanel").open=true;notice("Hãy chọn media trước.","error");$("dropzone").focus();return}const mode=$("mode").value;const lyrics=$("lyrics").value.trim();if(mode==="align_romaji"&&!lyrics){$("inputPanel").open=true;notice("Hãy nhập lyrics hoặc chọn Tự nhận diện.","error");$("lyrics").focus();return}if(lyrics.length>30000){notice("Lyrics vượt quá 30.000 ký tự.","error");return}const track=Number($("track").value);if(!Number.isInteger(track)||track<0||track>100){notice("Audio track không hợp lệ.","error");return}clearJob();const form=new FormData();form.append("media",state.file,state.file.name);form.append("mode",mode);form.append("track",String(track));form.append("timing_model",$("timingModel").value);form.append("karaoke","false");form.append("device",$("device").value);if(mode==="align_romaji"){form.append("manual_fusion",String($("manualFusion").checked));form.append("lyrics",lyrics);form.append("lyrics_format",$("lyricsFormat").value)}else{for(const id of ["size"])form.append(id,$(id).value);form.append("lyrics_model",$("lyricsModel").value);form.append("refine",String($("refine").checked));form.append("phrase_end",String($("phraseEnd").checked));form.append("calibrate",String($("calibrate").checked));if($("recover").value!=="auto")form.append("recover",$("recover").value)}
+async function submit(e){e.preventDefault();if(state.uploading)return;if(!state.key){requestAuth();return}if(!state.ready){notice("Backend worker chưa sẵn sàng.","error");return}if(!state.file){notice("Hãy chọn media trước.","error");$("dropzone").focus();return}const mode=$("mode").value;const lyrics=$("lyrics").value.trim();if(mode==="align_romaji"&&!lyrics){notice("Hãy nhập lyrics hoặc chọn Tự nhận diện.","error");$("lyrics").focus();return}if(lyrics.length>30000){notice("Lyrics vượt quá 30.000 ký tự.","error");return}const track=Number($("track").value);if(!Number.isInteger(track)||track<0||track>100){notice("Audio track không hợp lệ.","error");return}clearJob();const form=new FormData();form.append("media",state.file,state.file.name);form.append("mode",mode);form.append("track",String(track));form.append("timing_model",$("timingModel").value);form.append("karaoke","false");form.append("device",$("device").value);if(mode==="align_romaji"){form.append("manual_fusion",String($("manualFusion").checked));form.append("lyrics",lyrics);form.append("lyrics_format",$("lyricsFormat").value)}else{for(const id of ["size"])form.append(id,$(id).value);form.append("lyrics_model",$("lyricsModel").value);form.append("refine",String($("refine").checked));form.append("phrase_end",String($("phraseEnd").checked));form.append("calibrate",String($("calibrate").checked));if($("recover").value!=="auto")form.append("recover",$("recover").value)}
   state.uploading=true;$("generate").disabled=true;$("newProject").disabled=true;$("replaceFile").disabled=true;$("jobStatus").hidden=false;$("statusLabel").textContent="Đang nhập media";$("stageText").textContent="Bắt đầu upload…";$("jobIdText").textContent="";$("jobProgress").value=0;$("progressText").textContent="0%";$("cancelJob").hidden=true;setStep(2);notice("");const submittedFile=state.file;
   try{const job=await upload(form);if(!job?.id)throw Error("Backend trả về job không hợp lệ");state.files.set(job.id,submittedFile);await openJob(job.id,job);await refreshJobs()}catch(err){$("statusLabel").textContent="Upload thất bại";$("stageText").textContent=err.message;notice("Không thể tạo job: "+err.message,"error");setStep(1)}finally{state.uploading=false;$("newProject").disabled=false;$("replaceFile").disabled=false;$("generate").disabled=!state.ready}
 }
@@ -93,7 +93,7 @@ function setupRetry(){
     $("resultState").textContent="Đang so sánh · chưa áp dụng";
     renderComparison();
   }
-  updateRetryButtons();syncWorkbench();
+  updateRetryButtons();
 }
 async function startRetry(indices){
   if(!state.job||!state.result||state.retry||state.retryPending)return;
@@ -167,8 +167,8 @@ async function applyRetry(){
   finally{if(seq===state.seq){state.retryPending=false;updateRetryButtons()}}
 }
 function rowCell(tr,v,cls){const td=el("td",v,cls);tr.append(td);return td}
-function renderRows(){const body=$("lineRows");body.replaceChildren();if(!state.result)return;const search=$("searchLines").value.trim().toLowerCase();let shown=0;state.result.lines.forEach((line,i)=>{if($("onlyCheck").checked&&!line.review)return;if(search&&!line.text.toLowerCase().includes(search))return;shown++;const tr=el("tr");tr.dataset.index=String(i);tr.tabIndex=0;if(i===state.selectedLine){tr.classList.add("selected");tr.setAttribute("aria-current","true")}rowCell(tr,i+1);rowCell(tr,formatTime(line.start));rowCell(tr,formatTime(line.end));rowCell(tr,line.text);const review=rowCell(tr,"");if(line.review)review.append(el("span","CHECK","badge warn"));else review.append(el("span","OK","badge"));if(line.recovered)review.append(el("span","+" ,"badge recover"));const c=rowCell(tr,Number.isFinite(line.confidence)?Math.round(line.confidence*100)+"%":"—","confidence-number");c.title="Ước lượng xác suất ít nhất 90% đơn vị khớp lời và onset ±100 ms. Không phải độ đúng tuyệt đối.";tr.addEventListener("click",()=>selectLine(i,true));tr.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectLine(i,true)}});body.append(tr)});$("filteredCount").textContent=shown+"/"+state.result.lines.length+" câu";$("noMatches").hidden=shown!==0;syncWorkbench()}
-function selectLine(i,seek){const line=state.result?.lines[i];if(!line)return;state.audition=null;state.selectedLine=i;updateRetryButtons();document.querySelectorAll("#lineRows tr").forEach(tr=>{const selected=Number(tr.dataset.index)===i;tr.classList.toggle("selected",selected);if(selected)tr.setAttribute("aria-current","true");else tr.removeAttribute("aria-current")});const out=$("lineDetail");out.replaceChildren();out.append(el("b","Câu "+(i+1)+" · "+formatTime(line.start)+" – "+formatTime(line.end)));if(line.review){out.append(el("p","CHECK: "+(line.review_reasons||[]).map(x=>reasonNames[x]||x).join(" · ")))}if(Number.isFinite(line.confidence))out.append(el("p","Confidence hiệu chỉnh: "+Math.round(line.confidence*100)+"%"));const units=el("div",undefined,"units");for(const w of line.words||[]){const item=el("span",undefined,"unit");item.append(el("b",w.text),el("small",Math.round((w.end-w.start)*10)+" ms"));units.append(item)}out.append(units);if(seek){seekTo(line.start);if(state.player){state.player.play().catch(()=>{})}}else updateCaption();syncWorkbench();drawTimeline()}
+function renderRows(){const body=$("lineRows");body.replaceChildren();if(!state.result)return;const search=$("searchLines").value.trim().toLowerCase();let shown=0;state.result.lines.forEach((line,i)=>{if($("onlyCheck").checked&&!line.review)return;if(search&&!line.text.toLowerCase().includes(search))return;shown++;const tr=el("tr");tr.dataset.index=String(i);tr.tabIndex=0;if(i===state.selectedLine)tr.classList.add("selected");rowCell(tr,i+1);rowCell(tr,formatTime(line.start));rowCell(tr,formatTime(line.end));rowCell(tr,line.text);const review=rowCell(tr,"");if(line.review)review.append(el("span","CHECK","badge warn"));else review.append(el("span","OK","badge"));if(line.recovered)review.append(el("span","+" ,"badge recover"));const c=rowCell(tr,Number.isFinite(line.confidence)?Math.round(line.confidence*100)+"%":"—","confidence-number");c.title="Ước lượng xác suất ít nhất 90% đơn vị khớp lời và onset ±100 ms. Không phải độ đúng tuyệt đối.";tr.addEventListener("click",()=>selectLine(i,true));tr.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectLine(i,true)}});body.append(tr)});$("filteredCount").textContent=shown+"/"+state.result.lines.length+" câu";$("noMatches").hidden=shown!==0}
+function selectLine(i,seek){const line=state.result?.lines[i];if(!line)return;state.audition=null;state.selectedLine=i;updateRetryButtons();document.querySelectorAll("#lineRows tr").forEach(tr=>tr.classList.toggle("selected",Number(tr.dataset.index)===i));const out=$("lineDetail");out.replaceChildren();out.append(el("b","Câu "+(i+1)+" · "+formatTime(line.start)+" – "+formatTime(line.end)));if(line.review){out.append(el("p","CHECK: "+(line.review_reasons||[]).map(x=>reasonNames[x]||x).join(" · ")))}if(Number.isFinite(line.confidence))out.append(el("p","Confidence hiệu chỉnh: "+Math.round(line.confidence*100)+"%"));const units=el("div",undefined,"units");for(const w of line.words||[]){const item=el("span",undefined,"unit");item.append(el("b",w.text),el("small",Math.round((w.end-w.start)*10)+" ms"));units.append(item)}out.append(units);if(seek){seekTo(line.start);if(state.player){state.player.play().catch(()=>{})}}else updateCaption()}
 function duration(){return state.result?.duration||Math.round((Number.isFinite(state.player?.duration)?state.player.duration:0)*100)}
 function seekTo(cs){state.playhead=Math.max(0,cs);if(state.player&&Number.isFinite(state.player.duration)){state.player.currentTime=Math.min(state.player.duration,state.playhead/100)}updatePlayback()}
 // Match ass.karaoke(): unvoiced gaps advance the clock without highlighting text.
@@ -241,158 +241,18 @@ function updateCaption(){
 }
 function updatePlayback(){
   if(state.player)state.playhead=Math.round(state.player.currentTime*100);
-  $("playheadTime").textContent=formatTime(state.playhead);updateCaption();drawTimeline();requestCaptionFrame();syncWorkbench();
+  $("playheadTime").textContent=formatTime(state.playhead);updateCaption();drawTimeline();requestCaptionFrame();
 }
-function drawTimeline(){
-  const canvas=$("timeline"),w=Math.max(1,Math.round(canvas.clientWidth)),h=Math.max(1,Math.round(canvas.clientHeight)),dpr=Math.min(2,window.devicePixelRatio||1);
-  if(canvas.width!==w*dpr||canvas.height!==h*dpr){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
-  const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle="#111820";ctx.fillRect(0,0,w,h);
-  const total=duration();if(!total){ctx.fillStyle="#a3b1c1";ctx.font="12px Segoe UI";ctx.textAlign="center";ctx.fillText("Chưa có media / timeline",w/2,h/2);return}
-  const view=timelineView(total),x=cs=>(cs-view.start)/view.span*w,top=22,bottom=Math.max(top+5,h-32),mid=(top+bottom)/2;
-  ctx.save();ctx.beginPath();ctx.rect(0,top,w,h-top);ctx.clip();
-  const selected=state.result?.lines[state.selectedLine];
-  if(selected){ctx.fillStyle="#2c536e77";ctx.fillRect(x(selected.start),top,x(selected.end)-x(selected.start),h-top)}
-  ctx.strokeStyle="#344350";ctx.beginPath();ctx.moveTo(0,mid);ctx.lineTo(w,mid);ctx.stroke();
-  if(waveform){
-    const n=waveform.min.length,scale=(bottom-top)*.43,cs=waveform.duration*100;
-    ctx.strokeStyle="#6fce9c";ctx.lineWidth=1;ctx.beginPath();
-    for(let px=0;px<w;px++){
-      const a=Math.max(0,Math.floor((view.start+px/w*view.span)/cs*n)),b=Math.min(n,Math.max(a+1,Math.ceil((view.start+(px+1)/w*view.span)/cs*n)));
-      if(a>=n||b<=a)continue;
-      let lo=0,hi=0;for(let i=a;i<b;i++){lo=Math.min(lo,waveform.min[i]);hi=Math.max(hi,waveform.max[i])}
-      ctx.moveTo(px+.5,mid-hi*scale);ctx.lineTo(px+.5,mid-lo*scale)
-    }ctx.stroke()
-  }else{ctx.fillStyle="#8192a5";ctx.font="11px Segoe UI";ctx.textAlign="center";ctx.fillText("Waveform không khả dụng / đang tải",w/2,mid-7)}
-  for(const l of state.result?.lines||[]){
-    if(l.end<=view.start||l.start>=view.end)continue;
-    const a=x(l.start),b=x(l.end);ctx.fillStyle=l===selected?"#7cc2f3":l.recovered?"#a88ef9":l.review?"#e0a965":"#7299f5";ctx.fillRect(a,bottom+3,Math.max(1.5,b-a),h-bottom-7);
-    if(l===selected){ctx.strokeStyle="#b8dfff";ctx.beginPath();ctx.moveTo(a,top);ctx.lineTo(a,h-3);ctx.moveTo(b,top);ctx.lineTo(b,h-3);ctx.stroke()}
-  }ctx.restore();
-  // Choose readable 1/2/5-based ruler divisions in centiseconds.
-  const wanted=view.span/Math.max(2,Math.floor(w/92)),power=10**Math.floor(Math.log10(Math.max(1,wanted))),tick=[1,2,5,10].map(i=>i*power).find(i=>i>=wanted)||power*10;
-  ctx.textAlign="left";ctx.font="10px Consolas";
-  for(let t=Math.ceil(view.start/tick)*tick;t<=view.end;t+=tick){
-    const px=x(t);ctx.strokeStyle="#455564";ctx.beginPath();ctx.moveTo(px,16);ctx.lineTo(px,h);ctx.stroke();
-    ctx.fillStyle="#d3dbe4";if(px<w-35)ctx.fillText(formatTime(t),px+3,12)
-  }
-  const cursor=x(state.playhead);ctx.strokeStyle="#f4e6a8";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(cursor,15);ctx.lineTo(cursor,h-2);ctx.stroke();
-}
-
-
+function drawTimeline(){const canvas=$("timeline");const w=Math.max(1,Math.round(canvas.clientWidth));const h=Math.max(1,Math.round(canvas.clientHeight));const dpr=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==w*dpr||canvas.height!==h*dpr){canvas.width=w*dpr;canvas.height=h*dpr}const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle="#202020";ctx.fillRect(0,0,w,h);const total=duration();if(!total){ctx.fillStyle="#c1c1c1";ctx.font="12px Segoe UI";ctx.textAlign="center";ctx.fillText("Chưa có timeline",w/2,h/2+4);return}const x=cs=>Math.max(0,Math.min(w,cs/total*w));ctx.textAlign="left";ctx.font="10px Consolas";for(let i=0;i<=5;i++){const px=i*w/5;ctx.strokeStyle="#4e4e4e";ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,h);ctx.stroke();if(i<5){ctx.fillStyle="#ddd";ctx.fillText(formatTime(i*total/5).split(".")[0],px+3,14)}}for(const l of state.result?.lines||[]){ctx.fillStyle=l.recovered?"#8bbd8e":l.review?"#e6ae3d":"#76b4e8";ctx.fillRect(x(l.start),30,Math.max(1.5,x(l.end)-x(l.start)),h-47)}const cursor=x(state.playhead);ctx.strokeStyle="#fff";ctx.beginPath();ctx.moveTo(cursor,18);ctx.lineTo(cursor,h-4);ctx.stroke()}
 function safeBase(){return (jobName(state.job||{}).replace(/\.[^.]+$/,"").replace(/[<>:"/\\|?*\x00-\x1f]/g,"_").slice(0,100)||"aegisub")}
 async function download(path,name,button){if(!state.job||!state.result)return;const id=state.job.id;button.disabled=true;try{const r=await api("/jobs/"+id+path);const blob=await r.blob();const url=URL.createObjectURL(blob);const a=el("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notice("Đã xuất "+name,"success")}catch(e){notice("Xuất file thất bại: "+e.message,"error")}finally{button.disabled=false}}
 function reattach(file){if(!file||!state.job||!state.result)return;const params=state.job.params||{};if(!allowed.has(extension(file.name))){notice("Media xem trước không hợp lệ.","error");return}if(params.original_filename&&file.name!==params.original_filename){notice("Tên media không khớp bản đã nhập: "+params.original_filename,"error");return}if(params.media_size_bytes&&file.size!==params.media_size_bytes){notice("Kích thước media không khớp bản đã nhập.","error");return}state.files.set(state.job.id,file);attachMedia(file);$("reattachPreview").hidden=true;$("previewNote").textContent="Media xem trước đã được chọn lại; không upload hoặc chạy AI lại. Hãy chắc chắn đúng bản gốc.";notice("Đã kết nối media với timeline.","success")}
-function reuseLyrics(){if(!state.result)return;const text=state.result.lines.map(l=>l.words?.length?l.words.map(w=>w.text).join("|"):l.text).join("\n");const file=state.files.get(state.job?.id);newProject();$("lyrics").value=text.slice(0,30000);$("lyricsFormat").value="romaji";updateLyrics();if(file)showFile(file);else notice("Đã chuyển lyrics. Hãy chọn lại media đúng phiên bản.");$("inputPanel").open=true;$("lyrics").focus()}
-// Local waveform overview. Decode only the selected File; never fetch media,
-// never upload it for waveform rendering. At most one decode runs at a time.
-const WAVEFORM_MAX_BYTES=64*1024*1024,WAVEFORM_MAX_SECONDS=360,WAVEFORM_BINS=4096;
-let waveToken=0,wavePending=null,waveRunning=false,waveCache=null,waveform=null;
-function waveformMessage(text){$("waveformStatus").textContent=text}
-function resetWaveform(){waveToken++;wavePending=null;waveform=null;waveformMessage("Chưa có media — chỉ hiển thị timing phụ đề khi có kết quả.");drawTimeline()}
-function waveformEnvelope(buffer,maxBins=WAVEFORM_BINS){
-  if(!buffer.length||buffer.numberOfChannels<1||buffer.numberOfChannels>8)throw Error("Unsupported decoded audio");
-  const bins=Math.min(maxBins,buffer.length),min=new Float32Array(bins),max=new Float32Array(bins);
-  const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));
-  for(let bin=0;bin<bins;bin++){
-    const start=Math.floor(bin*buffer.length/bins),end=Math.floor((bin+1)*buffer.length/bins);let lo=0,hi=0;
-    for(let i=start;i<end;i++){
-      // Preserve channel peaks instead of cancelling stereo phase.
-      for(const channel of channels){const v=channel[i];if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}}
-    }
-    min[bin]=Math.max(-1,lo);max[bin]=Math.min(1,hi)
-  }
-  return {min,max,duration:buffer.duration};
-}
-function queueWaveform(file,player){
-  if(!file||player!==state.player||file!==state.previewFile)return;
-  if(waveCache?.file===file){waveform=waveCache.value;waveformMessage("Waveform audio đã giải mã local · audio mặc định trình duyệt");drawTimeline();return}
-  const d=player.duration,Context=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-  if(!Context||!Number.isFinite(d)||d<=0||d>WAVEFORM_MAX_SECONDS||file.size>WAVEFORM_MAX_BYTES){
-    waveformMessage("Chỉ hiển thị timeline phụ đề — waveform cần media hỗ trợ ≤64 MiB, ≤6 phút.");drawTimeline();return
-  }
-  const token=++waveToken;
-  wavePending={file,player,token,Context};
-  waveformMessage("Đang giải mã waveform trên máy…");
-  runWaveformQueue()
-}
-async function runWaveformQueue(){
-  if(waveRunning)return;waveRunning=true;
-  try{while(wavePending){
-    const job=wavePending;wavePending=null;
-    try{
-      const bytes=await job.file.arrayBuffer();
-      if(job.token!==waveToken)continue;
-      // Resample to 8 kHz for the visual envelope only; original playback,
-      // timing inference and export continue using the original media.
-      const context=new job.Context(1,1,8000),decoded=await context.decodeAudioData(bytes);
-      if(job.token!==waveToken)continue;
-      if(!Number.isFinite(decoded.duration)||decoded.duration>WAVEFORM_MAX_SECONDS||decoded.length>8000*WAVEFORM_MAX_SECONDS)throw Error("Audio exceeds waveform limit");
-      const value=waveformEnvelope(decoded);
-      if(job.file!==state.previewFile||job.player!==state.player)continue;
-      waveform=value;waveCache={file:job.file,value};waveformMessage("Waveform audio đã giải mã local · audio mặc định trình duyệt");drawTimeline()
-    }catch(e){
-      if(job.token===waveToken){waveform=null;waveformMessage("Không giải mã được waveform trong trình duyệt — vẫn phát media (nếu hỗ trợ), xem timing và Generate.");drawTimeline()}
-    }
-  }}finally{waveRunning=false}
-}
-function timelineView(total){
-  const zoom=Number($("timelineZoom").value)||1,span=total/Math.max(1,zoom);
-  const start=Math.max(0,Math.min(total-span,state.playhead-span/2));
-  return {start,end:start+span,span}
-}
-function syncWorkbench(){
-  const line=state.result?.lines[state.selectedLine],player=state.player;
-  $("lineStart").value=line?formatTime(line.start):"—";$("lineEnd").value=line?formatTime(line.end):"—";
-  $("lineDuration").value=line?formatTime(line.end-line.start):"—";$("lineText").value=line?.text||"";
-  $("seekSelected").disabled=!line||!player;
-  $("toolbarPlay").disabled=!player||!!player.error;
-  $("toolbarPlay").textContent=player&&!player.paused?"Ⅱ Dừng":"▶ Phát";
-  const visible=[...$("lineRows").rows].map(tr=>Number(tr.dataset.index)),pos=visible.indexOf(state.selectedLine);
-  $("toolbarPrev").disabled=pos<=0;$("toolbarNext").disabled=!visible.length||pos>=visible.length-1;
-  $("toolbarGenerate").disabled=$("generate").disabled||state.uploading;
-  const canExport=!!state.result&&!state.retry&&!$("exportAss").disabled;
-  $("toolbarExport").disabled=$("menuExport").disabled=!canExport
-}
-function moveSelection(delta,focus=false){
-  const rows=[...$("lineRows").rows],pos=rows.findIndex(tr=>Number(tr.dataset.index)===state.selectedLine),next=rows[pos+delta];
-  if(!next)return;const i=Number(next.dataset.index);selectLine(i,false);seekTo(state.result.lines[i].start);
-  if(focus)next.focus();next.scrollIntoView({block:"nearest"})
-}
-function wireWorkbench(){
-  const toggle=(panel,force)=>{panel.open=force===undefined?!panel.open:force;syncPanels()};
-  const input=$("inputPanel"),history=$("historyPanel");
-  function syncPanels(){$("toolbarInput").setAttribute("aria-expanded",String(input.open));$("toolbarHistory").setAttribute("aria-expanded",String(history.open))}
-  function closeMenus(){document.querySelectorAll(".menu[open]").forEach(m=>m.open=false)}
-  document.addEventListener("click",e=>{if(!e.target.closest(".menu"))closeMenus()});
-  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenus()});
-  for(const panel of [input,history])panel.addEventListener("toggle",syncPanels);
-  $("toolbarInput").addEventListener("click",()=>toggle(input));
-  $("menuInput").addEventListener("click",()=>{closeMenus();toggle(input,true)});
-  $("toolbarHistory").addEventListener("click",()=>toggle(history));
-  $("menuHistory").addEventListener("click",()=>{closeMenus();toggle(history,true)});
-  for(const id of ["menuMedia","toolbarMedia"])$(id).addEventListener("click",()=>{closeMenus();toggle(input,true);$("media").click()});
-  $("newProject").addEventListener("click",()=>{closeMenus();toggle(input,true)});
-  $("toolbarGenerate").addEventListener("click",()=>{toggle(input,true);$("projectForm").requestSubmit($("generate"))});
-  for(const id of ["menuExport","toolbarExport"])$(id).addEventListener("click",()=>{closeMenus();$("exportCard").scrollIntoView({block:"nearest"});$("exportAss").click()});
-  $("toolbarPlay").addEventListener("click",()=>{if(state.player){if(state.player.paused)state.player.play().catch(()=>{});else state.player.pause()}});
-  $("seekSelected").addEventListener("click",()=>selectLine(state.selectedLine,true));
-  $("toolbarPrev").addEventListener("click",()=>moveSelection(-1));
-  $("toolbarNext").addEventListener("click",()=>moveSelection(1));
-  $("timelineZoom").addEventListener("change",drawTimeline);
-  $("timeline").addEventListener("keydown",e=>{const total=duration();if(!total)return;const value={ArrowLeft:state.playhead-50,ArrowRight:state.playhead+50,Home:0,End:total}[e.key];if(value!==undefined){e.preventDefault();seekTo(Math.min(total,Math.max(0,value)))}});
-  $("lineRows").addEventListener("keydown",e=>{if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();const row=e.target.closest("tr");if(row&&Number(row.dataset.index)!==state.selectedLine)selectLine(Number(row.dataset.index),false);moveSelection(e.key==="ArrowUp"?-1:1,true)}});
-  // Mirror the authoritative original controls, including polling and download.
-  new MutationObserver(syncWorkbench).observe($("generate"),{attributes:true,attributeFilter:["disabled"]});
-  new MutationObserver(syncWorkbench).observe($("exportAss"),{attributes:true,attributeFilter:["disabled"]});
-  syncPanels();syncWorkbench()
-}
-
-
+function reuseLyrics(){if(!state.result)return;const text=state.result.lines.map(l=>l.words?.length?l.words.map(w=>w.text).join("|"):l.text).join("\n");const file=state.files.get(state.job?.id);newProject();$("lyrics").value=text.slice(0,30000);$("lyricsFormat").value="romaji";updateLyrics();if(file)showFile(file);else notice("Đã chuyển lyrics. Hãy chọn lại media đúng phiên bản.");$("lyrics").focus()}
 function wire(){
   $("retrySelected").addEventListener("click",()=>startRetry([state.selectedLine]));
   $("retryAll").addEventListener("click",()=>startRetry(null));
   $("retryBack").addEventListener("click",()=>{if(state.retry){const id=state.retry.source_job_id;if(state.previewFile)state.files.set(id,state.previewFile);openJob(id)}});
   $("retrySelectAll").addEventListener("click",()=>{if(!state.retry)return;const available=state.retry.candidates.filter(c=>c.candidate);const all=available.every(c=>state.retrySelection.has(c.index));state.retrySelection.clear();if(!all)for(const c of available)state.retrySelection.add(c.index);document.querySelectorAll("[data-retry-index]").forEach(cb=>{cb.checked=state.retrySelection.has(Number(cb.dataset.retryIndex))});updateRetryButtons()});
   $("retryApply").addEventListener("click",applyRetry);
-  if(document.querySelector('meta[name="aegisub-studio-container"]')?.content==="1"){$("device").querySelector('option[value="cuda"]').disabled=true;$("device").value="cpu"}$("reattachPreview").addEventListener("click",()=>$("previewSource").click());$("previewSource").addEventListener("change",e=>{reattach(e.target.files[0]);e.target.value=""});document.querySelectorAll(".mode-choice").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));$("dropzone").addEventListener("click",()=>$("media").click());$("replaceFile").addEventListener("click",()=>$("media").click());$("media").addEventListener("change",e=>selectFile(e.target.files[0]));for(const type of ["dragenter","dragover"]){$("dropzone").addEventListener(type,e=>{e.preventDefault();$("dropzone").classList.add("dragover")})}for(const type of ["dragleave","drop"]){$("dropzone").addEventListener(type,e=>{e.preventDefault();$("dropzone").classList.remove("dragover");if(type==="drop")selectFile(e.dataTransfer.files[0])})}$("loadLyrics").addEventListener("click",()=>$("lyricsFile").click());$("lyricsFile").addEventListener("change",e=>readLyrics(e.target.files[0]));$("lyrics").addEventListener("input",updateLyrics);$("projectForm").addEventListener("submit",submit);$("newProject").addEventListener("click",()=>newProject());$("refreshJobs").addEventListener("click",()=>refreshJobs());$("loadMoreJobs").addEventListener("click",()=>refreshJobs(true));$("cancelJob").addEventListener("click",cancel);$("refreshLog").addEventListener("click",()=>loadLog());$("jobLog").addEventListener("toggle",()=>{if($("jobLog").open)loadLog()});$("searchLines").addEventListener("input",renderRows);$("onlyCheck").addEventListener("change",renderRows);$("timeline").addEventListener("click",e=>{const bounds=e.currentTarget.getBoundingClientRect();const fraction=(e.clientX-bounds.left)/bounds.width;const view=timelineView(duration());seekTo(view.start+Math.max(0,Math.min(1,fraction))*view.span)});for(const player of [$("video"),$("audio")]){player.addEventListener("loadedmetadata",()=>{if(player!==state.player)return;$("durationBadge").textContent=formatTime(player.duration*100);queueWaveform(state.previewFile,player);updatePlayback()});for(const event of ["timeupdate","seeking","seeked","play","playing","ratechange","pause","ended"]){player.addEventListener(event,()=>{if(player!==state.player)return;if(event==="pause"||event==="ended")stopCaptionFrame();updatePlayback()})}player.addEventListener("error",()=>{if(player!==state.player)return;stopCaptionFrame();updateCaption();resetWaveform();waveformMessage("Trình duyệt không đọc được media — timeline phụ đề vẫn khả dụng.");syncWorkbench();$("previewNote").textContent="Trình duyệt không phát được định dạng này. Backend vẫn có thể xử lý media."})}$("karaokePreviewMode").addEventListener("change",()=>{stopCaptionFrame();updatePlayback()});new ResizeObserver(drawTimeline).observe($("timeline"));$("exportAss").addEventListener("click",()=>{const mode=document.querySelector('input[name="exportMode"]:checked').value;download("/render?karaoke="+(mode!=="plain")+"&tag="+(mode==="plain"?"kf":mode),safeBase()+(mode==="plain"?"":("_karaoke-"+mode))+".ass",$("exportAss"))});for(const [id,artifact,suffix] of [["exportLyrics","lyrics.txt",".txt"],["exportWords","words.json",".words.json"],["exportResult","result.json",".result.json"]])$(id).addEventListener("click",()=>download("/artifacts/"+artifact,safeBase()+suffix,$(id)));$("reuseLyrics").addEventListener("click",reuseLyrics);$("authButton").addEventListener("click",requestAuth);$("authDialog").addEventListener("close",()=>{if($("authDialog").returnValue==="connect"){state.key=$("apiKeyInput").value.trim();$("apiKeyInput").value="";refreshJobs();loadModels()}});window.addEventListener("beforeunload",()=>{waveToken++;wavePending=null;waveCache=null;waveform=null;if(state.mediaUrl)URL.revokeObjectURL(state.mediaUrl)});}
-wire();wireWorkbench();setMode("align_romaji");updateLyrics();drawTimeline();health();setInterval(health,5000);if(state.key){refreshJobs();loadModels()}else requestAuth();
+  if(document.querySelector('meta[name="aegisub-studio-container"]')?.content==="1"){$("device").querySelector('option[value="cuda"]').disabled=true;$("device").value="cpu"}$("reattachPreview").addEventListener("click",()=>$("previewSource").click());$("previewSource").addEventListener("change",e=>{reattach(e.target.files[0]);e.target.value=""});document.querySelectorAll(".mode-choice").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.mode)));$("dropzone").addEventListener("click",()=>$("media").click());$("replaceFile").addEventListener("click",()=>$("media").click());$("media").addEventListener("change",e=>selectFile(e.target.files[0]));for(const type of ["dragenter","dragover"]){$("dropzone").addEventListener(type,e=>{e.preventDefault();$("dropzone").classList.add("dragover")})}for(const type of ["dragleave","drop"]){$("dropzone").addEventListener(type,e=>{e.preventDefault();$("dropzone").classList.remove("dragover");if(type==="drop")selectFile(e.dataTransfer.files[0])})}$("loadLyrics").addEventListener("click",()=>$("lyricsFile").click());$("lyricsFile").addEventListener("change",e=>readLyrics(e.target.files[0]));$("lyrics").addEventListener("input",updateLyrics);$("projectForm").addEventListener("submit",submit);$("newProject").addEventListener("click",()=>newProject());$("refreshJobs").addEventListener("click",()=>refreshJobs());$("loadMoreJobs").addEventListener("click",()=>refreshJobs(true));$("cancelJob").addEventListener("click",cancel);$("refreshLog").addEventListener("click",()=>loadLog());$("jobLog").addEventListener("toggle",()=>{if($("jobLog").open)loadLog()});$("searchLines").addEventListener("input",renderRows);$("onlyCheck").addEventListener("change",renderRows);$("timeline").addEventListener("click",e=>{const bounds=e.currentTarget.getBoundingClientRect();const fraction=(e.clientX-bounds.left)/bounds.width;seekTo(fraction*duration())});for(const player of [$("video"),$("audio")]){player.addEventListener("loadedmetadata",()=>{if(player!==state.player)return;$("durationBadge").textContent=formatTime(player.duration*100);updatePlayback()});for(const event of ["timeupdate","seeking","seeked","play","playing","ratechange","pause","ended"]){player.addEventListener(event,()=>{if(player!==state.player)return;if(event==="pause"||event==="ended")stopCaptionFrame();updatePlayback()})}player.addEventListener("error",()=>{if(player!==state.player)return;stopCaptionFrame();updateCaption();$("previewNote").textContent="Trình duyệt không phát được định dạng này. Backend vẫn có thể xử lý media."})}$("karaokePreviewMode").addEventListener("change",()=>{stopCaptionFrame();updatePlayback()});new ResizeObserver(drawTimeline).observe($("timeline"));$("exportAss").addEventListener("click",()=>{const mode=document.querySelector('input[name="exportMode"]:checked').value;download("/render?karaoke="+(mode!=="plain")+"&tag="+(mode==="plain"?"kf":mode),safeBase()+(mode==="plain"?"":("_karaoke-"+mode))+".ass",$("exportAss"))});for(const [id,artifact,suffix] of [["exportLyrics","lyrics.txt",".txt"],["exportWords","words.json",".words.json"],["exportResult","result.json",".result.json"]])$(id).addEventListener("click",()=>download("/artifacts/"+artifact,safeBase()+suffix,$(id)));$("reuseLyrics").addEventListener("click",reuseLyrics);$("authButton").addEventListener("click",requestAuth);$("authDialog").addEventListener("close",()=>{if($("authDialog").returnValue==="connect"){state.key=$("apiKeyInput").value.trim();$("apiKeyInput").value="";refreshJobs();loadModels()}});window.addEventListener("beforeunload",()=>{if(state.mediaUrl)URL.revokeObjectURL(state.mediaUrl)});}
+wire();setMode("align_romaji");updateLyrics();drawTimeline();health();setInterval(health,5000);if(state.key){refreshJobs();loadModels()}else requestAuth();
