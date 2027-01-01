@@ -87,6 +87,9 @@ The default storage root is `outputs/backend`, and `--root` selects another priv
 | POST /api/v1/karaoke/jobs | Legacy alias; karaoke enabled by default for compatibility |
 | GET /api/v1/jobs | Paginated job list, filter by kind or status |
 | GET /api/v1/jobs/{id} | Status, progress, parameters and result summary |
+| DELETE /api/v1/jobs/{id} | Delete one terminal Studio project, if not referenced by another job |
+| GET /api/v1/studio/history | Read-only eligible IDs for a clear-history confirmation |
+| DELETE /api/v1/studio/history | Delete only the explicitly confirmed JSON ID snapshot |
 | GET /api/v1/jobs/{id}/log | Tail of the worker log |
 | POST /api/v1/jobs/{id}/cancel | Request cancellation |
 | GET /api/v1/jobs/{id}/artifacts | List completed downloadable files |
@@ -344,3 +347,40 @@ Windows file locks. Existing jobs are not enrolled retroactively.
 
 Metadata, text inputs, result files, audio-only uploads and training datasets
 remain available. See [CHECK retry](CHECK_RETRY.md) for video reattachment.
+
+## Studio history deletion
+
+Deletion affects only generated Studio projects of kind `subtitles`,
+`karaoke`, or `retry_check`, in terminal `succeeded`, `failed` or
+`cancelled` state. Neither the original source files outside the isolated
+job directory nor model/training/dataset records are removed. Active
+projects are never cancelled implicitly. A retained project that references
+a source, media source, or retry protects its ancestors; deleting an entire
+terminal chain together is allowed.
+
+The frontend must ask for explicit user confirmation. For one job,
+authenticated `DELETE /api/v1/jobs/{id}` returns HTTP 404 for missing or
+invalid IDs, or 409 for active, protected, non-Studio or unsafe jobs.
+
+For clear-all, first request authenticated `GET /api/v1/studio/history`,
+which returns `{"ids":[...],"skipped":[{"id":"...","reason":"..."}]}`.
+Confirm the count, freeze those IDs, then send authenticated
+`DELETE /api/v1/studio/history` with a JSON body `{"ids":[...]}`.
+The server revalidates status, scope and dependency protection under a
+write transaction. A job completed or created after preview is not silently
+added to the request. A stale ID is reported as `missing`, duplicate or
+invalid ID lists are rejected, and a snapshot is bounded to 10,000 IDs.
+If that bound is exceeded, preview reports omitted jobs as
+`snapshot_limit`; users may explicitly confirm a later snapshot.
+
+Both DELETE routes return `{"deleted":[...],"skipped":[...],
+"cleanup_pending":[...]}`. A returned deleted ID is removed from the
+history database. Its private job directory is first moved into a confined
+quarantine, with the metadata deletion and temporary-video record removal
+committed together. A failed move/database transaction restores staged
+directories (or defers safe recovery on an I/O failure); a committed but
+locked directory remains in quarantine and is reported in
+`cleanup_pending`. Startup and periodic worker recovery retry cleanup of
+only committed deletion markers. Linked/reparse-point paths are rejected;
+unknown quarantine names are not purged. This is not an undo feature or
+secure erasure: users should export any desired artifacts before deletion.

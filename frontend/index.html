@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -17,6 +17,7 @@
     <div class="sidebar-label"><span>LỊCH SỬ DỰ ÁN</span><button id="refreshJobs" class="icon-button" title="Làm mới lịch sử" aria-label="Làm mới lịch sử">↻</button></div>
     <nav id="jobsList" class="jobs" aria-label="Lịch sử công việc"><p class="muted small">Đang tải…</p></nav>
     <button id="loadMoreJobs" class="quiet full" hidden>Xem thêm dự án</button>
+    <div class="history-actions"><button type="button" id="deleteProject" class="quiet danger" disabled>Xóa dự án</button><button type="button" id="clearHistory" class="quiet danger">Xóa lịch sử</button></div>
     <div class="side-bottom">
       <span class="privacy-icon">◉</span><div><b>Local-first</b><p>Media và model xử lý trên máy của bạn.</p></div>
     </div>
@@ -25,7 +26,7 @@
   <main class="workspace">
     <header class="topbar">
       <div><p class="eyebrow">WORKSPACE / SUBTITLE GENERATOR</p><h1 id="workspaceTitle">Tạo phụ đề từ âm thanh</h1><p class="subtitle">Nhập media, căn lời và xuất timeline cho Aegisub.</p></div>
-      <div class="header-actions"><span class="connection" id="connection"><i></i><span>Đang kết nối</span></span><button id="authButton" class="quiet" hidden>API key</button></div>
+      <div class="header-actions"><label class="theme-setting" for="themeSelect"><span>Giao diện</span><select id="themeSelect"><option value="light">Sáng</option><option value="dark">Tối</option></select></label><span class="connection" id="connection"><i></i><span>Đang kết nối</span></span><button id="authButton" class="quiet" hidden>API key</button></div>
     </header>
     <section class="steps" aria-label="Tiến trình">
       <div class="step active" id="step1"><span>01</span><div><b>Nhập dữ liệu</b><small>Audio / video & lyrics</small></div></div>

@@ -171,3 +171,32 @@ uses neutral light-gray panels, white form fields, blue selection and a dark
 media/timeline area inspired by a traditional desktop subtitle editor.
 Only palette CSS and canvas drawing colors change; all Generate, CHECK,
 preview, history and export behavior remain as before.
+
+## Light and dark theme setting
+
+The existing header now includes a labeled **Giao diện** selector: Sáng
+(light, the classic desktop palette) or Tối (dark, the original Studio
+palette). The selection is local to the current browser origin, stored as
+`aegisub-studio-theme`. It is restored when the page initializes; invalid or
+unavailable browser storage defaults to light, and a blocked write does not
+prevent switching for the current page. A slow reload of a saved dark
+preference may briefly display light before the existing deferred script
+initializes, because inline scripts are disallowed by Studio's CSP.
+
+Only CSS colors and the timeline canvas drawing palette change.
+The layout, responsive breakpoints, selected job, timing, CHECK, export
+and preview behavior remain unchanged. Both modes retain dark media/timeline
+surfaces; timeline and review/recovered legend colors match their mode.
+
+## Project history removal
+
+Select a completed Studio job, then use **Xóa dự án** to remove that job's
+saved local metadata and private application-generated files. **Xóa lịch sử**
+first retrieves a read-only snapshot of eligible jobs and asks for explicit
+confirmation of the count. Only the confirmed IDs are sent to the backend.
+A newly created or newly terminal job after confirmation is not silently
+included. Running/queued jobs, retained retry dependencies, other job kinds,
+original source media, training data and model files are protected. The
+UI refreshes history after success and clears the current editor only when
+its selected project was actually deleted. Skipped jobs and outstanding
+filesystem cleanup are reported rather than implying everything was erased.
