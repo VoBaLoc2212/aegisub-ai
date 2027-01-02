@@ -1,4 +1,6 @@
 """Synthetic-only regression tests for cached V4 release evidence."""
+from contextlib import redirect_stdout
+import io
 import json
 import tempfile
 from pathlib import Path
@@ -300,3 +302,17 @@ class V4CachedEvidenceTests(unittest.TestCase):
             self.assert_rejected()
             for forbidden in (inventory, context, load):
                 forbidden.assert_not_called()
+    def test_evaluate_cli_reports_verified_registry_without_subprocess(self):
+        self.validation()
+        report = self.write_test_report()
+        args = ["evaluate", "--run", str(self.run)]
+        with patch.object(p, "PROJECT", self.root), redirect_stdout(io.StringIO()) as out:
+            p.main(args)
+            result = json.loads(out.getvalue())
+            self.assertTrue(result["registry"]["release_eligible"])
+            report["lock"] = "0" * 64
+            p.atomic_json(self.run / "test.json", report)
+            with self.assertRaises(ValueError):
+                p.main(args)
+        self.call.assert_not_called()
+        self.assertFalse(self.state()["release_eligible"])
