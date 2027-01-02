@@ -36,7 +36,7 @@ function install({button,context,available,labels,stamp,renderASS}){
     document.body.append(d);d.showModal();close.focus();
     let media=null,url="",timer=0;
     const stop=()=>{clearInterval(timer);timer=0;media?.pause()};
-    if(initial.file){media=node("audio");media.hidden=true;media.preload="metadata";url=URL.createObjectURL(initial.file);media.src=url;d.append(media)}
+    if(initial.file){media=node("audio");media.hidden=true;media.preload="metadata";url=URL.createObjectURL(new Blob([initial.file],{type:"application/octet-stream"}));media.src=url;d.append(media)}
     const play=(a,b)=>{stop();if(!media||!Number.isFinite(media.duration)||a/100>=Math.min(media.duration,b/100))return;
       const end=Math.min(media.duration,b/100);media.currentTime=a/100;media.play().catch(stop);
       timer=setInterval(()=>{if(!media.seeking&&(media.currentTime>=end||media.ended)){stop();media.currentTime=end}},25)};

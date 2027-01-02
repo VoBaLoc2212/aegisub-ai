@@ -43,7 +43,8 @@ function clearResult(){feedbackInvalidate("source_changed");$("reattachPreview")
 function clearJob(){stopPoll();state.job=null;clearResult();$("jobStatus").hidden=true;$("workspaceTitle").textContent=tx("workspace.title",{},"Tạo phụ đề từ âm thanh");setStep(1);renderJobs()}
 function newProject(preserveLyrics=false){if(state.uploading)return;clearJob();state.file=null;detachMedia();$("media").value="";$("dropzone").hidden=false;$("fileCard").hidden=true;if(!preserveLyrics){$("lyrics").value="";$("lyricsFile").value="";}updateLyrics();notice("");$("searchLines").value="";$("onlyCheck").checked=false}
 function detachMedia(){stopCaptionFrame();resetCaption();if(state.player){state.player.pause();state.player.removeAttribute("src");state.player.load()}if(state.mediaUrl)URL.revokeObjectURL(state.mediaUrl);state.player=null;state.mediaUrl=null;state.previewFile=null;$("video").hidden=true;$("audio").hidden=true;$("emptyMedia").hidden=false;$("emptyMedia").querySelector(".play-symbol").textContent="▶";$("emptyMedia").querySelector("b").textContent=tx("preview.empty",{},"Chưa có media");$("emptyMedia").querySelector("span").textContent=tx("preview.choose",{},"Chọn audio/video để nghe và xem trước.");$("caption").hidden=true;state.playhead=0;$("durationBadge").textContent="00:00";$("previewNote").textContent=tx("preview.formats",{},"Backend hỗ trợ các định dạng rộng hơn trình duyệt. Nếu bản xem trước không phát được, vẫn có thể tạo timing.");updatePlaybackPosition(true);updateTransport()}
-function attachMedia(file){detachMedia();if(!file)return;state.previewFile=file;state.mediaUrl=URL.createObjectURL(file);const video=videos.has(extension(file.name))||file.type.startsWith("video/");const player=video?$("video"):$("audio");state.player=player;player.hidden=false;player.src=state.mediaUrl;if(video)$("emptyMedia").hidden=true;else{$("emptyMedia").querySelector("b").textContent=tx("preview.audio_loaded",{},"Audio đã nhập");rawUi($("emptyMedia").querySelector("span"),file.name);$("emptyMedia").querySelector(".play-symbol").textContent="♫"}
+// The local preview URL deliberately discards the File MIME; bytes are decoded only as media.
+function attachMedia(file){detachMedia();if(!(file instanceof File)||!file.size)return;state.previewFile=file;state.mediaUrl=URL.createObjectURL(new Blob([file],{type:"application/octet-stream"}));const video=videos.has(extension(file.name))||file.type.startsWith("video/");const player=video?$("video"):$("audio");state.player=player;player.hidden=false;player.src=state.mediaUrl;if(video)$("emptyMedia").hidden=true;else{$("emptyMedia").querySelector("b").textContent=tx("preview.audio_loaded",{},"Audio đã nhập");rawUi($("emptyMedia").querySelector("span"),file.name);$("emptyMedia").querySelector(".play-symbol").textContent="♫"}
   $("caption").classList.toggle("audio-caption",!video);
   player.load();updatePlaybackPosition(true);updateTransport();
 }
@@ -1933,11 +1934,11 @@ async function openManual(fromJob){
     try{xhr.send(f)}catch{fail(t("Không thể gửi media tới backend local","Could not send media to local backend"))}
   };
   function attach(f){
-    if(!f)return;
+    if(!(f instanceof File)||!f.size)return;
     const version=++token;cancelWaveRequest();waveformFile=f;waveDuration=0;clearPlayback();media.pause();peaks=null;
     q("WaveLocal").hidden=true;q("WaveCancel").hidden=true;
     if(url)URL.revokeObjectURL(url);
-    media.src=url=URL.createObjectURL(f);q("Name").textContent=f.name;
+    media.src=url=URL.createObjectURL(new Blob([f],{type:"application/octet-stream"}));q("Name").textContent=f.name;
     q("WaveInfo").textContent=t("Đang mở…","Loading…");
     media.onerror=()=>{if(version!==token)return;clearPlayback();waveFallback(t("Không phát được media · có thể tạo sóng local","Unsupported media · local waveform available"));hint(t("Trình duyệt không phát được media này.","This browser cannot play the selected media."),"error")};
     media.onloadedmetadata=async()=>{
