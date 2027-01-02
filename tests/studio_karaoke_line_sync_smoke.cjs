@@ -50,7 +50,22 @@ try{
  await save();assert.equal((await row()).text,"X Y");
  await ev('$("meUndo").click()');await save();assert.deepEqual(await row(),base);
  report.checks.taggedEditorAndMarkerTransactions=true;
+ assert.equal(await ev('document.querySelectorAll("#meTagMirror .me-ass-tag").length'),2);
+ assert.equal(await ev('$("meTagMirror").getAttribute("aria-hidden")'),"true");
+ assert.equal(await ev('$("meTagMirror").textContent.slice(0,-1)'),originalRaw);
+ await ev('$("meText").focus();$("meText").setSelectionRange(2,4)');
+ assert.deepEqual(await ev('[$("meText").selectionStart,$("meText").selectionEnd]'),[2,4]);
+ const light=await ev('getComputedStyle(document.querySelector(".me-ass-tag")).color');
  const shot=await cdp("Page.captureScreenshot",{format:"png"});fs.writeFileSync(path.join(dir,"karaoke-tags.png"),Buffer.from(shot.data,"base64"));
+ await ev('applyTheme("dark",false)');
+ assert.notEqual(await ev('getComputedStyle(document.querySelector(".me-ass-tag")).color'),light);
+ const dark=await cdp("Page.captureScreenshot",{format:"png"});fs.writeFileSync(path.join(dir,"karaoke-tags-dark.png"),Buffer.from(dark.data,"base64"));
+ await ev('applyTheme("light",false)');
+ await ev('$("meText").dispatchEvent(new CompositionEvent("compositionstart"));');
+ assert.equal(await ev('$("meTagMirror").hidden'),true);
+ await ev('$("meText").dispatchEvent(new CompositionEvent("compositionend"));');
+ assert.equal(await ev('$("meTagMirror").hidden'),false);
+ report.checks.nativeTagHighlightThemeAndSelection=true;
 
  await setTime("meA","0:00:00.40");await setTime("meB","0:00:01.70");await save();
  let changed=await row();assert.equal(changed.start,40);assert.equal(changed.end,170);
@@ -96,6 +111,24 @@ try{
   same(out,changed);
  }
  report.checks.reopenPreviewExportParity=true;
+ assert.equal(await ev('$("reattachPreview").hidden'),false);
+ assert.equal(await ev('$("reattachPreview").nextElementSibling.id'),"transportBack");
+ assert.equal(await ev('$("karaokePreviewMode").closest(".transport-row")===$("transportPlay").closest(".transport-row")'),true);
+ assert.equal(await ev('$("previewPrimary").closest(".transport-row")===$("transportPlay").closest(".transport-row")'),true);
+ await ev('(()=>{const rate=8000,n=rate*5,b=new ArrayBuffer(44+n*2),v=new DataView(b);const word=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));word(0,"RIFF");v.setUint32(4,36+n*2,true);word(8,"WAVE");word(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);word(36,"data");v.setUint32(40,n*2,true);reattach(new File([b],"synthetic.wav",{type:"audio/wav"}))})()');
+ await wait(()=>ev('$("audio").duration===5'));
+ assert.equal(await ev('$("reattachPreview").hidden'),true);
+ await ev('$("transportSeek").value=2;$("transportSeek").dispatchEvent(new Event("input",{bubbles:true}));');
+ await wait(()=>ev('Math.abs($("audio").currentTime-2)<.01'));
+ await ev('$("previewPrimary").value="#123456";$("previewPrimary").dispatchEvent(new Event("input",{bubbles:true}));');
+ assert.equal(await ev('$("playerStage").style.getPropertyValue("--preview-primary")'),"#123456");
+ const toolbar=await cdp("Page.captureScreenshot",{format:"png"});fs.writeFileSync(path.join(dir,"preview-toolbar.png"),Buffer.from(toolbar.data,"base64"));
+ await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
+ assert.ok(await ev('$("mediaTransport").scrollWidth<=$("mediaTransport").clientWidth+1'));
+ const narrow=await cdp("Page.captureScreenshot",{format:"png"});fs.writeFileSync(path.join(dir,"preview-toolbar-narrow.png"),Buffer.from(narrow.data,"base64"));
+ await cdp("Emulation.clearDeviceMetricsOverride");
+ await ev('detachMedia()');assert.equal(await ev('$("reattachPreview").hidden'),false);
+ report.checks.compactPreviewReattachSeekColorResize=true;
  assert.equal(await ev('feedbackTraffic.length'),0);assert.deepEqual(exceptions,[]);
  report.checks.noImplicitFeedbackOrExceptions=true;
  console.log(JSON.stringify(report,null,2));

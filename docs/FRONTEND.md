@@ -717,3 +717,7 @@ Optional, explicit browser-only display preferences and A/B copy export; no acou
 
 Studio's aggregate-only local learning status and explicit existing controls
 are documented in [LEARNING_STATUS.md](LEARNING_STATUS.md) (#129).
+
+### Compact preview toolbar and ASS tag colors
+
+The Manual Editor retains its native textarea (including caret, selection, input method and validation). An aria-hidden text-only mirror colors complete karaoke tags without changing the subtitle payload; forced-colors and composition use the native text. The shared preview toolbar contains playback, karaoke mode, Color 1/2 pickers and reset, and the local media reattachment action before Back. Controls wrap on narrow screens. Reattachment is available for a completed result with missing or unsupported preview media; it does not upload or rerun timing. Preview color preferences remain local and do not affect exported ASS.

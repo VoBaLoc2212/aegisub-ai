@@ -67,11 +67,15 @@ test("markup uses separate accessible controls; CSS colors are preview-scoped",(
 });
 test("karaoke mode and status share the video transport surface",()=>{
   const html=fs.readFileSync(path.join(__dirname,"../frontend/index.html"),"utf8");
-  const transport=html.slice(html.indexOf('<div id="mediaTransport"'),html.indexOf('<section class="preview-style"'));
+  const transport=html.slice(html.indexOf('<div id="mediaTransport"'),html.indexOf('<input id="previewSource"'));
   assert.match(transport,/<div id="karaokePreviewControls"[^>]*hidden>/);
   assert.match(transport,/<select id="karaokePreviewMode"/);
   assert.match(transport,/<span id="karaokePreviewStatus"/);
   assert.equal((html.match(/id="karaokePreviewControls"/g)||[]).length,1);
+  assert.ok(transport.indexOf('id="reattachPreview"')<transport.indexOf('id="transportBack"'));
+  assert.match(transport,/<input id="previewPrimary"[^>]+data-i18n-aria-label/);
+  assert.match(transport,/<input id="previewSecondary"[^>]+data-i18n-aria-label/);
+  assert.ok(!html.includes('<section class="preview-style"'));
 });
 
 test("playback interval index uses exact half-open spans and deterministic original order",()=>{

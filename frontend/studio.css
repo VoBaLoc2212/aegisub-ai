@@ -481,3 +481,38 @@ dialog.learning-status-dialog{width:min(94vw,680px);padding:24px;border-radius:1
 .learn-state{font-weight:600;font-size:.93rem}
 .learn-consent button{width:100%;white-space:normal;height:auto;padding:12px;line-height:1.45}
 .learn-consent [hidden]{display:none}
+
+/* Preview controls share the transport row; status wraps, never truncates. */
+.media-transport .karaoke-preview-controls{flex:1 1 190px;border:0;padding:0;margin:0;gap:5px;align-items:center}
+.media-transport .karaoke-preview-controls label[for]{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.media-transport .karaoke-preview-controls select{flex:1 1 120px;width:130px;max-width:205px}
+.toolbar-colors{display:flex;gap:3px;align-items:center;flex:none}
+.toolbar-colors .preview-color{padding:0;border:0;display:flex}
+.toolbar-colors .preview-color input[type=color]{width:28px;height:32px;padding:2px}
+.toolbar-colors .transport-button{min-width:26px;height:32px;padding:0 4px}
+.reattach-toolbar{font-size:11px;max-width:100%;white-space:normal}
+.media-transport .karaoke-preview-controls[hidden]{display:none}
+.me-text-wrap{position:relative;min-width:0}
+.manual .me-text-wrap #meText,.manual #meTagMirror{display:block;box-sizing:border-box;font-family:Consolas,monospace;font-size:15px;line-height:1.6;letter-spacing:normal;white-space:pre-wrap;overflow-wrap:break-word;tab-size:8;padding:8px 10px;text-align:start}
+.manual .me-text-wrap #meText{position:relative;margin:0}
+.manual #meTagMirror{position:absolute;top:1px;left:1px;overflow:hidden;pointer-events:none;color:var(--text);z-index:1}
+.manual #meTagMirror[hidden]{display:none}
+.manual #meText.tag-highlight{color:transparent;caret-color:var(--text)}
+.manual #meText.tag-highlight::selection{color:transparent;background:#6595e680}
+.manual .me-ass-tag{color:#146688}
+:root[data-theme="dark"] .manual .me-ass-tag{color:#86d7ff}
+@media(forced-colors:active){.manual #meTagMirror{display:none}.manual #meText.tag-highlight{color:CanvasText}}
+.toolbar-colors code[hidden]{display:none}
+.reattach-toolbar[hidden]{display:none}
+@media(max-width:620px){.media-transport .karaoke-preview-controls select{flex-basis:120px}}
+/* Use the available desktop width before wrapping; keep the seek row separate. */
+.media-transport .transport-row{justify-content:flex-start;gap:5px}
+.media-transport .transport-buttons{gap:4px}
+.media-transport .transport-button{min-width:27px;padding:0 5px}
+.media-transport .transport-play{width:36px}
+.media-transport input.transport-volume{width:36px}
+.media-transport .karaoke-preview-controls:not([hidden]){display:contents}
+.media-transport .karaoke-preview-controls select{flex:0 1 102px;width:102px;max-width:145px}
+.media-transport .karaoke-preview-controls .small{flex-basis:100%}
+.toolbar-colors .preview-color input[type=color]{width:22px;height:30px}
+.toolbar-colors .transport-button{min-width:22px;height:30px}
