@@ -222,9 +222,9 @@ def audit_run(root,out,source):
     assets=pin_assets(root)
     # Pin scoring protocol and reference bytes before inference without exposing
     # reference data to child; register after all attempts have terminated.
-    from . import wl08_attribution, wl09_workload, wl10_resources
+    from . import wl08_attribution, wl09_workload, wl09_inbox_effort, wl10_resources
     protocols={m.__name__:sha(Path(m.__file__)) for m in
-               (score,wl08_attribution,wl09_workload,wl10_resources)}
+               (score,wl08_attribution,wl09_workload,wl09_inbox_effort,wl10_resources)}
     require(not out.exists(),"exclusive_run")
     out.mkdir(parents=True)
     write(out/"private-plan.json",{"schema":SCHEMA,"cohort":cohort,"split":split,
@@ -324,7 +324,7 @@ def main():
         return
     require(args.owner_approved,"explicit_scope_required")
     if args.preflight_only:
-        from . import wl07_scoring as score, wl08_attribution, wl09_workload, wl10_resources
+        from . import wl07_scoring as score, wl08_attribution, wl09_workload, wl09_inbox_effort, wl10_resources
         p,_,_,plan,_=read_scope(root)
         require(shutil.disk_usage(root).free>=MIN_FREE,"disk_budget")
         pin_assets(root)
