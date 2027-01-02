@@ -44,10 +44,12 @@ class KaraokeBoundsTests(unittest.TestCase):
     def test_reject_invalid_word_intervals(self):
         candidates = (
             [word(110, 100, "ta")],                 # reversed
-            [word(110, 110, "ta")],                 # empty
+            [word(99, 99, "ta")],                   # zero before line
+            [word(201, 201, "ta")],                 # zero after line
             [word(80, 100, "ta")],                  # before/touching
             [word(200, 230, "ta")],                 # after/touching
             [word(100, 150, "ta"), word(140, 180, "na")],  # overlap
+            [word(100, 150, "ta"), word(140, 140, "na")],  # zero inside prior unit
             [word(160, 170, "ta"), word(100, 130, "na")],  # out of order
             [word(-1, 120, "ta")],                  # negative
             [word(101.25, 120, "ta")],              # fractional
@@ -82,6 +84,16 @@ class KaraokeBoundsTests(unittest.TestCase):
             self.assert_karaoke(authored_leading, tag, [(tag, 5), (tag, 15)], [" ", "ta"])
             adjacent = line(10, 30, [word(10, 20, "ta"), word(20, 30, "na")])
             self.assert_karaoke(adjacent, tag, [(tag, 10), (tag, 10)], ["ta", "na"])
+
+    def test_explicit_zero_units_at_ordered_in_line_positions(self):
+        for tag in ("k", "kf"):
+            item = line(10, 100, [word(10, 10, "X"), word(10, 40, "ta"),
+                                  word(60, 60, "!"), word(70, 100, "na"),
+                                  word(100, 100, "?")])
+            self.assert_karaoke(item, tag,
+                                [(tag, 0), (tag, 30), ("k", 20), (tag, 0),
+                                 ("k", 10), (tag, 30), (tag, 0)],
+                                ["X", "ta", "", "!", "", "na", "?"])
 
     def test_authored_leading_text_vs_legacy_recognition_padding(self):
         for tag in ("k", "kf"):

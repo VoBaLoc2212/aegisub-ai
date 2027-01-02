@@ -115,7 +115,7 @@ def safe(text):
 
 
 def _karaoke_spans(words, line_start, line_end):
-    """Yield positive, ordered intersections with the dialogue interval.
+    """Yield valid, ordered intersections with the dialogue interval.
 
     Legacy timing.group profiles keep original word evidence and intentionally
     trim the first or last word when a learned line head/tail moves inward.
@@ -125,9 +125,16 @@ def _karaoke_spans(words, line_start, line_end):
     raw_end = 0
     for i, word in enumerate(words):
         start, end = _centisecond(word["start"]), _centisecond(word["end"])
-        if not raw_end <= start < end:
-            raise ValueError("Karaoke words must be ordered, non-overlapping, positive intervals")
+        if not raw_end <= start <= end:
+            raise ValueError("Karaoke words must be ordered, non-overlapping, nonnegative intervals")
         raw_end = end
+        if start == end:
+            # ASS permits explicit instant units (k0/kf0). Do not fabricate
+            # one by clipping a positive unit completely out of the dialogue.
+            if not line_start <= start <= line_end:
+                raise ValueError("Zero-duration karaoke word is outside dialogue")
+            yield start, end, word["text"]
+            continue
         if (start < line_start and i != 0) or (end > line_end and i != len(words) - 1):
             raise ValueError("Karaoke word extends beyond an interior dialogue boundary")
         start, end = max(start, line_start), min(end, line_end)

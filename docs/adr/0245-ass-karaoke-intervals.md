@@ -29,11 +29,14 @@ line. The accepted timestamp unit remains integer centiseconds.
   booleans) and positive dialogue duration in the shared renderer,
   including plain export. This is not a global ban on overlapping
   dialogue lines, which ASS can represent.
-- In karaoke mode, require raw ordered, non-overlapping positive word
-  intervals. The only supported clipping is the existing legacy
+- In karaoke mode, require raw ordered, non-overlapping nonnegative word
+  intervals; explicitly supplied zero-duration units are valid only
+  inside the dialogue, including touching endpoints, and retain their
+  k0/kf0 tag and text. The only supported clipping is the existing legacy
   outer-edge projection: intersect the first word with the dialogue
   start and the last word with the dialogue end, and reject either
-  if the intersection is empty. A single word may have both edges
+  if a positive word's intersection is empty rather than creating a
+  new zero-duration unit. A single word may have both edges
   trimmed. Do not reorder, suppress, or truncate interior overlaps.
   Preserve the original timeline; the projection affects only the ASS
   string.
@@ -59,7 +62,7 @@ Validation and cursor emission are linear in the number of words; no
 recognition, alignment, training, model weight or reference data change
 is needed. For supported legacy profile inputs the same valid
 first/last trims and dialogue endpoints remain. Overlapping/reversed,
-wholly excluded, zero-length or nonintegral word spans that previously
+wholly excluded or nonintegral word spans that previously
 happened to render are deliberately rejected rather than silently
 clamped. Ordinary ASS still does not depend on word geometry, and plain
 fallback lines carry no karaoke tags.
