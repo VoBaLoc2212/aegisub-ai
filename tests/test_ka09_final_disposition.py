@@ -55,6 +55,43 @@ class FinalDispositionTests(unittest.TestCase):
         self.assertEqual(personal["specific_findings"]["residual_edits"],[40,8,2])
         self.assertEqual(personal["arms"]["candidate"]["workload"]["severe_unchecked"],2)
 
+    def test_public_workload_table_uses_each_arms_predicted_denominators(self):
+        report=(FIXTURE.parents[2]/"docs"/"KA09_FINAL_DECISION.md").read_text(encoding="utf-8")
+        section=report.split("### Workload and unchecked safety",1)[1].split("\n\n",2)[1]
+        rows=[[cell.strip() for cell in line.strip("|").split("|")]
+              for line in section.splitlines() if line.startswith("|")]
+        self.assertEqual(rows[0], ["KA / arm", "CHECK / predicted lines",
+                                 "review / predicted units", "flagged cs", "severe",
+                                 "unchecked misses / unchecked predicted units"])
+        expected={
+            "03 all": (134, ("default","fusion_off","candidate")),
+            "04 current/context": (133, ("current","candidate")),
+            "04 uniform": (133, ("uniform",)),
+            "05 current": (138, ("current",)),
+            "05 candidate": (138, ("candidate",)),
+            "06 current/no-new": (136, ("current",)),
+            "06 candidate": (136, ("candidate",)),
+            "07 current": (135, ("current",)),
+            "07 candidate": (135, ("candidate",)),
+            "08 none/#106": (137, ("none","line_profile")),
+            "08 candidate": (137, ("candidate",)),
+        }
+        self.assertEqual(len(rows[2:]),len(expected))
+        self.assertEqual({row[0] for row in rows[2:]},set(expected))
+        record=archive()
+        for label,*values in rows[2:]:
+            issue, arms=expected[label]
+            for arm in arms:
+                with self.subTest(label=label,arm=arm):
+                    w=by_issue(record,issue)["arms"][arm]["workload"]
+                    self.assertEqual(values,[
+                        f'{w["check"]}/{w["predicted_lines"]}',
+                        f'{w["review_units"]}/{w["predicted_units"]}',
+                        "unknown" if w["flagged_cs"] is None else str(w["flagged_cs"]),
+                        str(w["severe_unchecked"]),
+                        f'{w["unchecked_misses"]}/{w["unchecked"]}',
+                    ])
+
     def test_changed_reference_denominator_rejected_even_if_hit_conservation_matches(self):
         r=archive();u=by_issue(r,135)["arms"]["candidate"]["units"]
         u["reference"]=20;u["unmatched_reference"]=0

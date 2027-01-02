@@ -6,7 +6,7 @@ This report archives the protocol locked in PR #145 and the independent KA01–0
 
 ## 1. Locked decision contract and comparative limits
 
-The unchanged [KA09 regression protocol](KA09_REGRESSION_PROTOCOL.md) was registered before candidate work. Lock digest: `ac3cacbd94716b3dcc2af6571a0d3859668ea38c6175e98fbfc94ef80208932e`; entry point baseline commit `01be1810951e774a4e21bc06721c6ce9edd9d231`. Inclusive ±50/100 ms hit metrics are start/end/joint counts over immutable reference line or unit IDs. Unmatched references count as misses, extras are separate, and q50/q90 are matched absolute errors with support reported. CHECK uses reference lines; review uses reference units; unchecked misses use unchecked reference units, not all units. Severe unchecked findings and invalid/fallback cases are retained. Positive duration, ordered locked boundaries, source text/rest identity, consent and family isolation, and source integrity are fail-closed.
+The unchanged [KA09 regression protocol](KA09_REGRESSION_PROTOCOL.md) was registered before candidate work. Lock digest: `ac3cacbd94716b3dcc2af6571a0d3859668ea38c6175e98fbfc94ef80208932e`; entry point baseline commit `01be1810951e774a4e21bc06721c6ce9edd9d231`. Inclusive ±50/100 ms hit metrics are start/end/joint counts over immutable reference line or unit IDs. Unmatched references count as misses, extras are separate, and q50/q90 are matched absolute errors with support reported. CHECK uses valid predicted lines; review uses actual valid predicted units; unchecked misses use unflagged predicted units, not all units. Severe unchecked findings and invalid/fallback cases are retained. Positive duration, ordered locked boundaries, source text/rest identity, consent and family isolation, and source integrity are fail-closed.
 
 A candidate must not regress any timing hit, quantile, paired recording-family joint100, CHECK count/rate, review, flagged duration, severe or unchecked measure; runtime <=110% of measured current, no additional fallback; independent old-skill receipts and actual current comparator required. A meaningful gain is joint hit +0.20 percentage points, CHECK minus 1 percentage point and at least one line, review minus 5% and at least one unit, or severe minus two lines. Missing evidence is not a pass. Synthetic/oracle cases cannot warrant production.
 
@@ -55,7 +55,7 @@ KA07 reports 20/20 matched perfect, but locked denominator is 31 (20/31 hits). T
 
 ### Workload and unchecked safety
 
-| KA / arm | CHECK / ref lines | review / ref units | flagged cs | severe | unchecked misses / unchecked ref units |
+| KA / arm | CHECK / predicted lines | review / predicted units | flagged cs | severe | unchecked misses / unchecked predicted units |
 |---|---:|---:|---:|---:|---:|
 | 03 all | 1/6 | 2/12 | 68 | 0 | 0/10 |
 | 04 current/context | 4/18 | 8/47 | 211 | 0 | 0/39 |
@@ -65,9 +65,11 @@ KA07 reports 20/20 matched perfect, but locked denominator is 31 (20/31 hits). T
 | 06 current/no-new | 0/16 | 0/35 | 0 | 1 | 5/35 |
 | 06 candidate | 7/16 | 14/35 | 640 | 0 | 1/21 |
 | 07 current | 1/15 | 2/31 | unknown | 0 | 0/29 |
-| 07 candidate | 1/15 | 1/31 | unknown | 5 | 6/26 |
+| 07 candidate | 1/15 | 1/27 | unknown | 5 | 6/26 |
 | 08 none/#106 | 4/20 | 12/44 | 400 | 0 | 0/32 |
 | 08 candidate | 4/20 | 12/44 | 400 | 2 | 4/32 |
+
+The KA07 candidate has 31 reference units but 27 predicted units: joint100 remains 20/31, while review workload is 1/27 and unchecked misses are 6/26. This report-only correction preserves the locked protocol, archived counts and disposition.
 
 KA06's unchecked numerator decreases with a changed denominator and increased workload, not evidence of safe improvement. Gap TP/FP/FN 1/1/8→4/2/5; absolute total duration error 140→112 cs. Existing explicit rests and adjacent onsets protected; adding novel lexical-rest IDs is not supported by the editor round trip. KA04 duration q50/q90 current 50/100, uniform 10/200, context 30/70 ms; context changed/unchanged/abstained 12/3/3; 108 k/kf checks. KA05 held q50/q90 160/188→20/28, nonheld 80/128→100/252 ms, 48 k/kf checks. KA08 personal-only synthetic examples 18 (12 unit/6 line), zero shared, 3 history/draft/AI excluded.
 
