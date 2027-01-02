@@ -1,0 +1,126 @@
+{
+  "actual_evaluation": false,
+  "actual_fit": false,
+  "not_fitted": {
+    "candidate_present": false,
+    "production_eligible": false,
+    "protocol": "9e29f927e68b52e9b20892ccadbb4a65c57e2927208edab18475814dee731ecf",
+    "reason": "candidate_not_fitted",
+    "recovery": null,
+    "regression": "unavailable",
+    "status": "blocked"
+  },
+  "old_skill_hidden_by_gain": {
+    "candidate_present": true,
+    "cohorts": {
+      "new": {
+        "families": 5,
+        "leave_one_out_range_cs": [
+          "-4",
+          "-4"
+        ],
+        "mean_mae_delta_cs": "-4",
+        "nonregression": true,
+        "reference_units": 50,
+        "worst_mae_delta_cs": "-4"
+      },
+      "old": {
+        "families": 5,
+        "leave_one_out_range_cs": [
+          "1/2",
+          "1/2"
+        ],
+        "mean_mae_delta_cs": "1/2",
+        "nonregression": false,
+        "reference_units": 50,
+        "worst_mae_delta_cs": "1/2"
+      }
+    },
+    "gates": {
+      "cohort_support": true,
+      "input_integrity": true,
+      "meaningful_mae": true,
+      "new_skill": true,
+      "old_skill": false,
+      "recovery": true,
+      "runtime": true,
+      "strata": false,
+      "stratum_support": true
+    },
+    "production_eligible": false,
+    "protocol": "9e29f927e68b52e9b20892ccadbb4a65c57e2927208edab18475814dee731ecf",
+    "recovery": "synthetic_verified",
+    "scope": "synthetic",
+    "status": "blocked",
+    "strata": {
+      "fast": {
+        "families": 10,
+        "leave_one_out_range_cs": [
+          "-2",
+          "-3/2"
+        ],
+        "mean_mae_delta_cs": "-7/4",
+        "nonregression": false,
+        "reference_units": 100,
+        "worst_mae_delta_cs": "1/2"
+      },
+      "japanese": {
+        "families": 10,
+        "leave_one_out_range_cs": [
+          "-2",
+          "-3/2"
+        ],
+        "mean_mae_delta_cs": "-7/4",
+        "nonregression": false,
+        "reference_units": 100,
+        "worst_mae_delta_cs": "1/2"
+      },
+      "rest": {
+        "families": 10,
+        "leave_one_out_range_cs": [
+          "-2",
+          "-3/2"
+        ],
+        "mean_mae_delta_cs": "-7/4",
+        "nonregression": false,
+        "reference_units": 100,
+        "worst_mae_delta_cs": "1/2"
+      },
+      "romaji": {
+        "families": 10,
+        "leave_one_out_range_cs": [
+          "-2",
+          "-3/2"
+        ],
+        "mean_mae_delta_cs": "-7/4",
+        "nonregression": false,
+        "reference_units": 100,
+        "worst_mae_delta_cs": "1/2"
+      },
+      "slow": {
+        "families": 10,
+        "leave_one_out_range_cs": [
+          "-2",
+          "-3/2"
+        ],
+        "mean_mae_delta_cs": "-7/4",
+        "nonregression": false,
+        "reference_units": 100,
+        "worst_mae_delta_cs": "1/2"
+      },
+      "sustained": {
+        "families": 10,
+        "leave_one_out_range_cs": [
+          "-2",
+          "-3/2"
+        ],
+        "mean_mae_delta_cs": "-7/4",
+        "nonregression": false,
+        "reference_units": 100,
+        "worst_mae_delta_cs": "1/2"
+      }
+    }
+  },
+  "rollback_mechanics": "13 disposable Node assertions passed including missing staged package",
+  "schema": "wl20-synthetic-aggregate-v1"
+}

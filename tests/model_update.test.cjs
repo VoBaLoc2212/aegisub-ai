@@ -159,3 +159,10 @@ test("lock refuses second writer, explicit recovery cannot break a live lock, no
   fs.unlinkSync(lock);assert.equal(h.open().status().current.digest,U.LEGACY);
   throws(()=>U.createInstallation(workspace,path.join(output,"not-disposable")),"disposable_root_required");h.intact();
 });
+test("WL20 missing staged package blocks activation and preserves previous identity and history",t=>{
+  const h=harness(t),{c,s}=h.stage();
+  const component=path.join(h.root,"versions",s.receipt.manifest_digest,"components","adapter.fixture");
+  fs.unlinkSync(component);
+  assert.throws(()=>h.installation.activate(h.receipt,{confirmed:true,planDigest:c.plan_digest}));
+  assert.equal(h.open().status().current.digest,U.LEGACY);h.intact();
+});
