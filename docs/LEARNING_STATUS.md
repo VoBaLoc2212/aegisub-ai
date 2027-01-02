@@ -1,20 +1,56 @@
 # CL13 local learning activity and reversible controls (#129)
 
-## AI training dialog
+## One-step local contribution
 
-Open **AI training** in the Studio header. **Start** explains the editing
-workflow. **Corrections** opens saved changes and draft settings.
-**Personal** opens the timing profile for the current project. **Privacy**
-groups history and review suggestions. **Counts** contains expandable
-statistics. Choose **Load local counts** to read the authenticated local
-snapshot. Opening the dialog and changing tabs make no network requests.
+Open **AI training**. One optional consent button starts a local inbox
+for new With Lyrics activity in this browser and workspace. There are no
+setup tabs. The dialog only shows the contribution terms, local status and the
+consent or withdrawal button. No statistics, personal tools or requests
+to the aggregate route are part of this flow.
 
-Use arrow keys, Home and End to navigate the tabs. Escape returns to Studio.
-The dialog cannot start a training job. Saving, exporting and local review
-remain independent of model training.
+The inbox records counts for completed generation, saved edits, saved
+ASS replacements, retries, applied regeneration and export actions.
+It compares rows only where the text and row count match. Store numeric
+relative timing and rest patterns for up to 64 changed rows per save.
+No lyric text, media, account, paths or file names are copied. A local
+job key enables project deletion. These events are unverified signals.
+They are separate from review receipts and cannot authorize training.
 
+The browser keeps up to 500 events or 2 MiB. Expired events are excluded
+after 30 days and pruned at startup and on write. Capacity failure leaves
+editing intact. Withdraw removes this inbox and invalidates pending writes
+without touching saved timelines, review receipts or separate draft settings.
+There is no network transport or remote collector attached. Future transfer
+requires a named destination and fresh approval.
 
-## What is available
+## Isolated receiver for local integration tests
+
+The separate factory in `aegisub_ai/feedback/karaoke_inbox.py` provides a
+loopback-only FastAPI intake for synthetic integration tests. Studio does
+not mount it or send to it. It requires a dedicated bearer secret. The
+test client uses a temporary database without opening a network socket.
+
+A record contains an action, a fresh random per-event receipt (64 hex
+characters), the policy `timing-only-v1`, and for submissions a numeric
+event with kind, line count, CHECK count and timing changes. Each change
+holds old duration, signed start delta, new duration and the before/after
+lists of relative unit starts, ends and rest bits, all in centiseconds.
+The receiver rejects browser inbox records, extra fields, local-only
+consent and malformed timing. Acknowledgement does not authorize fitting.
+Withdrawal redacts a received event and keeps a temporary receipt hash.
+The receiver limits intake to 10,000 records and 32 MiB of serialized
+payload. The 30-day expiry sweep runs on intake, not as a background job.
+
+No remote deployment or credential distribution has been configured.
+Before future integration, supply a trusted destination, separate user
+authorization, revocation handling and a verified admission process.
+Do not forward the browser storage object or its local job key.
+
+## Historical CL13 implementation (superseded UI)
+
+The original #129 interface is described below for reference. The
+consent-only dialog above supersedes that dashboard. The backend
+aggregate endpoint remains available to authenticated clients.
 
 Studio has a Vietnamese/English **AI training** dialog in the Studio
 header, using English fallback for other interface languages. Opening

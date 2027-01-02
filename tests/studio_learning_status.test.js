@@ -85,52 +85,62 @@ function dom(){
 }
 function scan(e,fn){if(fn(e))return e;for(const c of e.children){const r=scan(c,fn);if(r)return r}}
 function byText(doc,text){return scan(doc.body,e=>e.tag==="button"&&e.textContent===text)}
-test("keyboard cancel, focus, settings/withdraw delegation, and explicit-only local request",async()=>{
+test("consent dialog is self-contained, keyboard accessible and has no settings or counters",()=>{
   const doc=dom(),button=doc.createElement("button");doc.body.append(button);
-  const f=fixture();let requests=0,opened=[];
-  const actions=Object.fromEntries(["drafts","history","activity","review","personal"].map(k=>[k,{available:()=>k!=="personal",open:()=>opened.push(k)}]));
-  P.install({button,labels:(vi,en)=>en,readers:f.readers,request:async()=>{requests++;return clone(remote)},actions,document:doc});
+  const unexpected=()=>{throw Error("Consent must be local only")};
+  P.install({button,labels:(vi,en)=>en,document:doc,request:unexpected,
+    readers:{activity:unexpected,drafts:unexpected,personal:unexpected}});
   button.onclick();
-  assert.equal(requests,0);assert.deepEqual(opened,[]);
   const dialog=scan(doc.body,e=>e.tag==="dialog");
   assert.equal(dialog.attributes["aria-labelledby"],"learningStatusTitle");
   assert.equal(dialog.attributes["aria-describedby"],"learningStatusNote");
   assert.equal(doc.activeElement.textContent,"Close");
   assert.ok(scan(dialog,e=>e.attributes.role==="status"));
+  assert.equal(scan(dialog,e=>["details","dl","summary"].includes(e.tag)),undefined);
+  assert.equal(byText(doc,"Load local counts"),undefined);
+  assert.equal(byText(doc,"I agree to use my karaoke editing data to train the AI model").disabled,true);
   let canceled=false;dialog.oncancel({preventDefault(){canceled=true}});
-  assert.equal(canceled,true);assert.equal(doc.activeElement,button);assert.equal(requests,0);assert.deepEqual(opened,[]);
-  button.onclick();await byText(doc,"Load local counts").onclick();assert.equal(requests,1);
-  assert.equal(byText(doc,"Open timing profile").disabled,true);
-  byText(doc,"Manage drafts").onclick();assert.deepEqual(opened,["drafts"]); // existing explicit control only
-  button.onclick();byText(doc,"Review corrections").onclick();assert.deepEqual(opened,["drafts","review"]);assert.equal(requests,1);
+  assert.equal(canceled,true);assert.equal(doc.activeElement,button);
 });
-test("failed explicit read clears authoritative values, no automatic retry or side effect",async()=>{
-  const doc=dom(),button=doc.createElement("button");doc.body.append(button);let n=0;
-  P.install({button,labels:(vi,en)=>en,readers:fixture().readers,actions:{},document:doc,request:async()=>{n++;throw Error("private file")}});
-  button.onclick();assert.equal(n,0);
-  await byText(doc,"Load local counts").onclick();assert.equal(n,1);
-  const status=scan(doc.body,e=>e.attributes.role==="status");
-  assert.ok(status.textContent.startsWith("Counts unavailable"));assert.ok(!status.textContent.includes("private file"));
-  assert.equal(byText(doc,"Load local counts").disabled,false);
-  byText(doc,"Close").onclick();assert.equal(n,1);
+test("a failed consent write does not imply local capture",async()=>{
+  const doc=dom(),button=doc.createElement("button");
+  const sharing={status:()=>({available:true,enabled:false}),accept:async()=>{throw Error("private")}};
+  P.install({button,labels:(vi,en)=>en,document:doc,sharing});button.onclick();
+  const agree=byText(doc,"I agree to use my karaoke editing data to train the AI model");
+  await agree.onclick();
+  assert.equal(agree.hidden,false);
+  assert.equal(agree.disabled,false);
+  assert.equal(scan(doc.body,e=>e.attributes.role==="status").textContent,"Could not save your choice. Please retry.");
 });
-
-test("training tabs switch without requests and expose one panel at a time",()=>{
-  const doc=dom(),button=doc.createElement("button");let calls=0;
-  P.install({button,labels:(vi,en)=>en,readers:fixture().readers,document:doc,actions:{},request:()=>calls++});
+test("one local consent, revocation and privacy-safe timing changes",async()=>{
+  const doc=dom(),button=doc.createElement("button");
+  const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  let time=100,requests=0,id=0;
+  const sharing=P.createLocalInbox({storage,key:"q",lock:f=>f(),uuid:()=>String(++id),now:()=>time});
+  P.install({button,labels:(vi,en)=>vi,readers:fixture().readers,actions:{},document:doc,sharing,request:()=>requests++});
   button.onclick();
-  const d=scan(doc.body,e=>e.tag==="dialog");
-  const panels=d.children.filter(e=>e.attributes.role==="tabpanel");
-  assert.equal(panels.length,5);
-  for(const [i,label] of ["Start","Corrections","Personal","Privacy","Counts"].entries()){
-    const tab=byText(doc,label);tab.onclick();
-    assert.equal(tab.attributes["aria-selected"],"true");
-    assert.deepEqual(panels.filter(p=>!p.hidden).map(p=>p.id),[tab.attributes["aria-controls"]]);
-    assert.equal(panels[i].attributes["aria-labelledby"],tab.id);
-  }
-  byText(doc,"Counts").onkeydown({key:"ArrowRight",preventDefault(){}});
-  assert.equal(doc.activeElement,byText(doc,"Start"));
-  byText(doc,"View corrections").onclick();
-  assert.equal(doc.activeElement,byText(doc,"Corrections"));
-  assert.equal(calls,0);
+  assert.equal(sharing.start(),null);assert.equal(data.size,0);
+  assert.equal(scan(doc.body,e=>e.attributes.role==="tab"),undefined);
+  const agree=byText(doc,"Tôi đồng ý sử dụng dữ liệu làm karaoke của mình để train model AI");
+  await agree.onclick();
+  const session=sharing.start();assert.ok(session);assert.equal(agree.hidden,true);
+  const row={start:100,end:170,text:"private",words:[{start:100,end:170,text:"private"}]};
+  const changed={...row,end:165,words:[{start:100,end:165,text:"private"}]};
+  const changes=P.timingChanges([row],[changed]);
+  assert.deepEqual(changes,[[70,0,65,[[0,70,0]],[[0,65,0]]]]);
+  assert.deepEqual(P.timingChanges([row],[row]),[]);
+  assert.deepEqual(P.timingChanges([row],[]),[]);
+  const job={id:"local-job",filename:"private.wav"},result={lines:[row]};
+  await sharing.record(session,job,"save",result,changes);
+  assert.equal(sharing.status().pending,1);assert.ok(!data.get("q").includes("private"));
+  await byText(doc,"Rút lại đồng ý và xóa dữ liệu đóng góp").onclick();
+  assert.equal(data.size,0);assert.equal(sharing.start(),null);
+  await sharing.accept();await sharing.record(session,job,"export",result);
+  assert.equal(sharing.status().pending,0);
+  for(const kind of ["generate","import","retry","regeneration","export"])await sharing.record(sharing.start(),job,kind,result);
+  assert.equal(sharing.status().pending,5);
+  await sharing.removeProjects([job.id]);assert.equal(sharing.status().pending,0);
+  await sharing.record(sharing.start(),job,"save",result);
+  time+=31*86400000;await sharing.maintain();assert.equal(JSON.parse(data.get("q")).items.length,0);
+  assert.equal(requests,0);
 });

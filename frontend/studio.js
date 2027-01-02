@@ -114,6 +114,7 @@ async function deleteHistory(all=false){
     for(const id of removed){state.files.delete(id);try{window.localStorage.removeItem(editTimelineKey(id))}catch{}}
     void feedbackDrafts?.removeProjects([...removed]);
     void reviewActivity?.removeProjects([...removed]);
+    void localInbox?.removeProjects([...removed]);
     if(state.job&&removed.has(state.job.id))newProject();
     await refreshJobs();
     const pending=result.cleanup_pending.length,skipped=new Set([...previewSkipped,...result.skipped].map(x=>x.id)).size;
@@ -144,7 +145,8 @@ async function loadModels(){
 function upload(form){return new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open("POST","/api/v1/subtitles/jobs");xhr.setRequestHeader("X-Aegisub-Key",state.key);xhr.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.round(100*e.loaded/e.total);$("jobProgress").value=p;$("progressText").textContent=p+"%";$("stageText").textContent=tx("upload.copy",{},"Đang copy media vào backend local")}};xhr.onload=()=>{let data;try{data=JSON.parse(xhr.responseText)}catch{}if(xhr.status>=200&&xhr.status<300)resolve(data);else{if(xhr.status===401){state.key="";requestAuth()}reject(Error(errorMessage(data,tx("error.http",{code:xhr.status},"HTTP {code}"))))}};xhr.onerror=()=>reject(Error(tx("error.backend_connection",{},"Không kết nối được backend")));xhr.send(form)})}
 async function submit(e){e.preventDefault();if(state.uploading)return;if(!state.key){requestAuth();return}if(!state.ready){notify("error.worker_not_ready",{},"error","Backend worker chưa sẵn sàng.");return}if(!state.file){notify("error.select_media",{},"error","Hãy chọn media trước.");$("dropzone").focus();return}const lyrics=$("lyrics").value.trim();if(!lyrics){notify("error.enter_lyrics",{},"error","Hãy dán lời bài hát hoặc nhập tệp TXT.");$("lyrics").focus();return}if(lyrics.length>30000){notify("error.lyrics_length",{},"error","Lyrics vượt quá 30.000 ký tự.");return}const track=Number($("track").value);if(!Number.isInteger(track)||track<0||track>100){notify("error.track",{},"error","Audio track không hợp lệ.");return}clearJob();const form=new FormData();form.append("media",state.file,state.file.name);form.append("mode","align_romaji");form.append("track",String(track));form.append("timing_model",$("timingModel").value);form.append("karaoke","false");form.append("device",$("device").value);form.append("manual_fusion",String($("manualFusion").checked));form.append("lyrics",lyrics);form.append("lyrics_format",$("lyricsFormat").value);form.append("studio_statistics","true");
   state.uploading=true;$("generate").disabled=true;$("newProject").disabled=true;$("replaceFile").disabled=true;$("jobStatus").hidden=false;$("statusLabel").textContent=tx("upload.importing",{},"Đang nhập media");$("stageText").textContent=tx("upload.start",{},"Bắt đầu upload…");$("jobIdText").textContent="";$("jobProgress").value=0;$("progressText").textContent="0%";$("cancelJob").hidden=true;setStep(2);notice("");const submittedFile=state.file;
-  try{const job=await upload(form);if(!job?.id)throw Error(tx("error.invalid_job",{},"Backend trả về job không hợp lệ"));state.files.set(job.id,submittedFile);await openJob(job.id,job);await refreshJobs()}catch(err){$("statusLabel").textContent=tx("upload.failure",{},"Upload thất bại");$("stageText").textContent=err.message;notify("error.job_create",{detail:err.message},"error","Không thể tạo job: {detail}");setStep(1)}finally{state.uploading=false;$("newProject").disabled=false;$("replaceFile").disabled=false;$("generate").disabled=!state.ready}
+  const contribution=typeof localInbox==="undefined"?null:localInbox?.start();
+  try{const job=await upload(form);if(!job?.id)throw Error(tx("error.invalid_job",{},"Backend trả về job không hợp lệ"));state.files.set(job.id,submittedFile);await openJob(job.id,job,contribution?{kind:"generate",session:contribution,job:job.id}:null);await refreshJobs()}catch(err){$("statusLabel").textContent=tx("upload.failure",{},"Upload thất bại");$("stageText").textContent=err.message;notify("error.job_create",{detail:err.message},"error","Không thể tạo job: {detail}");setStep(1)}finally{state.uploading=false;$("newProject").disabled=false;$("replaceFile").disabled=false;$("generate").disabled=!state.ready}
 }
 async function openJob(id,initial=null,activity=null){stopPoll();const seq=state.seq;reviewActivityPending=activity?{id,token:activity}:null;clearResult();$("jobStatus").hidden=false;$("logText").textContent=tx("job.no_log",{},"Chưa có log.");try{const job=initial||await json("/jobs/"+id);if(seq!==state.seq)return;state.job=job;const file=state.files.get(id)||state.files.get(job.params?.media_source_id)||state.files.get(job.params?.source_job_id);if(file)state.files.set(id,file);showFile(file||null);if(!file)$("previewNote").textContent=tx("preview.saved",{},"Dự án đã lưu vẫn xuất được ASS. Có thể chọn lại media đúng phiên bản để xem trước.");upsertJob(job);renderJob(job);if(terminal.has(job.status)){if(job.status==="succeeded")await loadResult(id,seq);else await loadLog(id,seq)}else state.timer=setTimeout(()=>poll(id,seq),850)}catch(e){if(seq===state.seq){notify("error.job_open",{detail:e.message},"error","Không mở được job: {detail}");$("jobStatus").hidden=true}}}
 function renderJob(job){rawUi($("workspaceTitle"),jobName(job));$("jobStatus").hidden=false;$("statusLabel").textContent=statusNames[job.status]||job.status;const stage=job.progress?.stage||job.status;const percent=Math.max(0,Math.min(100,Number(job.progress?.percent)||0));$("stageText").textContent=(stageNames[stage]||stage)+(job.progress?.detail?" · "+job.progress.detail:"");$("jobProgress").value=percent;$("progressText").textContent=percent+"%";$("jobIdText").textContent=tx("job.id",{id:job.id.slice(0,12)},"Job {id}");$("cancelJob").hidden=terminal.has(job.status);$("cancelJob").disabled=!!job.cancel_requested;setStep(job.status==="succeeded"?3:2);if(job.status==="failed")notice(job.error||tx("error.job_failed",{},"Backend không xử lý được job. Xem log."),"error");else if(job.status==="cancelled")notify("notice.job_cancelled",{},"","Đã hủy job. Không có file được xuất.");}
@@ -163,6 +165,9 @@ async function loadResult(id,seq){
     feedbackInvalidate("source_changed");state.originalResult=value;state.editedResult=comparison?null:editLoadSavedResult(id,value);
     state.result=state.editedResult||value;state.retry=comparison;state.retrySelection.clear();showResult();
     if(reviewActivityPending?.id===id){const token=reviewActivityPending.token;reviewActivityPending=null;
+      if(token.kind==="generate"&&state.job?.params?.mode==="align_romaji"&&state.job.status==="succeeded"){
+        void localInbox?.record(token.session,state.job,"generate",value);
+      }
       const goodRetry=token.kind==="retry"&&state.job?.kind==="retry_check"&&comparison?.source_job_id===token.job&&comparison.candidates?.some(c=>c.candidate!=null);
       const goodApply=token.kind==="regeneration"&&state.job?.params?.operation==="apply_retry"&&state.job.params.source_job_id===token.job;
       if(state.job?.status==="succeeded"&&(goodRetry||goodApply))finishReviewActivity(token);
@@ -692,8 +697,25 @@ function installReviewActivity(){
       openReview:async id=>{await openJob(id);if(state.job?.id===id&&!$("feedbackReview")?.hidden)$("feedbackReview")?.click()}});
   }catch{/* Optional activity must never affect normal Studio actions. */}
 }
-function beginReviewActivity(job,original,kind){try{return reviewActivity?.begin(job,original,kind)||null}catch{return null}}
-function finishReviewActivity(token){if(token)try{void reviewActivity?.complete(token).catch(()=>{})}catch{}}
+const localActivityTokens=new WeakMap();
+function beginReviewActivity(job,original,kind){
+  try{
+    const local=reviewActivity?.begin(job,original,kind);
+    const session=kind!=="edited_save"&&job?.params?.mode==="align_romaji"?localInbox?.start():null;
+    if(!session)return local||null;
+    const token={kind,job:job.id,session,lines:original?.lines?.map(x=>({review:x.review}))};
+    if(local)localActivityTokens.set(token,local);
+    return token;
+  }catch{return null}
+}
+function finishReviewActivity(token){
+  if(!token)return;
+  try{
+    if(token.session)void localInbox?.record(token.session,{id:token.job},token.kind,token);
+    const local=token.session?localActivityTokens.get(token):token;
+    if(local)void reviewActivity?.complete(local).catch(()=>{});
+  }catch{}
+}
 function installFeedbackDrafts(){
   if(!globalThis.StudioFeedbackDrafts||!globalThis.StudioFeedbackSnapshot||!globalThis.StudioFeedbackDiff)return;
   try{
@@ -733,25 +755,24 @@ function installFeedbackUI(){
     }});
   feedbackUI.refresh();
 }
-let learningStatusUI=null;
+let learningStatusUI=null,localInbox=null;
+function installLocalInbox(){
+  try{
+    const workspace=document.querySelector('meta[name="aegisub-feedback-workspace"]')?.content;
+    if(!/^[a-f0-9]{64}$/.test(workspace)||!navigator.locks)return;
+    const key="studio.karaoke.local-inbox.v1:"+workspace;
+    localInbox=StudioLearningStatus.createLocalInbox({storage:localStorage,key,
+      lock:fn=>navigator.locks.request(key,fn)});
+    void localInbox.maintain();
+  }catch{localInbox=null}
+}
 function installLearningStatus(){
   if(!globalThis.StudioLearningStatus)return;
   const button=el("button",undefined,"quiet");button.type="button";button.id="learningStatus";
   $("connection").insertAdjacentElement("beforebegin",button);
   button.setAttribute("aria-haspopup","dialog");
-  const action=id=>({available:()=>{const b=$(id);return !!b&&!b.hidden&&!b.disabled},
-    open:()=>{const b=$(id);if(b&&!b.hidden&&!b.disabled){b.click();
-      const child=document.querySelector("dialog[open]");
-      if(child)child.addEventListener("close",()=>{
-        if(!document.querySelector("dialog[open]"))button.focus();
-      },{once:true});
-      else button.focus()}}});
-  learningStatusUI=StudioLearningStatus.install({button,labels:manualLabel,
-    readers:{drafts:()=>feedbackDrafts?.summary(),activity:()=>reviewActivity?.summary(),
-      personal:()=>{const p=globalThis.StudioPersonalProfile;return p?.summarize(p.load(localStorage.getItem(p.KEY)))}},
-    request:()=>json("/studio/learning-status"),
-    actions:{drafts:action("feedbackDraftSettings"),history:action("historyPrivacy"),
-      activity:action("reviewActivitySettings"),review:action("feedbackReview"),personal:action("personalProfile")}});
+  installLocalInbox();
+  learningStatusUI=StudioLearningStatus.install({button,labels:manualLabel,sharing:localInbox});
   document.body.classList.add("learning-hub-ready");
 }
 let personalProfileUI=null;
@@ -1926,6 +1947,13 @@ async function openManual(fromJob){
         state.audition=null;resetCaption();showResult();
         selectLine(Math.min(idx,lines.length-1),false);seekTo(lines[Math.min(idx,lines.length-1)].start);
         capture={job:state.job,original:base,previousRows,written,sequence:state.seq};
+        try{
+          const session=localInbox?.start();
+          if(session&&state.job.params?.mode==="align_romaji"){
+            const changes=StudioLearningStatus.timingChanges(previousRows,lines);
+            void localInbox.record(session,state.job,origin==="imported"?"import":"save",{lines},changes);
+          }
+        }catch{/* Local inbox cannot change the result of Save. */}
       }
       dirty=false;q("Status").textContent=t("Đã lưu timeline","Timeline saved");
       hint(t("Đã cập nhật timeline và preview karaoke.","Timeline and karaoke preview updated."),"success");
