@@ -9,6 +9,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
 from .manager import PROJECT
+from .path_boundary import configured_root, owned_path
 
 ASSETS={"studio.css":"text/css","studio.js":"application/javascript","i18n.js":"application/javascript","feedback_contract.js":"application/javascript","feedback_snapshot.js":"application/javascript","feedback_diff.js":"application/javascript","feedback_ui.js":"application/javascript","ass_tracks.js":"application/javascript","ass_track_preview.js":"application/javascript","personal_profile.js":"application/javascript","personal_profile_ui.js":"application/javascript","feedback_drafts.js":"application/javascript","history_privacy.js":"application/javascript","review_activity.js":"application/javascript","learning_status.js":"application/javascript"}
 LOCALE_IDS=frozenset({
@@ -47,7 +48,9 @@ def local_bootstrap(request):
 
 
 def install_studio(app,token,directory=None,workspace_root=None):
-    directory=Path(directory or PROJECT/"frontend").resolve()
+    directory=configured_root(directory or PROJECT/"frontend")
+    asset_names={key: key for key in ASSETS}
+    locale_names={key: key for key in LOCALE_ASSETS}
     # No persistent identifier file, path, key-derived verifier, or startup
     # capture. Local feedback is isolated by the existing store directory's
     # filesystem identity; the raw identity is never returned.
@@ -68,7 +71,7 @@ def install_studio(app,token,directory=None,workspace_root=None):
 
     @app.get("/studio",include_in_schema=False)
     def studio(request:Request):
-        try:source=(directory/"index.html").read_text(encoding="utf-8-sig")
+        try:source=owned_path(directory,"index.html",kind="file").read_text(encoding="utf-8-sig")
         except OSError:raise HTTPException(404,"Studio frontend not installed") from None
         bootstrap=local_bootstrap(request)
         page=source.replace("__STUDIO_API_KEY__",html.escape(token,quote=True) if bootstrap else "")
@@ -76,22 +79,20 @@ def install_studio(app,token,directory=None,workspace_root=None):
         page=page.replace("__STUDIO_CONTAINER__","1" if os.environ.get("AEGISUB_STUDIO_CONTAINER")=="1" else "0")
         return HTMLResponse(page,headers=HEADERS)
 
-    def confined_asset(candidate: Path, parent: Path):
-        """Only regular files at the exact expected path; do not follow aliases."""
+    def confined_asset(*parts):
+        """Only the exact configured frontend path and fixed catalog names."""
         try:
-            path=candidate.resolve()
-            if path!=candidate or path.parent!=parent or not path.is_file():
-                raise HTTPException(404,"Studio asset not found")
+            return owned_path(directory,*parts,kind="file")
         except (OSError, RuntimeError):
             raise HTTPException(404,"Studio asset not found") from None
-        return path
 
     @app.get("/studio/assets/{name}",include_in_schema=False)
     def asset(name:str):
-        if name not in ASSETS:
+        stored_name=asset_names.get(name)
+        if stored_name is None:
             raise HTTPException(404,"Studio asset not found")
-        path=confined_asset(directory/name,directory)
-        return FileResponse(path,media_type=ASSETS[name],headers=ASSET_HEADERS)
+        path=confined_asset(stored_name)
+        return FileResponse(path,media_type=ASSETS[stored_name],headers=ASSET_HEADERS)
 
     @app.get("/studio/assets/locales/",include_in_schema=False)
     def locale_directory():
@@ -99,14 +100,8 @@ def install_studio(app,token,directory=None,workspace_root=None):
 
     @app.get("/studio/assets/locales/{name}",include_in_schema=False)
     def locale_asset(name:str):
-        if name not in LOCALE_ASSETS:
+        stored_name=locale_names.get(name)
+        if stored_name is None:
             raise HTTPException(404,"Studio asset not found")
-        # A redirected/symlinked locales directory is not an authorized asset root.
-        root=directory/"locales"
-        try:
-            if root.resolve()!=root:
-                raise HTTPException(404,"Studio asset not found")
-        except (OSError, RuntimeError):
-            raise HTTPException(404,"Studio asset not found") from None
-        path=confined_asset(root/name,root)
+        path=confined_asset("locales",stored_name)
         return FileResponse(path,media_type="application/json",headers=ASSET_HEADERS)

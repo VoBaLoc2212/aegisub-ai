@@ -13,15 +13,20 @@ from collections import Counter
 from pathlib import Path
 
 from .catalog import dataset_path, model_path
-from .store import Store, atomic_json
+from .store import Store, atomic_json, is_job_id
+from .path_boundary import exact_path, media_filename, owned_path
 
 
 def status(job_dir, stage, percent, detail=None):
-    atomic_json(job_dir / "progress.json", {"stage": stage, "percent": percent, "detail": detail})
+    atomic_json(owned_path(job_dir, "progress.json", kind="file", missing_ok=True),
+                {"stage": stage, "percent": percent, "detail": detail})
 
 
 def digest(path):
-    with Path(path).open("rb") as f:
+    # Callers select an owned job/catalog file before hashing; reject any
+    # later path alias as well. This helper never grants path authority.
+    path = exact_path(path, kind="file")
+    with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
@@ -87,8 +92,8 @@ def normalize_lyrics(text, fmt, *, return_review=False):
 def generate_subtitles(job_dir, params, store):
     from ..pipeline import export_project, resolve_model
 
-    artifacts = job_dir / "artifacts"
-    media = job_dir / "inputs" / params["media_file"]
+    media = owned_path(job_dir, "inputs", media_filename(params["media_file"]),
+                       kind="file", missing_ok=True)
     mode = params["mode"]
     tag = params["tag"]
     karaoke_enabled = params.get("karaoke", tag != "off")
@@ -110,7 +115,7 @@ def generate_subtitles(job_dir, params, store):
             from ..v2.align import run
 
             lyrics, uncertain = normalize_lyrics(
-                (job_dir / "inputs" / "lyrics.txt").read_text(encoding="utf-8"),
+                owned_path(job_dir, "inputs", "lyrics.txt", kind="file").read_text(encoding="utf-8"),
                 params["lyrics_format"], return_review=True,
             )
             result = run(media, lyrics, track=params["track"], tag="off", checkpoint=timing,
@@ -170,23 +175,23 @@ def generate_subtitles(job_dir, params, store):
 
 def write_subtitles(job_dir, params, result, data, checkpoints):
     from ..subtitle_export import variants
-    artifacts = job_dir / "artifacts"
+    artifacts = owned_path(job_dir, "artifacts", kind="dir")
     mode, tag = params["mode"], params["tag"]
     karaoke_enabled = params.get("karaoke", tag != "off")
     status(job_dir, "exporting", 90)
     outputs = []
     files, export_info = variants(result["lines"], karaoke=karaoke_enabled, tag=tag)
     for name, ass in files.items():
-        path = artifacts / name
+        path = owned_path(artifacts, name, kind="file", missing_ok=True)
         path.write_text(ass, encoding="utf-8-sig")
         outputs.append(artifact(path, "text/plain"))
-    path = artifacts / "lyrics.txt"
+    path = owned_path(artifacts, "lyrics.txt", kind="file", missing_ok=True)
     path.write_text("\n".join(line["text"] for line in result["lines"]), encoding="utf-8")
     outputs.append(artifact(path, "text/plain"))
-    path = artifacts / "words.json"
+    path = owned_path(artifacts, "words.json", kind="file", missing_ok=True)
     atomic_json(path, data)
     outputs.append(artifact(path, "application/json"))
-    path = artifacts / "result.json"
+    path = owned_path(artifacts, "result.json", kind="file", missing_ok=True)
     atomic_json(path, {**{k: v for k, v in result.items() if k != "ass"}, "checkpoints": checkpoints, "export": export_info})
     outputs.append(artifact(path, "application/json"))
     return {
@@ -207,7 +212,7 @@ def write_subtitles(job_dir, params, result, data, checkpoints):
 def retry_checks(job_dir, params, store):
     from .check_retry import generate_candidates
     comparison = generate_candidates(store, job_dir, params, lambda *args: status(job_dir, *args))
-    path = job_dir / "artifacts" / "retry.json"
+    path = owned_path(job_dir, "artifacts", "retry.json", kind="file", missing_ok=True)
     atomic_json(path, comparison)
     available = sum(c["candidate"] is not None for c in comparison["candidates"])
     return {"source_job_id": comparison["source_job_id"], "strategy": comparison["strategy"],
@@ -221,9 +226,9 @@ def apply_retry(job_dir, params, store):
     retry = store.get(params["retry_job_id"])
     if not source or not retry or retry["kind"] != "retry_check":
         raise ValueError("Retry source unavailable")
-    if digest(store.directory(source["id"]) / "artifacts" / "result.json") != params["source_sha256"]:
+    if digest(store.job_path(source["id"], "artifacts", "result.json", kind="file")) != params["source_sha256"]:
         raise ValueError("Original timing snapshot changed")
-    if digest(store.directory(retry["id"]) / "artifacts" / "retry.json") != params["retry_sha256"]:
+    if digest(store.job_path(retry["id"], "artifacts", "retry.json", kind="file")) != params["retry_sha256"]:
         raise ValueError("Comparison snapshot changed")
     comparison = read_artifact(store, retry, "retry.json")
     if comparison["source_job_id"] != source["id"] or comparison["source_sha256"] != params["source_sha256"]:
@@ -247,8 +252,8 @@ def apply_retry(job_dir, params, store):
 
 def train(job_dir, params, store):
     root = dataset_path(store, params["dataset"])
-    out = job_dir / "artifacts" / "model.pt"
-    history = job_dir / "artifacts" / "history.json"
+    out = owned_path(job_dir, "artifacts", "model.pt", kind="file", missing_ok=True)
+    history = owned_path(job_dir, "artifacts", "history.json", kind="file", missing_ok=True)
     epoch_count = params["epochs"]
     kind = params["kind"]
     source_info = None
@@ -288,8 +293,10 @@ def train(job_dir, params, store):
             for split in ("validation", "test"):
                 if any(r["split"] == split for r in rows):
                     status(job_dir, f"evaluating_{split}", 90)
-                    report = evaluate(root, out, split, dest=job_dir / "evaluation")
-                    path = job_dir / "artifacts" / f"{split}-metrics.json"
+                    report = evaluate(root, out, split,
+                                      dest=owned_path(job_dir, "evaluation", kind="dir", missing_ok=True))
+                    path = owned_path(job_dir, "artifacts", f"{split}-metrics.json",
+                                      kind="file", missing_ok=True)
                     atomic_json(path, report)
                     reports.append(artifact(path, "application/json"))
     else:
@@ -317,7 +324,7 @@ def train(job_dir, params, store):
             )
         reports = []
     return {"model_kind": kind, "dataset": params["dataset"],
-            "dataset_sha256": digest(root / "manifest.json"),
+            "dataset_sha256": digest(owned_path(root, "manifest.json", kind="file", allow_hardlinks=True)),
             "model_sha256": digest(out), "source_checkpoint": source_info,
             "artifacts": [artifact(out, "application/octet-stream"),
                           artifact(history, "application/json"), *reports]}
@@ -327,17 +334,28 @@ def dataset(job_dir):
     from .dataset_upload import prepare
 
     status(job_dir, "preparing_dataset", 10)
-    prepare(job_dir / "inputs" / "dataset.zip", job_dir)
-    manifest = json.loads((job_dir / "dataset" / "manifest.json").read_text(encoding="utf-8"))
+    prepare(owned_path(job_dir, "inputs", "dataset.zip", kind="file"), job_dir)
+    manifest = json.loads(owned_path(job_dir, "dataset", "manifest.json",
+                                     kind="file").read_text(encoding="utf-8"))
     counts = dict(Counter(r["split"] for r in manifest))
     return {"songs": len(manifest), "splits": counts, "artifacts": []}
 
 
 def execute(path):
-    job_dir = Path(path).resolve()
+    # The manager provides a local job directory, never a client path.
+    # Revalidate exact layout, persisted running row and config before work.
+    job_dir = exact_path(path, kind="dir")
+    if job_dir.parent.name != "jobs" or not is_job_id(job_dir.name):
+        raise ValueError("Invalid job directory")
+    # A worker never initializes a foreign queue from an arbitrary argv path.
+    exact_path(job_dir.parent.parent / "jobs.sqlite3", kind="file")
     store = Store(job_dir.parent.parent)
-    config = json.loads((job_dir / "config.json").read_text(encoding="utf-8"))
-    if config["id"] != job_dir.name:
+    if store.directory(job_dir.name) != job_dir:
+        raise ValueError("Invalid job directory")
+    job = store.get(job_dir.name)
+    config = json.loads(store.job_path(job_dir.name, "config.json", kind="file").read_text(encoding="utf-8"))
+    if (not job or job["status"] != "running" or config !=
+            {"id": job["id"], "kind": job["kind"], "params": job["params"]}):
         raise ValueError("Invalid job configuration")
     status(job_dir, "starting", 1)
     if config["kind"] == "retry_check":
@@ -353,7 +371,7 @@ def execute(path):
     else:
         raise ValueError("Unsupported job type")
     status(job_dir, "complete", 100)
-    atomic_json(job_dir / "result_manifest.json", result)
+    atomic_json(store.job_path(job["id"], "result_manifest.json", kind="file", missing_ok=True), result)
 
 
 def main():

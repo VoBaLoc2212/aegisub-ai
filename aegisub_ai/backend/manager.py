@@ -191,7 +191,11 @@ class Manager:
 
     def execute(self, job):
         job_id = job["id"]
-        path = self.store.directory(job_id)
+        try:
+            self.store.directory(job_id)
+        except (OSError, KeyError):
+            self.store.finish(job_id, "failed", "Unsafe or unavailable job storage")
+            return
         compute = WorkerLock(self.project / "outputs" / "ai-compute.lock")
         waiting = False
         while not self.stop_event.is_set():
@@ -204,7 +208,12 @@ class Manager:
                 break
             except RuntimeError:
                 if not waiting:
-                    atomic_json(path / "progress.json", {"stage": "waiting_compute", "percent": 0})
+                    try:
+                        atomic_json(self.store.job_path(job_id, "progress.json", kind="file", missing_ok=True),
+                                    {"stage": "waiting_compute", "percent": 0})
+                    except (OSError, KeyError):
+                        self.store.finish(job_id, "failed", "Unsafe or unavailable job storage")
+                        return
                     waiting = True
                 self.stop_event.wait(0.4)
             except OSError:
@@ -220,12 +229,12 @@ class Manager:
 
     def execute_claimed(self, job):
         job_id = job["id"]
-        path = self.store.directory(job_id)
         env = os.environ.copy()
         env["PYTHONUTF8"] = "1"
         env["AEGISUB_BACKEND_PARENT_PID"] = str(os.getpid())
         try:
-            with (path / "worker.log").open("ab") as log:
+            path = self.store.directory(job_id)
+            with self.store.job_path(job_id, "worker.log", kind="file", missing_ok=True).open("ab") as log:
                 process = subprocess.Popen(
                     self.command(path),
                     cwd=self.project,
@@ -247,7 +256,8 @@ class Manager:
                             self.terminate(process)
                             self.store.finish(job_id, "cancelled")
                             return
-                    if process.returncode == 0 and (path / "result_manifest.json").is_file():
+                    if process.returncode == 0 and self.store.job_path(
+                            job_id, "result_manifest.json", kind="file", missing_ok=True).is_file():
                         self.store.finish(job_id, "succeeded")
                     else:
                         self.store.finish(job_id, "failed", "Worker failed. See the job log.")

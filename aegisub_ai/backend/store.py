@@ -4,13 +4,15 @@ import json
 import logging
 import os
 import shutil
-import stat
+import tempfile
 import time
 import sqlite3
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+
+from .path_boundary import component, configured_root, exact_path, is_link, owned_path
 
 VIDEO_FILES = frozenset("media." + ext for ext in "mp4 mkv webm mov avi flv ts mpeg m4v".split())
 TERMINAL = {"succeeded", "failed", "cancelled"}
@@ -29,14 +31,6 @@ def dependencies(job):
             if is_job_id(job["params"].get(key)) and job["params"][key] != job["id"]}
 
 
-def is_link(path):
-    """Never traverse POSIX symlinks or Windows junction/reparse points."""
-    info = path.lstat()
-    return (stat.S_ISLNK(info.st_mode) or
-            bool(getattr(info, "st_file_attributes", 0) &
-                 getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)))
-
-
 def now():
     return datetime.now(timezone.utc).isoformat()
 
@@ -49,18 +43,31 @@ def is_job_id(value):
 
 
 def atomic_json(path, data):
-    temp = path.with_suffix(path.suffix + ".tmp")
-    temp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    temp.replace(path)
+    path = exact_path(path, kind="file", missing_ok=True)
+    parent = exact_path(path.parent, kind="dir")
+    # An exclusive, same-directory temporary file cannot overwrite a stale
+    # .tmp alias. Replacement remains atomic; reject redirects before commit.
+    name = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=parent,
+                                         prefix=".atomic-", delete=False) as stream:
+            name = Path(stream.name)
+            stream.write(json.dumps(data, ensure_ascii=False, indent=2))
+        exact_path(path, kind="file", missing_ok=True)
+        os.replace(exact_path(name, kind="file"), path)
+    finally:
+        if name is not None:
+            name.unlink(missing_ok=True)
 
 
 class Store:
     def __init__(self, root):
-        self.root = Path(root).resolve()
-        self.jobs = self.root / "jobs"
-        self.jobs.mkdir(parents=True, exist_ok=True)
+        self.root = configured_root(root)
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.jobs = owned_path(self.root, "jobs", kind="dir", missing_ok=True)
+        self.jobs.mkdir(exist_ok=True)
         self.next_cleanup = 0.0
-        self.db = self.root / "jobs.sqlite3"
+        self.db = owned_path(self.root, "jobs.sqlite3", kind="file", missing_ok=True)
         with self.connect() as con:
             con.execute("PRAGMA journal_mode=WAL")
             con.executescript("""
@@ -85,7 +92,10 @@ class Store:
 
     @contextmanager
     def connect(self):
-        con = sqlite3.connect(self.db, timeout=2)
+        db = owned_path(self.root, "jobs.sqlite3", kind="file", missing_ok=True)
+        for name in ("jobs.sqlite3-wal", "jobs.sqlite3-shm", "jobs.sqlite3-journal"):
+            owned_path(self.root, name, kind="file", missing_ok=True)
+        con = sqlite3.connect(db, timeout=2)
         con.row_factory = sqlite3.Row
         try:
             yield con
@@ -99,7 +109,14 @@ class Store:
     def directory(self, job_id):
         if not is_job_id(job_id):
             raise KeyError(job_id)
-        return self.jobs / job_id
+        return owned_path(self.root, "jobs", uuid.UUID(job_id).hex,
+                          kind="dir", missing_ok=True)
+
+    def job_path(self, job_id, *parts, kind=None, missing_ok=False):
+        if not is_job_id(job_id):
+            raise KeyError("Invalid job ID")
+        return owned_path(self.root, "jobs", uuid.UUID(job_id).hex, *parts,
+                          kind=kind, missing_ok=missing_ok)
 
     def allocate(self):
         job_id = uuid.uuid4().hex
@@ -111,7 +128,8 @@ class Store:
 
     def enqueue(self, job_id, kind, params, *, collect_statistics=False):
         path = self.directory(job_id)
-        atomic_json(path / "config.json", {"id": job_id, "kind": kind, "params": params})
+        atomic_json(self.job_path(job_id, "config.json", kind="file", missing_ok=True),
+                    {"id": job_id, "kind": kind, "params": params})
         with self.connect() as con:
             # Serialize reference creation against history deletion. A retry
             # may have read its source before a concurrent delete; recheck here
@@ -181,10 +199,9 @@ class Store:
                 for job_id, name in rows:
                     if not is_job_id(job_id) or name not in VIDEO_FILES:
                         continue
-                    path = self.directory(job_id) / "inputs" / name
                     try:
-                        if path.resolve() != path or path.is_symlink():
-                            raise ValueError("Unexpected video path")
+                        path = self.job_path(job_id, "inputs", name,
+                                             kind="file", missing_ok=True)
                         path.unlink(missing_ok=True)
                     except (OSError, ValueError, RuntimeError) as exc:
                         logging.warning("Video cleanup deferred for %s (%s)", job_id, type(exc).__name__)
@@ -260,52 +277,50 @@ class Store:
 
         self.cleanup_videos()
 
-    def _check_job_tree(self, path):
-        """Verify confinement and reject links before moving/removing a tree."""
-        if self.jobs.resolve() != self.jobs or is_link(self.jobs):
-            raise HistoryConflict("Unsafe job storage directory")
-        if path.parent != self.jobs or path.resolve() != path:
-            raise HistoryConflict("Unsafe project path")
-        if not os.path.lexists(path):
+    def _check_job_tree(self, job_id, *, quarantined=False):
+        """Verify a server-derived job capability before moving/removing."""
+        path = self._quarantine(job_id) if quarantined else self.directory(job_id)
+        try:
+            path.lstat()
+        except FileNotFoundError:
             return False
         stack = [path]
         while stack:
             entry = stack.pop()
+            component(entry.name)
             if is_link(entry):
                 raise HistoryConflict("Project contains a symbolic link or junction")
             if entry.is_dir():
                 stack.extend(entry.iterdir())
             elif not entry.is_file():
                 raise HistoryConflict("Project contains an unsupported file")
-        if not path.is_dir():
-            raise HistoryConflict("Project storage is not a directory")
         return True
 
     def _quarantine(self, job_id):
-        return self.jobs / (HISTORY_PREFIX + job_id)
+        if not is_job_id(job_id):
+            raise KeyError("Invalid job ID")
+        return owned_path(self.root, "jobs", HISTORY_PREFIX + uuid.UUID(job_id).hex,
+                          kind="dir", missing_ok=True)
 
-    def _purge_history(self, path):
+    def _purge_history(self, job_id):
         """Delete only an already-quarantined, confined project directory."""
         try:
-            job_id = path.name[len(HISTORY_PREFIX):]
-            if path != self._quarantine(job_id) or not is_job_id(job_id):
-                raise HistoryConflict("Invalid quarantine path")
+            path = self._quarantine(job_id)
             with self.connect() as con:
                 con.execute("BEGIN IMMEDIATE")
                 if not con.execute("SELECT 1 FROM history_gc WHERE job_id=?",
                                    (job_id,)).fetchone():
                     # Another cleanup already completed or this path did not
                     # originate from an explicit history deletion.
-                    return not os.path.lexists(path)
+                    return not path.exists()
                 if con.execute("SELECT 1 FROM jobs WHERE id=?", (job_id,)).fetchone():
                     raise HistoryConflict("Live project cannot be purged")
-                if self._check_job_tree(path):
-                    shutil.rmtree(path)
+                if self._check_job_tree(job_id, quarantined=True):
+                    shutil.rmtree(self._quarantine(job_id))
                 con.execute("DELETE FROM history_gc WHERE job_id=?", (job_id,))
             return True
-        except (OSError, HistoryConflict, RuntimeError, sqlite3.Error) as exc:
-            logging.warning("Project cleanup deferred for %s (%s)", path.name,
-                            type(exc).__name__)
+        except (OSError, HistoryConflict, RuntimeError, sqlite3.Error, KeyError) as exc:
+            logging.warning("Project cleanup deferred (%s)", type(exc).__name__)
             return False
 
     def recover_history(self):
@@ -320,39 +335,38 @@ class Store:
         try:
             with self.connect() as con:
                 con.execute("BEGIN IMMEDIATE")
-                if self.jobs.resolve() != self.jobs or is_link(self.jobs):
-                    return
+                owned_path(self.root, "jobs", kind="dir")
                 pending = {row[0] for row in con.execute("SELECT job_id FROM history_gc")
                            if is_job_id(row[0])}
                 # Include missing quarantine paths so an already purged tree
                 # whose prior DB cleanup failed can retire its marker.
-                paths = set(self.jobs.glob(HISTORY_PREFIX + "*"))
-                paths.update(self._quarantine(j) for j in pending)
-                for path in paths:
-                    job_id = path.name[len(HISTORY_PREFIX):]
+                candidates = {entry.name[len(HISTORY_PREFIX):]
+                              for entry in self.jobs.glob(HISTORY_PREFIX + "*")}
+                for job_id in candidates | pending:
                     if not is_job_id(job_id):
                         continue
-                    original = self.directory(job_id)
                     try:
-                        exists = self._check_job_tree(path)
+                        original = self.directory(job_id)
+                        path = self._quarantine(job_id)
+                        exists = self._check_job_tree(job_id, quarantined=True)
                         if con.execute("SELECT 1 FROM jobs WHERE id=?", (job_id,)).fetchone():
                             if not exists:
                                 continue
-                            if os.path.lexists(original):
+                            if original.exists():
                                 logging.warning("Project recovery requires attention for %s", job_id)
                                 continue
-                            self._check_job_tree(original)
+                            self._check_job_tree(job_id)
                             os.replace(path, original)
                         elif job_id in pending:
-                            purges.append(path)
+                            purges.append(job_id)
                     except (OSError, HistoryConflict, RuntimeError) as exc:
                         logging.warning("Project recovery deferred for %s (%s)", job_id,
                                         type(exc).__name__)
         except (OSError, sqlite3.Error, RuntimeError):
             logging.warning("Project recovery postponed")
             return
-        for path in purges:
-            self._purge_history(path)
+        for job_id in purges:
+            self._purge_history(job_id)
 
     def _history_plan(self, jobs, selected):
         skipped = {}
@@ -366,8 +380,11 @@ class Store:
                 skipped[candidate] = "active"
             else:
                 try:
-                    self._check_job_tree(self.directory(candidate))
-                    if os.path.lexists(self._quarantine(candidate)):
+                    # Select the persisted, canonical row identity rather
+                    # than reusing the request's spelling for filesystem work.
+                    stored_id = job["id"]
+                    self._check_job_tree(stored_id)
+                    if self._quarantine(stored_id).exists():
                         raise HistoryConflict("Pending recovery")
                 except (OSError, HistoryConflict, RuntimeError, KeyError):
                     skipped[candidate] = "unsafe_or_unavailable"
@@ -437,13 +454,14 @@ class Store:
                 # Rename into quarantine before metadata commit. Any staging or
                 # DB failure aborts the eligible batch and restores moved trees.
                 for candidate in sorted(deleted):
-                    original = self.directory(candidate)
-                    target = self._quarantine(candidate)
-                    if self._check_job_tree(original):
-                        if os.path.lexists(target):
+                    stored_id = jobs[candidate]["id"]
+                    original = self.directory(stored_id)
+                    target = self._quarantine(stored_id)
+                    if self._check_job_tree(stored_id):
+                        if target.exists():
                             raise HistoryConflict("Pending project recovery")
                         os.replace(original, target)
-                        moved.append((original, target))
+                        moved.append(stored_id)
                         con.execute("INSERT INTO history_gc(job_id) VALUES(?)", (candidate,))
                     con.execute("DELETE FROM temporary_videos WHERE job_id=?", (candidate,))
                     from .feedback_queue import delete_feedback_for_job
@@ -454,21 +472,21 @@ class Store:
         except BaseException:
             # connect() has rolled back the SQLite transaction. If restoring
             # fails, leave quarantine intact for recovery; never purge it.
-            for original, target in reversed(moved):
+            for candidate in reversed(moved):
                 try:
-                    if not os.path.lexists(original):
+                    original = self.directory(candidate)
+                    target = self._quarantine(candidate)
+                    if not original.exists() and self._check_job_tree(candidate, quarantined=True):
                         os.replace(target, original)
-                except OSError:
-                    logging.warning("Project recovery deferred for %s", original.name)
+                except (OSError, HistoryConflict):
+                    logging.warning("Project recovery deferred for %s", candidate)
             raise
-        pending = [original.name for original, target in moved
-                   if not self._purge_history(target)]
+        pending = [candidate for candidate in moved if not self._purge_history(candidate)]
         return {"deleted": sorted(deleted),
                 "skipped": self._skipped_rows(skipped),
                 "cleanup_pending": pending}
 
     def metadata(self, job):
-        path = self.directory(job["id"])
         data = {**job}
         # Optional aliases are independent from operational params and history.
         # Failure here cannot block access to saved jobs or exports.
@@ -479,10 +497,11 @@ class Store:
                     data["studio_display"]=display_for_job(con,job["id"])
             except (sqlite3.Error,OSError):
                 pass
-        progress = path / "progress.json"
-        manifest = path / "result_manifest.json"
         try:
+            progress = self.job_path(job["id"], "progress.json", kind="file")
             data["progress"] = json.loads(progress.read_text(encoding="utf-8"))
+            if not isinstance(data["progress"], dict):
+                raise ValueError("Invalid progress")
         except (OSError, ValueError):
             data["progress"] = {"stage": job["status"], "percent": 0}
         if job["status"] in TERMINAL:
@@ -490,7 +509,11 @@ class Store:
             if job["status"] == "succeeded":
                 data["progress"]["percent"] = 100
         try:
-            data["result"] = json.loads(manifest.read_text(encoding="utf-8")) if job["status"] == "succeeded" else None
+            data["result"] = (json.loads(self.job_path(job["id"], "result_manifest.json",
+                                                       kind="file").read_text(encoding="utf-8"))
+                              if job["status"] == "succeeded" else None)
+            if data["result"] is not None and not isinstance(data["result"], dict):
+                raise ValueError("Invalid result manifest")
         except (OSError, ValueError):
             data["result"] = None
         return data

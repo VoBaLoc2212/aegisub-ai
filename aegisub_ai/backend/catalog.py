@@ -4,6 +4,7 @@ from pathlib import Path
 
 from .store import Store
 from .manager import PROJECT
+from .path_boundary import exact_path, owned_path
 
 BUILTIN_DATASETS = {
     "onset-v1": PROJECT / "outputs" / "onset-v1",
@@ -19,30 +20,40 @@ TRAIN_KINDS = {"timing_v2", "lyrics_acoustic", "lyrics_ctc"}
 
 
 def dataset_path(store, identifier):
-    if identifier in BUILTIN_DATASETS:
-        path = BUILTIN_DATASETS[identifier]
-    else:
-        job = store.get(identifier)
-        if not job or job["kind"] != "prepare_dataset" or job["status"] != "succeeded":
-            raise KeyError("Dataset not available")
-        path = store.directory(identifier) / "dataset"
-    if not (path / "manifest.json").is_file():
-        raise KeyError("Dataset not available")
-    return path
+    try:
+        if identifier in BUILTIN_DATASETS:
+            # Built-in maps are explicit startup configuration, not client paths.
+            path = exact_path(BUILTIN_DATASETS[identifier], kind="dir")
+        else:
+            job = store.get(identifier)
+            if not job or job["kind"] != "prepare_dataset" or job["status"] != "succeeded":
+                raise KeyError("Dataset not available")
+            path = store.job_path(job["id"], "dataset", kind="dir")
+        # Configured historical inventory may intentionally use hardlinks;
+        # app-owned job manifests may not alias another job's files.
+        owned_path(path, "manifest.json", kind="file",
+                   allow_hardlinks=identifier in BUILTIN_DATASETS)
+        return path
+    except OSError:
+        raise KeyError("Dataset not available") from None
 
 
 def model_path(store, identifier, allowed=None):
-    if identifier in BUILTIN_MODELS:
-        kind, path = BUILTIN_MODELS[identifier]
-    else:
-        job = store.get(identifier)
-        if not job or job["kind"] != "train" or job["status"] != "succeeded":
-            raise KeyError("Model not available")
-        kind = job["params"]["kind"]
-        path = store.directory(identifier) / "artifacts" / "model.pt"
-    if (allowed is not None and kind not in allowed) or not path.is_file():
-        raise KeyError("Model not available or incompatible")
-    return kind, path
+    try:
+        if identifier in BUILTIN_MODELS:
+            kind, configured = BUILTIN_MODELS[identifier]
+            path = exact_path(configured, kind="file")
+        else:
+            job = store.get(identifier)
+            if not job or job["kind"] != "train" or job["status"] != "succeeded":
+                raise KeyError("Model not available")
+            kind = job["params"]["kind"]
+            path = store.job_path(job["id"], "artifacts", "model.pt", kind="file")
+        if allowed is not None and kind not in allowed:
+            raise KeyError("Model not available or incompatible")
+        return kind, path
+    except OSError:
+        raise KeyError("Model not available or incompatible") from None
 
 
 def list_datasets(store):

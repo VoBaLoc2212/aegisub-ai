@@ -242,10 +242,8 @@ def _model_version(params,manifest):
 
 
 def _read_manifest(store,job_id):
-    from .store import is_link
-    directory=store.directory(job_id)
-    path=directory/"result_manifest.json"
-    if is_link(directory) or is_link(path) or not path.is_file() or path.stat().st_size>MANIFEST_LIMIT:
+    path=store.job_path(job_id,"result_manifest.json",kind="file")
+    if path.stat().st_size>MANIFEST_LIMIT:
         raise ValueError("Result manifest unavailable")
     with path.open("rb") as handle:
         raw=handle.read(MANIFEST_LIMIT+1)

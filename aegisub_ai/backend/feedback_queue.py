@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from ..feedback.contract import (
     FeedbackValidationError, canonical_bytes, canonical_digest, validate_record,
 )
-from .store import is_job_id, is_link
+from .store import is_job_id
 from .feedback_storage import Budget, enforce_record_budget
 
 SCHEMA_VERSION = 1
@@ -104,17 +104,9 @@ def _read_source(store, job):
     """Read only the immutable job result, under the caller's job DB lock."""
     if job["status"] != "succeeded" or job["kind"] not in ("subtitles", "karaoke"):
         raise FeedbackConflict("A completed subtitle job is required")
-    path = store.directory(job["id"])
-    for entry in (store.jobs, path, path / "artifacts", path / "result_manifest.json",
-                  path / "artifacts" / "result.json"):
-        try:
-            if is_link(entry) or entry.resolve() != entry:
-                raise FeedbackUnavailable("Source timing unavailable")
-        except OSError:
-            raise FeedbackUnavailable("Source timing unavailable") from None
     try:
-        manifest_path = path / "result_manifest.json"
-        result_path = path / "artifacts" / "result.json"
+        manifest_path = store.job_path(job["id"], "result_manifest.json", kind="file")
+        result_path = store.job_path(job["id"], "artifacts", "result.json", kind="file")
         with manifest_path.open("rb") as f:
             raw_manifest = f.read(MAX_SOURCE_BYTES + 1)
             if len(raw_manifest) > MAX_SOURCE_BYTES:
