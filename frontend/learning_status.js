@@ -98,7 +98,78 @@ function view(s,t){
       [t("Đã huấn luyện / phát hành","Trained / released"),t("Chưa có biên nhận xác minh","No verified receipt")]]}
   ];
 }
-function install({button,labels,readers,request,actions,document=root.document}){
+// Local-only receiver. No endpoint, remote credentials, sync or model access.
+function createLocalInbox({storage,key,lock,uuid=()=>root.crypto.randomUUID(),now=()=>Date.now()}){
+  const ttl=30*86400000,limit=2*1024*1024;
+  let failed=false;
+  function read(){
+    const raw=storage.getItem(key);
+    if(raw===null)return null;
+    const s=JSON.parse(raw);
+    if(s.version!==1||!Array.isArray(s.items)||typeof s.session!=="string"||
+       s.policy!=="timing-only-local-v1"||!Number.isFinite(s.accepted))throw Error("invalid inbox");
+    const time=now();
+    s.items=s.items.filter(i=>i.at<=time&&i.at>=s.accepted&&i.at>time-ttl);
+    return s;
+  }
+  function write(s){
+    const raw=JSON.stringify(s);
+    if(new TextEncoder().encode(raw).length>limit||s.items.length>500)throw Error("inbox full");
+    storage.setItem(key,raw);failed=false;
+  }
+  function status(){
+    try{
+      const s=read();
+      return {enabled:!!s,pending:s?.items.length||0,failed,available:!!lock};
+    }catch{return {available:false}}
+  }
+  function start(){
+    try{return read()?.session||null}catch{return null}
+  }
+  async function accept(){
+    await lock(()=>{if(!read())write({version:1,policy:"timing-only-local-v1",session:uuid(),accepted:now(),items:[]})});
+  }
+  async function withdraw(){
+    await lock(()=>{storage.removeItem(key);failed=false});
+  }
+  async function record(session,job,kind,result,changes=[]){
+    if(!session||!job?.id||!Array.isArray(result?.lines)||!result.lines.length)return;
+    if(!["generate","retry","regeneration","export","save","import"].includes(kind))return;
+    try{
+      await lock(()=>{
+        const s=read();
+        if(!s||session!==s.session)return;
+        const item={at:now(),job:job.id,kind,lines:result.lines.length,
+          checks:result.lines.filter(l=>l.review===true).length,changes};
+        s.items.push(item);write(s);
+      });
+    }catch{failed=true}
+  }
+  async function removeProjects(ids){
+    try{await lock(()=>{const s=read();if(s){s.items=s.items.filter(i=>!ids.includes(i.job));write(s)}})}catch{failed=true}
+  }
+  async function maintain(){
+    try{await lock(()=>{const s=read();if(s&&JSON.parse(storage.getItem(key)).items.length!==s.items.length)write(s)})}catch{failed=true}
+  }
+  return {status,start,accept,withdraw,record,removeProjects,maintain};
+}
+function timingChanges(before,after){
+  // Only pair rows with the same normalized lyric sequence and stable row count.
+  if(before.length!==after.length)return [];
+  const changes=[];
+  for(let i=0;i<before.length&&changes.length<64;i++){
+    const a=before[i],b=after[i];
+    if(a.text!==b.text||a.words.length>128||b.words.length>128)continue;
+    const units=l=>l.words.map(w=>[w.start-l.start,w.end-l.start,w.rest?1:0]);
+    const old=units(a),updated=units(b);
+    if(a.start===b.start&&a.end===b.end&&JSON.stringify(old)===JSON.stringify(updated))continue;
+    const change=[a.end-a.start,b.start-a.start,b.end-b.start,old,updated];
+    if(JSON.stringify(changes).length+JSON.stringify(change).length>48000)break;
+    changes.push(change);
+  }
+  return changes;
+}
+function install({button,labels,sharing,document=root.document}){
   const t=(vi,en)=>labels(vi,en),title=()=>t("Huấn luyện AI","AI training");
   const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
   const btn=(vi,en,fn)=>{const b=node("button",t(vi,en),"quiet");b.type="button";b.onclick=fn;return b};
@@ -109,106 +180,48 @@ function install({button,labels,readers,request,actions,document=root.document})
     const d=node("dialog",undefined,"history-privacy-dialog learning-status-dialog");active=d;
     d.setAttribute("aria-labelledby","learningStatusTitle");d.setAttribute("aria-describedby","learningStatusNote");
     const h=node("h2",title());h.id="learningStatusTitle";
-    const note=node("p",t("Bạn có thể căn lời và xuất ASS mà không cần thiết lập gì ở đây.","You can time lyrics and export ASS without configuring anything here."));note.id="learningStatusNote";
-    const info=node("p",t("Chỉ tải số liệu trên máy khi bạn yêu cầu.","Local counts load only on request."));
-    info.setAttribute("role","status");info.setAttribute("aria-live","polite");
-    const bar=node("div",undefined,"learn-tabs");
-    bar.setAttribute("role","tablist");bar.setAttribute("aria-label",title());
-    const tabs=[],panels=[];
-    function select(index,focus=true){
-      tabs.forEach((tab,i)=>{
-        tab.tabIndex=i===index?0:-1;
-        tab.setAttribute("aria-selected",String(i===index));
-        panels[i].hidden=i!==index;
-      });
-      if(focus)tabs[index].focus();
+    const intro=node("p",t("Bạn có muốn giúp AI căn karaoke chính xác hơn?","Help improve karaoke timing?"));intro.id="learningStatusNote";
+    const rules=node("ul",undefined,"learn-rules");
+    for(const line of [
+      t("Sau khi đồng ý, Studio ghi nhận các lần tạo, lưu bản sửa, lưu ASS đã nhập, thử lại và xuất karaoke từ bây giờ.","After you agree, Studio records new generation, saved edits, saved ASS imports, retries and exports."),
+      t("Dữ liệu gồm số câu, số câu CHECK, thay đổi thời gian và cách chia âm tiết có thể đối chiếu. Không gửi lời, tên tệp, tài khoản, audio, video hay tệp ASS.","Includes line and CHECK counts, comparable timing changes and syllable splits. No lyrics, filenames, accounts, audio, video or ASS files are sent."),
+      t("Chỉ đóng góp khi bạn có quyền. Dữ liệu chờ tối đa 30 ngày, 500 sự kiện hoặc 2 MiB trên trình duyệt này. Bản ghi hết hạn được bỏ qua và dọn khi mở Studio.","Only contribute if authorized. This browser queues up to 500 events or 2 MiB for 30 days. Expired items are ignored and cleared on startup."),
+      t("Studio sẽ hỏi lại trước khi gửi dữ liệu đến máy chủ chung.","No shared server is connected. Studio stores data here only and will ask again before any transfer."),
+      t("Bạn có thể từ chối hoặc rút lại bất kỳ lúc nào. Rút lại sẽ xóa toàn bộ phần đóng góp đang chờ, không xóa dự án hay phụ đề.","Participation is optional. Withdrawing clears pending contributions without deleting projects or subtitles.")
+    ])rules.append(node("li",line));
+    const consent=node("div",undefined,"learn-consent"),stateNote=node("p",undefined,"learn-state");
+    stateNote.setAttribute("role","status");stateNote.setAttribute("aria-live","polite");
+    const agree=btn("Tôi đồng ý sử dụng dữ liệu làm karaoke của mình để train model AI","I agree to use my karaoke editing data to train the AI model",()=>change("accept"));
+    agree.className="primary learn-agree";
+    const revoke=btn("Rút lại đồng ý và xóa dữ liệu đóng góp","Withdraw and delete contribution data",()=>change("withdraw"));
+    const destination=node("p",undefined,"learn-foot");
+    function update(){
+      const s=sharing?.status();
+      agree.hidden=!!s?.enabled;
+      revoke.hidden=!s?.enabled;
+      agree.disabled=!s?.available;
+      destination.textContent=t("Dữ liệu chỉ lưu trên máy, chưa gửi đi hoặc dùng để huấn luyện.","Local only · Nothing sent · No training");
+      stateNote.textContent=!s?.available?t("Không thể đọc bộ nhớ trình duyệt.","Browser storage unavailable."):
+        !s.enabled?t("Chưa bật đóng góp","Contributions off"):
+        t("Đã bật lưu tự động trên máy","Automatic local saving is on")+
+        (s.failed?t(" · Không lưu được một số hoạt động."," · Some events could not be saved."):"");
     }
-    function addTab(vi,en){
-      const i=tabs.length,tab=btn(vi,en,()=>select(i)),panel=node("div",undefined,"learn-panel");
-      tab.id="learn-tab-"+i;panel.id="learn-panel-"+i;
-      tab.setAttribute("role","tab");tab.setAttribute("aria-controls",panel.id);
-      panel.setAttribute("role","tabpanel");panel.setAttribute("aria-labelledby",tab.id);
-      tab.onkeydown=e=>{
-        const step=document.documentElement?.dir==="rtl"?-1:1;
-        const next={ArrowLeft:i-step,ArrowRight:i+step,Home:0,End:tabs.length-1}[e.key];
-        if(next===undefined)return;
-        e.preventDefault();select((next+tabs.length)%tabs.length);
-      };
-      tabs.push(tab);panels.push(panel);bar.append(tab);return panel;
+    async function change(method){
+      agree.disabled=revoke.disabled=true;
+      try{await sharing[method]();update()}
+      catch{update();stateNote.textContent=t("Không thể lưu lựa chọn. Vui lòng thử lại.","Could not save your choice. Please retry.")}
+      finally{revoke.disabled=false;if(active===d)close.focus()}
     }
-    const start=addTab("Bắt đầu","Start"),edits=addTab("Bản sửa","Corrections"),
-      personal=addTab("Cá nhân","Personal"),privacy=addTab("Riêng tư","Privacy"),stats=addTab("Thống kê","Counts");
-    const local=summarize(readers,null);
-    function card(panel,heading,description){
-      const box=node("div",undefined,"learn-card");
-      box.append(node("h3",heading),node("p",description));panel.append(box);return box;
-    }
-    const guide=card(start,t("AI học từ đâu?","How does learning work?"),
-      t("Bạn quyết định bản sửa nào được giữ để xem lại. Lưu phụ đề không tự huấn luyện hay thay đổi model.","You choose which edits to keep for review. Saving subtitles never trains or replaces the model."));
-    const steps=node("ol",undefined,"learn-steps");
-    for(const step of [
-      t("Dán lời bài hát và bấm Bắt đầu căn timing.","Paste your lyrics and start timing."),
-      t("Mở trình chỉnh sửa, sửa timing hoặc lời rồi nhấn Ctrl + S.","Open the editor, adjust timing or text, then press Ctrl + S."),
-      t("Vào Bản sửa để so sánh với bản AI và chọn phần muốn giữ trên máy.","Open Corrections to compare with the AI result and choose what to keep locally.")
-    ])steps.append(node("li",step));
-    guide.append(steps);
-    const go=btn("Xem bản sửa","View corrections",()=>select(1));go.className="primary";guide.append(go);
-    start.append(node("p",t("Studio chưa hỗ trợ chạy huấn luyện model trong cửa sổ này.","Model training cannot be started from this window."),"learn-foot"));
-    const body=node("div");
-    let remote=null,busy=false;
-    function render(){
-      body.replaceChildren();
-      for(const group of view(summarize(readers,remote),t)){
-        const section=node("details"),dl=node("dl");
-        section.append(node("summary",group.title),dl);
-        for(const [k,v] of group.rows)dl.append(node("dt",k),node("dd",v));
-        body.append(section);
-      }
-    }
-    const finish=(restore=true)=>{if(active!==d)return;active=null;if(d.open)d.close();d.remove();if(restore)button.focus()};
-    const close=btn("Đóng","Close",()=>finish()),load=btn("Tải số liệu trên máy","Load local counts",async()=>{
-      if(busy)return;busy=true;load.disabled=true;remote=null;render();
-      info.textContent=t("Đang tải thống kê…","Loading aggregate counts…");
-      try{const result=await request();if(active!==d)return;remote=result;render();
-        info.textContent=t("Đã tải thống kê. Bấm tải lại để cập nhật.","Local snapshot loaded; refresh to see changes. Unavailable items remain unknown.");
-      }catch{if(active===d){remote=null;render();info.textContent=t("Chưa tải được thống kê. Bạn vẫn có thể sửa và xuất phụ đề.","Counts unavailable. No automatic retry; project work is unaffected.")}}
-      finally{if(active===d){busy=false;load.disabled=false}}
-    });
-    function action(panel,name,heading,description,vi,en){
-      const box=card(panel,heading,description);
-      const b=btn(vi,en,()=>{
-        if(!actions[name]?.available())return;
-        finish(false);actions[name].open();
-      });
-      b.disabled=!actions[name]?.available();box.append(b);
-      if(b.disabled)box.append(node("p",name==="review"||name==="personal"?
-        t("Hãy mở dự án đã có kết quả và lưu bản sửa trước.","Open a completed project and save an edit first."):
-        t("Công cụ hiện chưa khả dụng.","This tool is currently unavailable."),"learn-foot"));
-    }
-    action(edits,"review",t("So sánh với bản AI","Compare with the AI result"),
-      t("Chọn từng phần sửa lời hoặc timing để xác nhận trên máy. Bạn có thể rút lại sau.","Choose text or timing changes to confirm locally. You can withdraw them later."),
-      "Duyệt bản sửa","Review corrections");
-    const draftState=!local.drafts?t("Chưa rõ","Unknown"):local.drafts.enabled?t("Đang bật","On"):t("Đang tắt","Off");
-    action(edits,"drafts",t("Lưu nháp tự động","Automatic drafts")+" · "+draftState,
-      t("Nếu bật, mỗi lần lưu sẽ giữ các thay đổi đã chọn trong trình duyệt để bạn duyệt sau.","When enabled, saving keeps selected changes in this browser for later review."),
-      "Quản lý bản nháp","Manage drafts");
-    action(personal,"personal",t("Timing theo thói quen của bạn","Your timing preferences"),
-      t("Xem thử cách hiện lời sớm hơn hoặc muộn hơn theo các ví dụ bạn chọn. Bạn có thể đặt lại mà không đổi bản AI gốc.","Preview earlier or later lyrics from examples you choose. Reset anytime without changing the original AI result."),
-      "Mở hồ sơ timing","Open timing profile");
-    action(privacy,"history",t("Lịch sử dự án","Project history"),
-      t("Chọn cách hiển thị tên dự án và quản lý số liệu lưu trên máy.","Choose how project names appear and manage local statistics."),
-      "Cài đặt lịch sử","History settings");
-    action(privacy,"activity",t("Gợi ý cần xem lại","Review suggestions"),
-      t("Quản lý việc dùng các lần sửa, thử lại và xuất file để gợi ý dự án cần kiểm tra.","Control how edits, retries and exports help prioritize projects for review."),
-      "Quản lý gợi ý","Manage suggestions");
-    stats.append(info,load,body);
+    consent.append(intro,destination,rules,stateNote,agree,revoke);
+    const finish=()=>{if(active!==d)return;active=null;if(d.open)d.close();d.remove();button.focus()};
+    const close=btn("Đóng","Close",finish);
     const header=node("div",undefined,"learn-heading");header.append(h,close);
-    d.append(header,note,bar,...panels);select(0,false);
+    d.append(header,consent);update();
     d.oncancel=e=>{e.preventDefault();finish()};d.onclose=()=>finish();
-    document.body.append(d);render();d.showModal();close.focus();
+    document.body.append(d);d.showModal();close.focus();
   };
   refresh();return Object.freeze({refresh});
 }
-const api=Object.freeze({summarize,view,install});
+const api=Object.freeze({summarize,view,install,createLocalInbox,timingChanges});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.StudioLearningStatus=api;
 })(globalThis);
