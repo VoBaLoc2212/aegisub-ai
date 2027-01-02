@@ -150,3 +150,16 @@ fitting is authorized absent adequate owner-approved verified independent
 task support and all gates. Handoff to WL20/WL21: no actual candidate,
 old-skill or rollback measurement, actual workload, or release decision
 in this draft.
+
+### Dated integrated gate disposition — 2027-01-02 12:24 ICT
+
+The committed #196 admission module (PR #221, merge 5763e466) and #212
+downstream invalidation (PR #222, merge d6479a6) are now present.
+With the prospective #195 protocol preserved, exact integrated synthetic
+checks passed: 9/9 WL19, 9/9 WL24 downstream including both previously
+skipped WL19 cross-checks, 7/7 WL20 and 13/13 disposable Node rollback.
+This is a fail-closed contract, not a trainer or execution authority.
+Actual eligible groups, observed training runs, optimizer steps, real
+candidate artifacts and regression evaluations are all zero. The absent
+owner authorization, independent support and failed/unavailable measured
+gates keep actual fitting BLOCKED. Retain stable.
