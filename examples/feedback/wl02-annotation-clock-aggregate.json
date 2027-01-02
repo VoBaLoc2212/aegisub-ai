@@ -1,0 +1,42 @@
+{
+  "schema": "wl02-annotation-clock-v1",
+  "evidence": "historical_train_annotation_only",
+  "attempted": 107,
+  "eligible": 5,
+  "eligible_families": 5,
+  "dispositions": {
+    "eligible_annotation_only": 5,
+    "staged_label_not_retained": 8,
+    "unsupported_bound_caption": 94
+  },
+  "unsupported_caption_first_failure": {
+    "event_effect": 93,
+    "invalid_karaoke_duration": 1
+  },
+  "staged_support": {
+    "eligible_annotation_only": {
+      "recordings": 5,
+      "staged_lines": 159,
+      "staged_units": 2551
+    },
+    "staged_label_not_retained": {
+      "recordings": 8,
+      "staged_lines": 261,
+      "staged_units": 4614
+    },
+    "unsupported_bound_caption": {
+      "recordings": 94,
+      "staged_lines": 2741,
+      "staged_units": 44913
+    }
+  },
+  "lines": 159,
+  "units": 2688,
+  "explicit_rests": 137,
+  "implicit_rests": 0,
+  "media_copies": 0,
+  "fits": 0,
+  "frozen_payload_reads": 0,
+  "acoustic_gold": false,
+  "original_stream_verified": false
+}
