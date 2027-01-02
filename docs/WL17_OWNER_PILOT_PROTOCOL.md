@@ -206,3 +206,15 @@ scope, exact families, duration and retention. Do not enrol the owner,
 read active projects, collect corrections or activate consent as part of this
 issue. No private identifiers, per-event traces, raw lyrics, media or path
 may appear in published evidence.
+
+### Dated prerequisite disposition (2027-01-02)
+
+The #209 adapter (PR #217, merged d916da58) and #211 screening / #212
+preflight (PR #219, merged 4e968d6d) now have exact-head synthetic and
+CI/CodeQL receipts. The latter demonstrated the new timing-only withdrawal
+flow but found legacy independent opt-outs inaccessible. That unresolved
+control, absent verified independent live pairing, and absent separate
+owner authorization keep the actual pilot BLOCKED. No owner project or
+browser storage was inspected, no sessions were enrolled, and no real
+review targets were handed to #196. All actual pilot quantities remain
+unavailable (no collected sample), not a measured zero-error claim.
