@@ -32,9 +32,16 @@ class V4PipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);run=root/"test-run";run.mkdir()
             (run/"model.pt").write_bytes(b"candidate")
-            p.atomic_json(run/"locked.json",{"eligible":False},exclusive=True)
+            hashes={"model":p.sha256(run/"model.pt"),"manifest":"synthetic"}
+            selection={"eligible":False}
+            p.atomic_json(run/"validation.json",{"split":"validation","eligible":False,
+                "diagnostic":False,"selection":selection,"calibrator":{},
+                "hashes":hashes,"manifest":hashes["manifest"]})
+            p.atomic_json(run/"locked.json",{"schema":1,"selected_on":"validation",
+                "eligible":False,"diagnostic":False,"selection":selection,"model":{},
+                "hashes":hashes,"validation":p.sha256(run/"validation.json")},exclusive=True)
             args=type("Args",(),{"diagnostic_failed_validation":False})()
-            with patch.object(p,"ROOT",root),patch.object(p,"call") as call:
+            with patch.object(p,"ROOT",root),patch.object(p,"current_source_hashes",return_value=hashes),patch.object(p,"call") as call:
                 p.evaluate(run,args)
                 call.assert_not_called()
                 self.assertEqual(p.read(p.registry_path(run))["stage"],"validation_rejected")
