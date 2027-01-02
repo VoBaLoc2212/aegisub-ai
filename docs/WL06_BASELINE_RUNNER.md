@@ -1,4 +1,4 @@
-﻿# WL06 — Registered historical annotation-only baseline runner (#183)
+# WL06 — Registered historical annotation-only baseline runner (#183)
 
 **Status: implementation and synthetic tests only. No real inference, fitting,
 or release has been executed by this change.**
@@ -43,10 +43,26 @@ release recommendation is claimed. Follow WL10 preregistered protocol
 for complete resource measurement; missing evidence is unavailable, never
 zero. No fit, independent exposure or generalization claim.
 
-After all WL02/WL03/WL07–10 dependencies and runner tests are merged and
-the owner scope is reconfirmed by parent, run in the actual workspace:
+After all WL02/WL03/WL07–10 protocol prerequisites and runner tests
+are integrated into a clean isolated worktree and the owner scope is
+reconfirmed by parent, keep the data working directory at the primary
+workspace root. Do not import the owner working branch. Explicitly set
+the source path and exact verified commit, and verify Git HEAD/status
+before invocation. For example, in PowerShell (replace the placeholders
+with the verified clean worktree and its full commit SHA):
 
-    .\workspace.bat -- -B -m aegisub_ai.v2.wl06_baseline --owner-approved --out outputs/roadmap177/wl06/run-v1
+    $source = 'F:\aegisub-ai\outputs\roadmap177\<worktree>\worktree'
+    $sha = '<40-character lowercase Git commit>'
+    $bootstrap = "import runpy,sys; from pathlib import Path; source=Path(sys.argv.pop(1)).resolve(); sys.path.insert(0,str(source)); runpy.run_module('aegisub_ai.v2.wl06_baseline',run_name='__main__')"
+    .\workspace.bat -- -I -B -c $bootstrap $source --source-root $source --source-sha $sha --owner-approved --out outputs/roadmap177/wl06/run-v1
+
+The runner requires source to resolve below outputs/roadmap177, not
+the primary workspace; Git worktree root, HEAD and clean status must
+match before parent/each child inference and post-run aggregation.
+The child bootstrap independently checks the isolated source before
+importing, uses Python -I to exclude inherited PYTHONPATH and cwd, and
+imports the same pinned source. Data/model paths stay relative to the
+primary workspace; no checkout or owner branch changes are needed.
 
 The flag records explicit permission and is not authority by itself.
 Use a fresh exclusive output directory, review the aggregate and all
@@ -57,7 +73,7 @@ A preflight-only command validates the registered reference schema,
 local scope, asset hashes, offline cache and protocol imports without
 starting inference, and prints only a readiness count:
 
-    .\workspace.bat -- -B -m aegisub_ai.v2.wl06_baseline --owner-approved --preflight-only
+    .\workspace.bat -- -I -B -c $bootstrap $source --source-root $source --source-sha $sha --owner-approved --preflight-only
 
 It reads approved local receipts and staged WAV bytes for identity verification,
 so run only under the same explicit scope. No new files or attempts.

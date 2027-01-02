@@ -40,3 +40,29 @@ class WL06Tests(unittest.TestCase):
     def test_path_escape(self):
         root=Path.cwd()
         with self.assertRaises(ValueError):local(root,"../outside.wav")
+    def test_source_receipt_and_explicit_command(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from aegisub_ai.v2.wl06_baseline import source_receipt,source_command,SOURCE_BOOTSTRAP
+        root=Path.cwd().resolve()
+        source=root/"outputs/roadmap177/wl06-test/worktree"
+        commit="a"*40
+        def git(command,**kwargs):
+            self.assertEqual(command[:3],["git","-C",str(source)])
+            output={("rev-parse","--show-toplevel"):str(source),
+                    ("rev-parse","HEAD"):commit,
+                    ("status","--porcelain","--untracked-files=all"):""}[tuple(command[3:])]
+            return SimpleNamespace(stdout=output)
+        with patch.object(Path,"is_file",return_value=True):
+            receipt=source_receipt(root,source,commit,git)
+            self.assertEqual(receipt,{"root":str(source),"sha":commit})
+            command=source_command(receipt,["--child","toy","out","default","assets"])
+            self.assertEqual(command[1:5],["-I","-B","-c",SOURCE_BOOTSTRAP])
+            self.assertIn(str(source),command)
+            self.assertIn(commit,command)
+            with self.assertRaisesRegex(ValueError,"source_sha_changed"):
+                source_receipt(root,source,"b"*40,git)
+        with self.assertRaises(ValueError):
+            source_receipt(root,root.parent,commit,git)
+        with self.assertRaisesRegex(ValueError,"isolated_source_required"):
+            source_receipt(root,root,commit,git)

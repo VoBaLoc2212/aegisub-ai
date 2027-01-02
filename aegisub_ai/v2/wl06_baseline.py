@@ -4,6 +4,7 @@ from contextlib import ExitStack
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -33,6 +34,61 @@ def local(root, path):
     p=(root/p if not p.is_absolute() else p).resolve()
     require(p.is_relative_to(root.resolve()), "external_path")
     return p
+
+# -I excludes cwd and inherited PYTHONPATH; only the verified worktree is
+# inserted ahead of the installed environment's standard site-packages.
+SOURCE_BOOTSTRAP = """import os,re,runpy,subprocess,sys
+from pathlib import Path
+root=Path.cwd().resolve()
+source=Path(sys.argv.pop(1)).resolve()
+expected=sys.argv[sys.argv.index("--source-sha")+1]
+if not source.is_relative_to(root/"outputs/roadmap177") or not re.fullmatch("[0-9a-f]{40}",expected):
+    raise SystemExit("isolated_source_required")
+env={k:v for k,v in os.environ.items() if not k.upper().startswith("GIT_")}
+env.update(GIT_OPTIONAL_LOCKS="0",GIT_TERMINAL_PROMPT="0")
+def git(*args):
+    return subprocess.run(["git","-C",str(source),*args],env=env,check=True,capture_output=True,text=True).stdout.strip()
+if Path(git("rev-parse","--show-toplevel")).resolve()!=source or git("rev-parse","HEAD")!=expected or git("status","--porcelain","--untracked-files=all"):
+    raise SystemExit("source_receipt_invalid")
+sys.path.insert(0,str(source))
+runpy.run_module("aegisub_ai.v2.wl06_baseline",run_name="__main__")
+"""
+
+def source_receipt(root, source, expected_sha, git_run=subprocess.run):
+    root=Path(root).resolve()
+    source=local(root,source)
+    require(source.is_relative_to(root/"outputs/roadmap177") and source!=root,
+            "isolated_source_required")
+    require(isinstance(expected_sha,str) and re.fullmatch("[0-9a-f]{40}",expected_sha),
+            "source_sha_required")
+    # Git environment overrides can redirect a worktree lookup; do not inherit
+    # them. No mutations or fetches are performed by any of these checks.
+    env={k:v for k,v in os.environ.items() if not k.upper().startswith("GIT_")}
+    env.update(GIT_OPTIONAL_LOCKS="0",GIT_TERMINAL_PROMPT="0")
+    def git(*args):
+        result=git_run(["git","-C",str(source),*args],env=env,check=True,
+                       capture_output=True,text=True)
+        return result.stdout.strip()
+    require(Path(git("rev-parse","--show-toplevel")).resolve()==source,
+            "source_not_worktree_root")
+    require(git("rev-parse","HEAD")==expected_sha,"source_sha_changed")
+    require(not git("status","--porcelain","--untracked-files=all"),
+            "source_dirty")
+    require(local(source,"aegisub_ai/v2/wl06_baseline.py").is_file(),
+            "source_runner_missing")
+    return {"root":str(source),"sha":expected_sha}
+
+def verify_loaded_source(receipt):
+    source=Path(receipt["root"])
+    require(Path(__file__).resolve()==source/"aegisub_ai/v2/wl06_baseline.py",
+            "wrong_runner_import")
+    import aegisub_ai
+    require(Path(aegisub_ai.__file__).resolve()==source/"aegisub_ai/__init__.py",
+            "wrong_package_import")
+
+def source_command(receipt,args):
+    return [sys.executable,"-I","-B","-c",SOURCE_BOOTSTRAP,receipt["root"],
+            "--source-root",receipt["root"],"--source-sha",receipt["sha"],*args]
 
 def read(path):
     return json.loads(path.read_text(encoding="utf8"))
@@ -159,7 +215,7 @@ def child(root,payload_path,out,condition,assets):
         result,parity=inference(payload,condition,align.run,normalize_lyrics,unavailable)
     write(out,{"result":result,"branch_match":parity})
 
-def audit_run(root,out):
+def audit_run(root,out,source):
     from . import wl07_scoring as score
     p,cohort,split,plan,payload=read_scope(root)
     require(shutil.disk_usage(root).free>=MIN_FREE,"disk_budget")
@@ -172,7 +228,7 @@ def audit_run(root,out):
     require(not out.exists(),"exclusive_run")
     out.mkdir(parents=True)
     write(out/"private-plan.json",{"schema":SCHEMA,"cohort":cohort,"split":split,
-          "plan":plan,"assets":assets,"protocols":protocols,"device":"cpu","timeout_s":TIMEOUT_S})
+          "plan":plan,"assets":assets,"protocols":protocols,"device":"cpu","timeout_s":TIMEOUT_S,"source":source})
     # Evaluator registers exact references before results exist. Delete its in-memory
     # rows before child invocation; each child only receives the target-blind packet.
     refs=read(p/"private-references.json")
@@ -193,8 +249,9 @@ def audit_run(root,out):
             request=out/f"input-{n}.json"; result=out/f"result-{n}.json"
             write(request,payload[row["id"]]); t=time.perf_counter_ns()
             try:
-                command=[sys.executable,"-B","-m","aegisub_ai.v2.wl06_baseline","--child",
-                         str(request),str(result),row["condition"],str(out/"private-assets.json"),"--owner-approved"]
+                require(source_receipt(root,source["root"],source["sha"])==source,"source_changed")
+                command=source_command(source,["--child",str(request),str(result),row["condition"],
+                         str(out/"private-assets.json"),"--owner-approved"])
                 proc=subprocess.run(command,cwd=root,timeout=TIMEOUT_S,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
                 entry["status"]="failed"
                 if proc.returncode==0 and result.is_file():
@@ -209,6 +266,7 @@ def audit_run(root,out):
             if row["phase"]=="pilot" and entry["status"]!="ok":
                 pilot_ok=False
         outcomes.append(entry);write(out/"private-attempts.json",outcomes)
+    require(source_receipt(root,source["root"],source["sha"])==source,"source_changed")
     require(pin_assets(root)==assets,"assets_changed_during_run")
     require(cohort==__import__("aegisub_ai.v2.wl02_historical",fromlist=["cohort_receipt"]).cohort_receipt(p),"cohort_changed_during_run")
     refs=read(p/"private-references.json")
@@ -249,9 +307,13 @@ def main():
     a.add_argument("--out",type=Path)
     a.add_argument("--preflight-only",action="store_true")
     a.add_argument("--child",nargs=4)
+    a.add_argument("--source-root",type=Path,required=True)
+    a.add_argument("--source-sha",required=True)
     args=a.parse_args()
     root=Path.cwd().resolve()
     require(os.environ.get("HF_HUB_OFFLINE")=="1" and os.environ.get("TRANSFORMERS_OFFLINE")=="1","offline_required")
+    source=source_receipt(root,args.source_root,args.source_sha)
+    verify_loaded_source(source)
     if args.child:
         require(args.owner_approved,"explicit_scope_required")
         req,out,condition,plan=args.child
@@ -273,7 +335,7 @@ def main():
     require(args.out is not None,"explicit_output_required")
     out=local(root,args.out)
     require(out.is_relative_to(root/"outputs/roadmap177/wl06"),"exclusive_local_output")
-    audit_run(root,out)
+    audit_run(root,out,source)
 
 if __name__=="__main__":
     main()
