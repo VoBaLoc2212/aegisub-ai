@@ -1,0 +1,100 @@
+{
+  "component_exposure_counts": {
+    "base_encoder": {
+      "unknown": 107
+    },
+    "duration": {
+      "unknown": 107
+    },
+    "historical_boundary43": {
+      "in_sample": 107
+    },
+    "historical_control100": {
+      "in_sample": 99,
+      "unknown": 8
+    },
+    "historical_expanded108": {
+      "in_sample": 107
+    },
+    "historical_v3": {
+      "unknown": 107
+    },
+    "onset": {
+      "unknown": 107
+    },
+    "small_encoder": {
+      "unknown": 107
+    },
+    "timing_v2": {
+      "unknown": 107
+    }
+  },
+  "condition_exposure_counts": {
+    "default": {
+      "unknown": 107
+    },
+    "enhancement_unavailable": {
+      "unknown": 107
+    },
+    "fusion_off": {
+      "unknown": 107
+    }
+  },
+  "declared_binding_match": true,
+  "evidence": "metadata_only",
+  "fits": 0,
+  "fold_counts": [
+    {
+      "fold": 0,
+      "group_count": 21,
+      "pairs": 22,
+      "recognition_only_pairs": 0,
+      "timing_pairs": 22
+    },
+    {
+      "fold": 1,
+      "group_count": 21,
+      "pairs": 22,
+      "recognition_only_pairs": 0,
+      "timing_pairs": 22
+    },
+    {
+      "fold": 2,
+      "group_count": 21,
+      "pairs": 22,
+      "recognition_only_pairs": 0,
+      "timing_pairs": 22
+    },
+    {
+      "fold": 3,
+      "group_count": 20,
+      "pairs": 21,
+      "recognition_only_pairs": 0,
+      "timing_pairs": 21
+    },
+    {
+      "fold": 4,
+      "group_count": 21,
+      "pairs": 21,
+      "recognition_only_pairs": 1,
+      "timing_pairs": 20
+    }
+  ],
+  "frozen_identities": 12,
+  "frozen_scores": 0,
+  "historical_registration_verified": true,
+  "independent_rows": 0,
+  "installed_bytes_checked": false,
+  "operational_admitted": 0,
+  "payload_reads": 0,
+  "pilot_candidate_rows": 2,
+  "pilot_families": 2,
+  "protected_identity_receipts_verified": true,
+  "recognition_only_excluded": 1,
+  "schema": "wl03-exposure-v1",
+  "timed_candidates": 107,
+  "timed_families": 103,
+  "train_families": 104,
+  "train_pairs": 108,
+  "validation_identities": 12
+}
