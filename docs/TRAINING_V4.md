@@ -97,11 +97,27 @@ workspace.bat --cuda -- -m aegisub_ai.lyrics.v4_train --output outputs\training-
 workspace.bat --cuda -- -m aegisub_ai.lyrics.v4_pipeline evaluate --run outputs\training-v4\run-next
 ```
 
-The evaluation command resumes a completed candidate's missing evaluation
-stages; existing frozen reports are never overwritten. A failed validation
-does not silently open the test partition. A separately labeled diagnostic
-may evaluate one frozen failed-gate setting with explicit option
-`--diagnostic-failed-validation`; it cannot authorize promotion.
+The evaluation command resumes a completed candidate's missing validation
+stage only if it has no previous validation/test evidence. Existing frozen
+reports are never overwritten. Cached test results are accepted only if the
+current evaluator source fingerprints, model, validation report, lock,
+report lock digest and recorded artifact identities agree. The existing
+aggregate counters must also support the stated release decision.
+The legacy `test-summary.json` filename is accepted only with the same proof;
+conflicting reports and summaries without provenance fail closed.
+
+The registry clears any previous positive release eligibility before
+verification. A fresh validation in the same invocation can still lead to
+the first eligible test under the original contract. An existing validation
+lock with missing or invalid test evidence will **not** automatically rerun
+the frozen test; review the evidence separately. Raw historical report flags
+displayed by status/report are not independently verified release decisions.
+A failed validation does not silently open the test partition. A separately
+labeled diagnostic may evaluate one frozen failed-gate setting with explicit
+option `--diagnostic-failed-validation`; it cannot authorize promotion.
+
+See [ADR 0244](adr/0244-verify-cached-v4-evidence.md). Verification uses
+recorded evidence and aggregate gate arithmetic, not a fresh scoring run.
 
 To resume a verified previous checkpoint from a new directory:
 
