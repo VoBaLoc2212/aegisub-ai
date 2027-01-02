@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 from .features import EXPANDED, MODEL, PILOT, prepare
+from ..recognize import MAX_AUDIO_TRACK
 
 
 def main():
@@ -50,7 +51,7 @@ def main():
                 p.add_argument("--no-phrase-end", action="store_true")
                 p.add_argument("--no-duration", action="store_true")
                 p.add_argument("--no-lyrics-refinement", action="store_true")
-            p.add_argument("--track", type=int, default=0)
+            p.add_argument("--track", type=int, choices=range(MAX_AUDIO_TRACK + 1), default=0, metavar="0..100")
             p.add_argument("--tag", choices=["k", "kf", "off"], default="k")
             p.add_argument("-o", "--output", type=Path, required=True)
     args = parser.parse_args()

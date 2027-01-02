@@ -9,6 +9,7 @@ import torch
 
 from ..backend.manager import ComputeLock
 from ..checkpoints import evaluation_split, label_digest, save_json, sha256
+from ..recognize import MAX_AUDIO_TRACK
 from ..v2.features import inventory
 from ..v2.network import labels
 from ..workspace_guard import inside, PROJECT
@@ -94,7 +95,7 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--media", type=Path)
     group.add_argument("--test", action="store_true")
-    parser.add_argument("--track", type=int, default=0)
+    parser.add_argument("--track", type=int, choices=range(MAX_AUDIO_TRACK + 1), default=0, metavar="0..100")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     destination = inside(PROJECT, args.output)

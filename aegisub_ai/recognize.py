@@ -9,15 +9,52 @@ from pathlib import Path
 import numpy as np
 
 
-def decode(path, track=0, vocals=False):
-    path = Path(path).resolve(strict=True)
-    if not path.is_file() or track < 0:
-        raise ValueError("Kiểm tra lại tệp và số thứ tự kênh âm thanh.")
+# This is the product/API stream-index contract, not a caller-supplied FFmpeg
+# stream-specifier grammar. The command receives only a server-owned literal
+# selector from this finite table. No conversion or interpolation of the
+# supplied object is used to construct a command argument.
+MAX_AUDIO_TRACK = 100
+_AUDIO_STREAM_SELECTORS = tuple("0:a:" + str(index) for index in range(MAX_AUDIO_TRACK + 1))
+
+
+def audio_stream_selector(track):
+    # bool, float, strings and int subclasses with custom behavior are not
+    # valid Python API selectors. HTTP/CLI parsing yields ordinary integers.
+    if type(track) is not int or not 0 <= track <= MAX_AUDIO_TRACK:
+        raise ValueError("Audio track must be an integer from 0 to 100.")
+    return _AUDIO_STREAM_SELECTORS[track]
+
+
+def ffmpeg_executable():
+    # Resolve the locally installed dependency, not a caller-supplied binary.
     ff = shutil.which("ffmpeg")
     if not ff:
         import imageio_ffmpeg
 
         ff = imageio_ffmpeg.get_ffmpeg_exe()
+    # The imageio fallback may return a command name rather than a path.
+    # Never launch a Windows .bat/.cmd file via CreateProcess/shell fallback.
+    executable = Path(ff)
+    if not executable.is_absolute():
+        ff = shutil.which(str(executable))
+        if not ff:
+            raise ValueError("Local FFmpeg is unavailable.")
+        executable = Path(ff)
+    try:
+        executable = executable.resolve(strict=True)
+    except (OSError, RuntimeError):
+        raise ValueError("Local FFmpeg is unavailable.") from None
+    if not executable.is_file() or (os.name == "nt" and executable.suffix.lower() != ".exe"):
+        raise ValueError("Local FFmpeg executable is invalid.")
+    return str(executable)
+
+
+def decode(path, track=0, vocals=False):
+    stream = audio_stream_selector(track)
+    path = Path(path).resolve(strict=True)
+    if not path.is_file():
+        raise ValueError("Kiểm tra lại tệp và số thứ tự kênh âm thanh.")
+    ff = ffmpeg_executable()
     # first_pts accounts for audio streams that start later than the video.
     rate, channels = ("44100", "2") if vocals else ("16000", "1")
     args = [
@@ -30,7 +67,7 @@ def decode(path, track=0, vocals=False):
         "-i",
         str(path),
         "-map",
-        f"0:a:{track}",
+        stream,
         "-vn",
         "-sn",
         "-dn",
@@ -44,7 +81,7 @@ def decode(path, track=0, vocals=False):
         "f32le",
         "pipe:1",
     ]
-    run = subprocess.run(args, capture_output=True, check=False)
+    run = subprocess.run(args, capture_output=True, check=False, shell=False)
     if run.returncode or not run.stdout:
         detail = run.stderr.decode(errors="replace")[-380:]
         raise ValueError(
