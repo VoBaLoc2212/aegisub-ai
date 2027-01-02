@@ -343,7 +343,7 @@ function updatePlaybackPosition(force=false){
   if(force||bucket!==playbackDrawBucket){playbackDrawBucket=bucket;drawTimeline()}
 }
 function rowCell(tr,v,cls){const td=el("td",v,cls);tr.append(td);return td}
-function renderRows(){const body=$("lineRows");resetPlaybackRows();body.replaceChildren();if(!state.result)return;const search=$("searchLines").value.trim().toLowerCase();let shown=0;state.result.lines.forEach((line,i)=>{if($("onlyCheck").checked&&!line.review)return;if(search&&!line.text.toLowerCase().includes(search))return;shown++;const tr=el("tr");tr.dataset.index=String(i);tr.tabIndex=0;if(i===state.selectedLine)tr.classList.add("selected");const number=rowCell(tr,i+1);const pointer=el("span","▸","playback-row-indicator");pointer.title=manualLabel("Vị trí phát hiện tại","Current playback position");pointer.setAttribute("role","img");pointer.setAttribute("aria-label",pointer.title);pointer.setAttribute("aria-hidden","true");number.prepend(pointer);playbackVisibleRows.set(i,{row:tr,pointer});if(editKaraokeSummary(line).karaoke)number.append(editKaraokeMark(line));rowCell(tr,formatTime(line.start));rowCell(tr,formatTime(line.end));rowCell(tr,line.text).dir="auto";const review=rowCell(tr,"");if(line.review)review.append(el("span","CHECK","badge warn"));else if(line.edited)review.append(el("span","EDITED","badge edited"));else review.append(el("span","OK","badge"));if(line.recovered)review.append(el("span","+" ,"badge recover"));const c=rowCell(tr,Number.isFinite(line.confidence)?Math.round(line.confidence*100)+"%":"—","confidence-number");c.title=tx("table.confidence_tooltip",{},"Ước lượng xác suất ít nhất 90% đơn vị khớp lời và onset ±100 ms. Không phải độ đúng tuyệt đối.");tr.addEventListener("click",()=>selectLine(i,true));tr.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectLine(i,true)}});body.append(tr)});$("filteredCount").textContent=tx("search.count",{shown,total:state.result.lines.length},"{shown}/{total} câu");$("noMatches").hidden=shown!==0;updatePlaybackRows(currentMediaPosition(state.player))}
+function renderRows(){const body=$("lineRows");resetPlaybackRows();body.replaceChildren();if(!state.result)return;const search=$("searchLines").value.trim().toLowerCase();let shown=0;state.result.lines.forEach((line,i)=>{if($("onlyCheck").checked&&!line.review)return;if(search&&!line.text.toLowerCase().includes(search))return;shown++;const tr=el("tr");tr.dataset.index=String(i);tr.tabIndex=0;if(i===state.selectedLine)tr.classList.add("selected");const number=rowCell(tr,i+1);const pointer=el("span","▸","playback-row-indicator");pointer.title=manualLabel("Vị trí phát hiện tại","Current playback position");pointer.setAttribute("role","img");pointer.setAttribute("aria-label",pointer.title);pointer.setAttribute("aria-hidden","true");number.prepend(pointer);playbackVisibleRows.set(i,{row:tr,pointer});if(editKaraokeSummary(line).karaoke)number.append(editKaraokeMark(line));rowCell(tr,formatTime(line.start));rowCell(tr,formatTime(line.end));editMarkedLyrics(rowCell(tr,""),line).dir="auto";const review=rowCell(tr,"");if(line.review)review.append(el("span","CHECK","badge warn"));else if(line.edited)review.append(el("span","EDITED","badge edited"));else review.append(el("span","OK","badge"));if(line.recovered)review.append(el("span","+" ,"badge recover"));const c=rowCell(tr,Number.isFinite(line.confidence)?Math.round(line.confidence*100)+"%":"—","confidence-number");c.title=tx("table.confidence_tooltip",{},"Ước lượng xác suất ít nhất 90% đơn vị khớp lời và onset ±100 ms. Không phải độ đúng tuyệt đối.");tr.addEventListener("click",()=>selectLine(i,true));tr.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectLine(i,true)}});body.append(tr)});$("filteredCount").textContent=tx("search.count",{shown,total:state.result.lines.length},"{shown}/{total} câu");$("noMatches").hidden=shown!==0;updatePlaybackRows(currentMediaPosition(state.player))}
 function selectLine(i,seek){const line=state.result?.lines[i];if(!line)return;state.audition=null;state.selectedLine=i;updateRetryButtons();document.querySelectorAll("#lineRows tr").forEach(tr=>tr.classList.toggle("selected",Number(tr.dataset.index)===i));const out=$("lineDetail");out.replaceChildren();out.append(el("b",tx("table.line_detail",{index:i+1,start:formatTime(line.start),end:formatTime(line.end)},"Câu {index} · {start} – {end}")));if(line.review){out.append(el("p","CHECK: "+(line.review_reasons||[]).map(x=>reasonNames[x]||x).join(" · ")))}if(line.edited&&!line.review)out.append(el("p",manualLabel("EDITED · Đã chỉnh sửa thủ công","EDITED · Manually corrected")));if(Number.isFinite(line.confidence))out.append(el("p",tx("table.calibrated_confidence",{percent:Math.round(line.confidence*100)},"Confidence hiệu chỉnh: {percent}%")));const units=el("div",undefined,"units");for(const w of line.words||[]){const item=el("span",undefined,"unit");item.append(el("b",w.text),el("small",Math.round((w.end-w.start)*10)+" ms"));units.append(item)}out.append(units);if(seek){seekTo(line.start);if(state.player){state.player.play().catch(()=>{})}}else updateCaption()}
 function duration(){return state.result?.duration||Math.round((Number.isFinite(state.player?.duration)?state.player.duration:0)*100)}
 function seekTo(cs){state.playhead=Math.max(0,cs);if(state.player&&Number.isFinite(state.player.duration)){state.player.currentTime=Math.min(state.player.duration,state.playhead/100)}updatePlayback()}
@@ -831,6 +831,58 @@ function editKaraokeSummary(line){
   const words=line?.words||[],karaoke=words.length>0&&!words.some(w=>w.plain),rests=karaoke?words.filter(editIsRest).length:0;
   return {karaoke,spoken:karaoke?words.length-rests:0,rests};
 }
+// Display-only notes mark each actual timed unit, including authored rests.
+// Empty timing gaps remain in the tag editor, not in the lyric text.
+function editMarkedLyrics(cell,line){
+  if(!editKaraokeSummary(line).karaoke||line.words.map(w=>w.text).join("").trim()!==line.text.trim()){
+    cell.textContent=line.text;return cell;
+  }
+  cell.textContent="";
+  for(const w of line.words){
+    const mark=el("span","♪","karaoke-unit-marker");
+    mark.setAttribute("aria-hidden","true");
+    cell.append(mark,document.createTextNode(w.text));
+  }
+  cell.setAttribute("aria-label",line.text);
+  return cell;
+}
+function editTaggedText(line,mode="k"){
+  // A plain fallback avoids changing unsupported literal override characters.
+  if(!editKaraokeSummary(line).karaoke||!editValid(line)||
+     line.words.some(w=>/[{}\\\r\n\t]/.test(w.text)))return line.text;
+  let pos=line.start,text="";
+  for(const w of line.words){
+    if(w.start>pos)text+="{\\k"+(w.start-pos)+"}";
+    text+="{\\"+(mode==="kf"?"kf":"k")+(w.end-w.start)+"}"+w.text;
+    pos=w.end;
+  }
+  if(pos<line.end)text+="{\\k"+(line.end-pos)+"}";
+  return text;
+}
+function editParseTaggedText(line,raw){
+  if(!/^(?:\{\\(?:kf|k)\d+\}[^{}\\\r\n\t]*)+$/.test(raw))return null;
+  let pos=line.start,text="";const words=[];
+  for(const m of raw.matchAll(/\{\\(?:kf|k)(\d+)\}([^{}\\\r\n\t]*)/g)){
+    const duration=Number(m[1]),end=pos+duration;
+    if(!Number.isSafeInteger(duration)||duration<1||end>line.end)return null;
+    if(m[2]){const w={text:m[2],start:pos,end};if(editIsRest(w))w.rest=true;words.push(w)}
+    text+=m[2];pos=end;
+  }
+  const next={...line,text,words};
+  return pos===line.end&&words.length&&editValid(next)?next:null;
+}
+function editTaggedCaret(raw,offset){
+  // Convert a raw editor caret to an ordinary lyric offset. A caret
+  // inside an override itself has no unambiguous text split position.
+  let n=0,pos=0;
+  for(const m of raw.matchAll(/\{\\(?:kf|k)\d+\}/g)){
+    if(offset<=m.index)return n+offset-pos;
+    n+=m.index-pos;
+    if(offset<m.index+m[0].length)return null;
+    pos=m.index+m[0].length;
+  }
+  return n+offset-pos;
+}
 function editKaraokeMark(line,withCount=false){
   const k=editKaraokeSummary(line),mark=el("span",k.karaoke?"♪"+(withCount?" "+k.spoken:""):"—","karaoke-row-mark"+(k.karaoke?" is-karaoke":""));
   mark.title=k.karaoke?manualLabel("Có karaoke (\\k / \\kf): ","Karaoke (\\k / \\kf): ")+k.spoken+
@@ -1169,6 +1221,10 @@ async function openManual(fromJob){
   let lines=rows,idx=Math.max(0,fromJob?state.selectedLine:0), draft,dirty=false,pending=false;
   let undo=[],redo=[],url="",peaks=null,span=800,left=0,right=800,drag=null,limit=null,frame=0,stopTimer=0,token=0;
   let selectedUnit=-1,splitSession=null,pendingOperation=false,waveClick=null;
+  let tagInvalid=false,lastEditorModel="",pendingBeforeInvalid=false;
+  function editorModel(){return editTaggedText(draft,q("Mode").value)}
+  function syncEditor(force=false){if(!draft)return;const model=editorModel();if(force||!tagInvalid&&model!==lastEditorModel){if(editor.value!==model)editor.value=model;lastEditorModel=model;tagInvalid=false;editor.removeAttribute("aria-invalid")}editor.classList.toggle("karaoke-tagged",editKaraokeSummary(draft).karaoke)}
+  function invalidTags(){hint(t("Kiểm tra tag karaoke và tổng centisecond phải bằng thời lượng câu.","Check karaoke tags; total centiseconds must equal the line duration."),"error")}
   let waveformFile=null,waveRequest=null,waveDuration=0,explicitZoom=false,waveGain=1;
   const blank=at=>({start:at,end:at+250,text:"",words:[],review:false});
   const clock=()=>Math.round(media.currentTime*100)||0;
@@ -1200,6 +1256,7 @@ async function openManual(fromJob){
     grid();fields();units();paint();
   }
   async function commit(){
+    if(tagInvalid){invalidTags();return false}
     if(!requireNoSplit())return false;
     if(!pending)return true;
     if(!draft.text.trim()&&!lines.length){pending=false;return true}
@@ -1225,9 +1282,10 @@ async function openManual(fromJob){
       const tr=el("tr");tr.tabIndex=0;tr.dataset.row=i;
       if(idx===i)tr.classList.add("active");
       if(!editValid(l)||durationInvalid(l)||i&&l.start<lines[i-1].end)tr.classList.add("warn");
-      for(const value of [i+1,editStamp(l.start),editStamp(l.end),((l.end-l.start)/100).toFixed(2),l.text]){
+      for(const value of [i+1,editStamp(l.start),editStamp(l.end),((l.end-l.start)/100).toFixed(2)]){
         const td=el("td",value);td.dir="auto";tr.append(td);
       }
+      const lyricCell=editMarkedLyrics(el("td"),l);lyricCell.dir="auto";tr.append(lyricCell);
       const cell=el("td",undefined,"me-kara-cell"),mark=editKaraokeMark(l,true);
       mark.classList.add("me-kara-mark");cell.append(mark);
       if(i===idx&&splitSession){
@@ -1255,7 +1313,7 @@ async function openManual(fromJob){
     draft=structuredClone(lines[idx]||blank(0));
     if(!lines.length&&length())draft.end=Math.min(length(),draft.end);
     if(!lines.length){q("Status").textContent=t("Nhập lời đầu tiên","Enter the first lyric");}
-    editor.value=draft.text;q("Check").checked=draft.review;
+    syncEditor(true);q("Check").checked=draft.review;
     if(lines.length)q("Status").textContent=(dirty?t("Chưa lưu","Unsaved"):t("Bản cục bộ","Local copy"))+" · "+(idx+1);
     hint(help);grid();fields();units();center();
     q("Rows").querySelector(".active")?.scrollIntoView({block:"nearest"});
@@ -1269,6 +1327,7 @@ async function openManual(fromJob){
   }
   function karaokeDraft(){return splitSession?.working||draft}
   function requireNoSplit(){
+    if(tagInvalid){invalidTags();return false}
     if(!splitSession)return true;
     hint(t("Đang tách và căn karaoke. Nhấn ✓ để lưu cả hai, hoặc ✕ để hủy.","Karaoke split and timing draft is open. ✓ saves both, ✕ cancels both."),"error");
     return false;
@@ -1428,7 +1487,15 @@ async function openManual(fromJob){
   q("MarkB").onclick=()=>{if(retime(draft.start,clock())){units();center()}};
   let originalWords;
   editor.oninput=()=>{
-    if(!requireNoSplit()){editor.value=draft.text;return}
+    if(splitSession){syncEditor(true);return}
+    if(/\\(?:kf|k)|\{\\/.test(editor.value)){
+      const next=editParseTaggedText(draft,editor.value);
+      if(!next){if(!tagInvalid)pendingBeforeInvalid=pending;tagInvalid=true;editor.setAttribute("aria-invalid","true");changed();invalidTags();return}
+      tagInvalid=false;editor.removeAttribute("aria-invalid");
+      if(editor.value===editorModel()){lastEditorModel=editorModel();return}
+      draft=next;originalWords=null;selectedUnit=-1;pendingOperation=false;lastEditorModel=editorModel();changed();units();paint();return;
+    }
+    tagInvalid=false;editor.removeAttribute("aria-invalid");
     splitSession=null;selectedUnit=-1;pendingOperation=false;
     if(!originalWords)originalWords=draft.words.map(w=>({...w}));
     draft.text=editor.value.replace(/[\r\n]+/g," ");
@@ -1439,8 +1506,9 @@ async function openManual(fromJob){
       draft.words=parts.length===originalWords.length?parts.map((w,i)=>({...originalWords[i],text:w.text})):[];
       if(originalWords.length&&!draft.words.length)hint(t("Số từ đã đổi. Chọn Tách từ để căn lại hoặc giữ phụ đề thường.","Word count changed. Split again for karaoke or keep plain text."));
     }
-    changed();units();paint();
+    lastEditorModel=editorModel();changed();units();paint();
   };
+  editor.onblur=()=>{if(!tagInvalid)syncEditor(true)};
   q("Check").onchange=()=>{if(!requireNoSplit()){q("Check").checked=draft.review;return}draft.review=q("Check").checked;changed()};
   q("Plain").onclick=async()=>{
     if(!requireNoSplit()||!draft.words.length)return;
@@ -1448,6 +1516,7 @@ async function openManual(fromJob){
     const before=draftSnapshot();clearPlayback();media.pause();splitSession=null;draft.words=[];originalWords=null;selectedUnit=-1;finishDraft(before);
   };
   q("Words").onclick=()=>{
+    if(tagInvalid){invalidTags();return}
     if(splitSession){q("Units").querySelector(".me-split-strip")?.focus({preventScroll:true});return}
     if(!draft.text.trim()){hint(t("Nhập lời trước khi tách âm.","Enter lyrics before splitting units."),"error");return}
     const session=editKaraokeSession(draft);
@@ -1465,7 +1534,7 @@ async function openManual(fromJob){
     if(!splitSession)return;
     const session=splitSession,next=session.working;
     if(!editValid(next)||durationInvalid(next)){hint(t("Karaoke chưa hợp lệ. Chỉnh timing hoặc hủy.","Invalid karaoke draft. Adjust timing or cancel."),"error");return}
-    clearPlayback();media.pause();draft=structuredClone(next);editor.value=draft.text;splitSession=null;originalWords=null;
+    clearPlayback();media.pause();draft=structuredClone(next);syncEditor(true);splitSession=null;originalWords=null;
     sessionControls(false);finishDraft(session.before);
     hint(t("Đã lưu cả cách chia âm và timing karaoke.","Applied both karaoke splits and timing."),"success");
   };
@@ -1516,7 +1585,8 @@ async function openManual(fromJob){
     replace(idx,2,[editCommittedLine(previous,merged)]);
   };
   q("Split").onclick=async()=>{
-    const cut=editor.selectionStart;
+    const cut=editKaraokeSummary(draft).karaoke?editTaggedCaret(editor.value,editor.selectionStart):editor.selectionStart;
+    if(cut===null){hint(t("Đặt con trỏ trong lời, không phải tag.","Place the caret in lyrics, not inside a tag."),"error");return}
     if(!await commit()||!lines.length)return;
     const l=lines[idx],a=l.text.slice(0,cut),b=l.text.slice(cut);
     if(!editGraphemes(l.text).some(g=>g.end===cut)||!a.trim()||!b.trim()||l.end-l.start<2){hint(t("Đặt con trỏ giữa hai từ rồi bấm Tách câu.","Put the caret between words before splitting."),"error");return}
@@ -1537,11 +1607,12 @@ async function openManual(fromJob){
     ({lines,idx}=s);savedOrigin=s.origin||"editor";dirty=true;load(false);
     if(s.draft){
       draft=structuredClone(s.draft);pending=!!s.pending;pendingOperation=!!s.pendingOperation;originalWords=s.originalWords;selectedUnit=s.selectedUnit;
-      editor.value=draft.text;q("Check").checked=draft.review;grid();fields();units();center();paint();
+      syncEditor(true);q("Check").checked=draft.review;grid();fields();units();center();paint();
       if(pending)q("Status").textContent=t("Đang chỉnh sửa","Editing");
     }
   }
   function history(back){
+    if(tagInvalid&&back){pending=pendingBeforeInvalid;syncEditor(true);grid();return}
     if(!requireNoSplit())return;
     if(pending&&!pendingOperation&&back){redo.push(draftSnapshot());load(false);return}
     const stack=back?undo:redo;
@@ -1578,6 +1649,7 @@ async function openManual(fromJob){
   }
   function paint(){
     if(!dialog.open)return;
+    syncEditor();
     const now=clock(),working=karaokeDraft();
     q("Clock").textContent=editStamp(now);q("Seek").value=now;
     const line=now>=working.start&&now<working.end?working:lines.find((l,i)=>i!==idx&&now>=l.start&&now<l.end);
@@ -1641,6 +1713,7 @@ async function openManual(fromJob){
   }
   canvas.tabIndex=0;
   canvas.onpointerdown=e=>{
+    if(tagInvalid){invalidTags();return}
     if(e.button!==0||drag||waveClick)return;
     e.preventDefault();canvas.focus({preventScroll:true});
     const h=handle(e);

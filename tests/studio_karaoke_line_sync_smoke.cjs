@@ -36,6 +36,22 @@ try{
  assert.equal(await ev('document.querySelectorAll("#meRows .karaoke-row-mark.is-karaoke").length'),1);
  assert.ok(await ev('document.querySelector("#lineRows .karaoke-row-mark").getAttribute("aria-label").includes("\\\\kf")'));
  report.checks.karaokeOnlyMark=true;
+ assert.equal(await ev('document.querySelectorAll("#lineRows tr:first-child .karaoke-unit-marker").length'),2);
+ assert.equal(await ev('document.querySelectorAll("#meRows tr:first-child .karaoke-unit-marker").length'),2);
+ const originalRaw=await ev('$("meText").value');
+ assert.equal(originalRaw,await ev('editTaggedText(state.editedResult.lines[0],$("meMode").value)'));
+ await ev('$("meText").value="{"+"\\\\k0}bad";$("meText").dispatchEvent(new Event("input",{bubbles:true}));$("meSave").click()');
+ assert.equal(await ev('$("meText").getAttribute("aria-invalid")'),"true");
+ assert.deepEqual(await row(),base);
+ await ev('$("meUndo").click()');
+ assert.equal(await ev('$("meText").value'),originalRaw);
+ const validRaw=await ev('editTaggedText({...state.editedResult.lines[0],words:state.editedResult.lines[0].words.map((w,i)=>({...w,text:i===0?"X ": "Y"})),text:"X Y"},$("meMode").value)');
+ await ev('$("meText").value='+JSON.stringify(validRaw)+';$("meText").dispatchEvent(new Event("input",{bubbles:true}));');
+ await save();assert.equal((await row()).text,"X Y");
+ await ev('$("meUndo").click()');await save();assert.deepEqual(await row(),base);
+ report.checks.taggedEditorAndMarkerTransactions=true;
+ const shot=await cdp("Page.captureScreenshot",{format:"png"});fs.writeFileSync(path.join(dir,"karaoke-tags.png"),Buffer.from(shot.data,"base64"));
+
  await setTime("meA","0:00:00.40");await setTime("meB","0:00:01.70");await save();
  let changed=await row();assert.equal(changed.start,40);assert.equal(changed.end,170);
  assert.equal(changed.words[0].start,40);assert.equal(changed.words[1].end,170);

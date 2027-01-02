@@ -458,6 +458,10 @@ dialog.history-privacy-dialog{width:min(94vw,580px);max-height:90vh;overflow:aut
 /* CL13 read-only aggregate status, same theme and logical RTL layout. */
 .learning-status-dialog button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
+/* Aegisub-style karaoke unit separators are display only. */
+.karaoke-unit-marker{color:var(--accent,#8a72c1);font-size:.95em;margin-inline:1px;user-select:none}
+.manual #meText.karaoke-tagged{font-family:Consolas,monospace;font-size:15px;line-height:1.6}
+.manual #meText[aria-invalid="true"]{outline:2px solid #d44747}
 /* Keep individual launchers available as fallbacks if the hub fails to mount. */
 .learning-hub-ready :is(#historyPrivacy,#reviewActivitySettings,#feedbackDraftSettings,#personalProfile){display:none}
 #learningStatus{border:1px solid var(--blue);color:var(--blue);font-weight:650;white-space:nowrap}
