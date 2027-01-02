@@ -15,10 +15,18 @@ import uvicorn
 from fastapi import FastAPI, Form, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from aegisub_ai.backend.manager import ComputeLock
+from aegisub_ai.desktop_inputs import (
+    TRAIN_MAX_TOTAL_BYTES,
+    RenderRequest,
+    TrainingData,
+    read_training_text,
+    training_form,
+)
 from aegisub_ai.learn import train
 from aegisub_ai.pipeline import export_project, resolve_model
 from aegisub_ai.recognize import MAX_AUDIO_TRACK, recognize
@@ -84,6 +92,8 @@ _TRAIN_MESSAGES = {
     "missing_pair": "Thiếu cặp tệp. Chỉ chọn các cặp .words.json và .ass.",
     "encoding": "Dữ liệu tệp phải dùng mã hóa UTF-8.",
     "json": "Tệp .words.json không phải JSON hợp lệ.",
+    "schema": "Dữ liệu từ hoặc mốc thời gian không hợp lệ.",
+    "format": "Cần tệp .words.json gốc do ứng dụng tạo.",
 }
 _FORM_MESSAGES = {
     "track": "Track âm thanh phải là số nguyên từ 0 đến 100.",
@@ -284,17 +294,16 @@ def align_romaji(
         return karaoke_versions(result, timing_only)
 
 
-class RenderRequest(BaseModel):
-    lines: list[dict] = Field(min_length=1, max_length=10000)
-    karaoke: bool = False
-    tag: Literal["k", "kf"] = "kf"
-
-
 @app.post("/render/ass")
 def render_timed_ass(config: RenderRequest):
     from aegisub_ai.subtitle_export import render_ass
 
-    return {"ass": render_ass(config.lines, karaoke=config.karaoke, tag=config.tag)}
+    return {
+        "ass": render_ass(
+            [line.model_dump() for line in config.lines],
+            karaoke=config.karaoke, tag=config.tag,
+        )
+    }
 
 
 class Settings(BaseModel):
@@ -313,8 +322,17 @@ def export(config: Settings):
 
 
 @app.post("/train")
-def fit(files: list[UploadFile]):
+async def fit(request: Request):
+    form = await training_form(request)
+    try:
+        return await run_in_threadpool(_fit_uploads, form.getlist("files"))
+    finally:
+        await form.close()
+
+
+def _fit_uploads(files):
     inputs = {}
+    remaining = TRAIN_MAX_TOTAL_BYTES
     for f in files:
         if not f.filename:
             raise _TrainInputError("filename")
@@ -322,20 +340,33 @@ def fit(files: list[UploadFile]):
         if name in inputs:
             raise _TrainInputError("duplicate")
         try:
-            inputs[name] = f.file.read().decode("utf-8-sig")
+            inputs[name], size = read_training_text(f.file, remaining)
+            remaining -= size
         except UnicodeDecodeError:
             raise _TrainInputError("encoding") from None
     pairs = []
-    for name, value in inputs.items():
+    for name in list(inputs):
+        if name not in inputs:
+            continue
         if name.endswith(".words.json"):
             target = name[:-11] + ".ass"
             if target not in inputs:
                 raise _TrainInputError("missing_pair")
             try:
-                data = json.loads(value)
-            except json.JSONDecodeError:
+                data = json.loads(inputs.pop(name))
+            except (ValueError, RecursionError):
                 raise _TrainInputError("json") from None
-            pairs.append((name, data, inputs[target]))
+            if (
+                not isinstance(data, dict)
+                or data.get("format") != "aegisub-words-1"
+                or not data.get("words")
+            ):
+                raise _TrainInputError("format")
+            try:
+                TrainingData.model_validate(data)
+            except ValidationError:
+                raise _TrainInputError("schema") from None
+            pairs.append((name, data, inputs.pop(target)))
         elif not name.endswith(".ass") or name[:-4] + ".words.json" not in inputs:
             raise _TrainInputError("missing_pair")
     try:

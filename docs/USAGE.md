@@ -78,6 +78,31 @@ Use this workflow when you already have a pair such as `Rain.words.json` and `Ra
 4. The middle button downloads the profile. The rightmost button applies it immediately. Save the profile if you want to reload it later.
 5. Each run trains a fresh profile from the selected files. Include earlier pairs if you want them to contribute again. Keep the simulated examples out of your real training set.
 
+### Legacy desktop API input limits
+
+The desktop trainer accepts **up to 256 files (128 pairs)**, **8 MiB per
+file**, and **64 MiB of file content total**, in one multipart request.
+Multipart framing and headers have a further 1 MiB wire-budget allowance;
+each part's header names and values are capped at 16 KiB. The server
+enforces the limits while parsing actual received bytes, not just a declared
+Content-Length. Excess count or bytes return HTTP 413. Use fewer complete
+pairs if a request exceeds these limits. Do not upload audio/video to this
+endpoint. It accepts UTF-8 (including BOM) `.words.json` and `.ass` files
+with matching case-insensitive names. Invalid recognition structure, pairing,
+or encoding produces a safe HTTP 400; wrong file field names or nonmultipart requests
+produce a safe HTTP 422.
+
+Desktop re-rendering (`POST /render/ass`) accepts 1–10,000 timed dialogue
+rows with integer centisecond start/end, string text and boolean review flag
+(up to 2,147,483,647 centiseconds). End must exceed start. Karaoke requires
+timed words with string text and boolean plain flag. Units must be in order,
+non-overlapping and contained in their dialogue; adjacent and zero-duration
+units are allowed, as are leading, internal and trailing pauses. Plain
+subtitles may omit words. Independent dialogue rows may overlap. Recognition
+metadata that the renderer does not use is accepted for compatibility.
+Malformed timing is HTTP 422, rather than an internal renderer failure. These
+desktop limits do not change the persistent Studio backend API.
+
 ### What the profile learns
 
 The trainer assigns each recognized word to the reference line containing its midpoint. Adjacent words supply examples of line breaks and words that belong together. A regularized logistic regression model learns from pauses, word lengths, punctuation, energy dips, recognition confidence, and Whisper segment boundaries. The profile also stores median offsets for line starts and ends.
