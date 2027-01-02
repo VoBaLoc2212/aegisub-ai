@@ -24,7 +24,7 @@ rewritten: original filename, size, bytes, upload and export semantics
 remain unchanged. URL lifetimes/revocation, caption/ASS DOM text,
 localization and user editing are untouched.
 
-## Evidence and limits
+## Consequences
 
 The static Node guard checks all equivalent File-to-preview URL sinks.
 The isolated Chrome fixture drives actual file input events on both
