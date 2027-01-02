@@ -175,7 +175,7 @@ async function loadResult(id,seq){
     if(comparison)notify("notice.retry_done",{},"success","Đã generate lại. Hãy so sánh và chọn phương án trước khi áp dụng.");else if(state.job?.params?.operation==="apply_retry")notify("notice.retry_saved",{},"success","Đã lưu bản sửa CHECK riêng. Bản gốc vẫn nguyên vẹn.");else notify("notice.align_done",{},"success","Đã căn timing và lưu kết quả.");
   }catch(e){if(seq===state.seq)notify("error.timeline_load",{detail:e.message},"error","Không tải được timeline: {detail}")}
 }
-function showResult(){const r=state.result;if(!r)return;$("reattachPreview").hidden=!!state.previewFile;$("karaokePreviewControls").hidden=false;$("resultEmpty").hidden=true;$("resultContent").hidden=false;$("resultState").textContent=r.manual_edited?manualLabel("Timeline đã chỉnh sửa","Edited timeline"):tx("result.ready",{},"Đã sẵn sàng xuất");$("previewEmptyResult").hidden=true;const lines=r.lines;$("lineCount").textContent=lines.length;$("unitCount").textContent=lines.reduce((n,l)=>n+(l.words?.length||0),0);$("checkCount").textContent=lines.filter(l=>l.review).length;$("recoveredCount").textContent=lines.filter(l=>l.recovered).length;$("timelineInfo").textContent=tx("timeline.count",{count:lines.length},"{count} câu đã căn");$("durationBadge").textContent=formatTime(r.duration);const chips=$("modelSummary");chips.replaceChildren();for(const [key,name] of [["manual_fusion","Timing+ Onset/Duration"],["refinement","CTC"],["duration_model","Duration"],["onset_model","Onset"],["vad","VAD"],["recovery","Recovery"],["phrase_end","Phrase-end"],["confidence_model",tx("advanced.confidence",{},"Confidence")]]){if(r[key]?.status==="applied")chips.append(el("span",name+" ✓","model-chip"))}if(r.manual_fusion?.status&&r.manual_fusion.status!=="applied"&&r.manual_fusion.status!=="off"){const chip=el("span",(r.manual_fusion.status==='mixed'?tx("result.fusion_partial",{},"Timing+ một phần"):tx("result.fusion_fallback",{},"Timing+ fallback")),"model-chip");chip.title=r.manual_fusion.reason||r.manual_fusion.note||r.manual_fusion.status;chips.append(chip)}const names=new Set(state.job?.result?.artifacts?.map(a=>a.name)||[]);for(const [id,name] of [["exportLyrics","lyrics.txt"],["exportWords","words.json"],["exportResult","result.json"]])$(id).disabled=!r.manual_edited&&!names.has(name);manualButtons();renderRows();updatePlayback();if(lines.length)selectLine(0,false);setupRetry()}
+function showResult(){const r=state.result;if(!r)return;$("reattachPreview").hidden=!!(state.previewFile&&state.player&&!state.player.error);$("karaokePreviewControls").hidden=false;$("resultEmpty").hidden=true;$("resultContent").hidden=false;$("resultState").textContent=r.manual_edited?manualLabel("Timeline đã chỉnh sửa","Edited timeline"):tx("result.ready",{},"Đã sẵn sàng xuất");$("previewEmptyResult").hidden=true;const lines=r.lines;$("lineCount").textContent=lines.length;$("unitCount").textContent=lines.reduce((n,l)=>n+(l.words?.length||0),0);$("checkCount").textContent=lines.filter(l=>l.review).length;$("recoveredCount").textContent=lines.filter(l=>l.recovered).length;$("timelineInfo").textContent=tx("timeline.count",{count:lines.length},"{count} câu đã căn");$("durationBadge").textContent=formatTime(r.duration);const chips=$("modelSummary");chips.replaceChildren();for(const [key,name] of [["manual_fusion","Timing+ Onset/Duration"],["refinement","CTC"],["duration_model","Duration"],["onset_model","Onset"],["vad","VAD"],["recovery","Recovery"],["phrase_end","Phrase-end"],["confidence_model",tx("advanced.confidence",{},"Confidence")]]){if(r[key]?.status==="applied")chips.append(el("span",name+" ✓","model-chip"))}if(r.manual_fusion?.status&&r.manual_fusion.status!=="applied"&&r.manual_fusion.status!=="off"){const chip=el("span",(r.manual_fusion.status==='mixed'?tx("result.fusion_partial",{},"Timing+ một phần"):tx("result.fusion_fallback",{},"Timing+ fallback")),"model-chip");chip.title=r.manual_fusion.reason||r.manual_fusion.note||r.manual_fusion.status;chips.append(chip)}const names=new Set(state.job?.result?.artifacts?.map(a=>a.name)||[]);for(const [id,name] of [["exportLyrics","lyrics.txt"],["exportWords","words.json"],["exportResult","result.json"]])$(id).disabled=!r.manual_edited&&!names.has(name);manualButtons();renderRows();updatePlayback();if(lines.length)selectLine(0,false);setupRetry()}
 function updateRetryButtons(){
   const result=state.result,available=!!result&&!result.manual_edited&&!state.retry&&!state.retryPending&&["align_romaji","auto_romaji"].includes(state.job?.params?.mode);
   $("retrySelected").disabled=!available||!result?.lines[state.selectedLine]?.review;
@@ -452,6 +452,7 @@ function updateTransport(){
   if(!$("mediaTransport"))return;
   const player=state.player,t=transportState(player),seek=$("transportSeek"),full=$("transportFullscreen"),fullscreen=document.fullscreenElement===$("previewPlayer");
   for(const id of ["transportPlay","transportMute","transportVolume"])$(id).disabled=!t.usable;
+  $("reattachPreview").hidden=!state.result||!!(state.previewFile&&player&&!player.error);
   seek.disabled=$("transportBack").disabled=$("transportForward").disabled=!t.duration;
   full.disabled=!(t.usable&&player===$("video")&&$("previewPlayer").requestFullscreen&&document.fullscreenEnabled);
   seek.max=t.duration;seek.value=t.current;seek.style.setProperty("--position",(t.duration?t.current/t.duration*100:0)+"%");
@@ -1177,7 +1178,7 @@ async function openManual(fromJob){
         <label>${end} <input id="meB" dir="ltr" size="11"></label>${btn("MarkB",t("Lấy mốc","Set end")+" ]")}
         <output id="meDuration"></output>
       </div>
-      <textarea id="meText" rows="2" dir="auto" aria-label="${words}" placeholder="${t("Nhập lời câu hát…","Type the lyric line…")}"></textarea>
+      <div class="me-text-wrap"><div id="meTagMirror" dir="auto" aria-hidden="true"></div><textarea id="meText" rows="2" dir="auto" aria-label="${words}" placeholder="${t("Nhập lời câu hát…","Type the lyric line…")}"></textarea></div>
       <div class="me-bar">
         ${btn("Prev","↑")}${btn("Next","↓")}${btn("Apply",t("Áp dụng & tiếp","Apply & next"),"Enter")}
         <label><input id="meCheck" type="checkbox"> CHECK</label>
@@ -1196,6 +1197,23 @@ async function openManual(fromJob){
    <footer id="meHint" class="me-notice" data-kind="info"><span class="me-notice-icon" aria-hidden="true">ⓘ</span><span id="meHintText" role="status" aria-live="polite"></span>${btn("DismissHint",t("Ẩn","Dismiss"))}</footer>`;
   document.body.append(dialog);
   const q=id=>$("me"+id), media=q("Media"),canvas=q("Wave"),editor=q("Text");
+  const mirror=q("TagMirror"); let composing=false;
+  function paintTags(){
+    const value=editor.value, active=!composing&&/\{\\kf?\d+\}/.test(value);
+    editor.classList.toggle("tag-highlight",active);
+    mirror.hidden=!active;
+    if(!active)return;
+    mirror.style.width=editor.clientWidth+"px";mirror.style.height=editor.clientHeight+"px";
+    const parts=value.split(/(\{\\kf?\d+\})/g);
+    mirror.replaceChildren(...parts.map((part,i)=>{
+      if(i%2===0)return document.createTextNode(part);
+      return el("span",part,"me-ass-tag");
+    }),document.createTextNode("\u200b"));
+    mirror.scrollTop=editor.scrollTop;mirror.scrollLeft=editor.scrollLeft;
+  }
+  editor.addEventListener("scroll",()=>{mirror.scrollTop=editor.scrollTop;mirror.scrollLeft=editor.scrollLeft});
+  editor.addEventListener("compositionstart",()=>{composing=true;paintTags()});
+  editor.addEventListener("compositionend",()=>{composing=false;editor.oninput()});
   if(sourceTrack!==null&&sourceTrack>0){
     q("TrackPairingWarning").hidden=false;
     q("TrackPairingWarning").textContent=t("Chưa xác minh track nghe: Generate dùng ordinal ","Unverified audition track: Generate selected ordinal ")+sourceTrack+
@@ -1223,7 +1241,7 @@ async function openManual(fromJob){
   let selectedUnit=-1,splitSession=null,pendingOperation=false,waveClick=null;
   let tagInvalid=false,lastEditorModel="",pendingBeforeInvalid=false;
   function editorModel(){return editTaggedText(draft,q("Mode").value)}
-  function syncEditor(force=false){if(!draft)return;const model=editorModel();if(force||!tagInvalid&&model!==lastEditorModel){if(editor.value!==model)editor.value=model;lastEditorModel=model;tagInvalid=false;editor.removeAttribute("aria-invalid")}editor.classList.toggle("karaoke-tagged",editKaraokeSummary(draft).karaoke)}
+  function syncEditor(force=false){if(!draft)return;const model=editorModel();if(force||!tagInvalid&&model!==lastEditorModel){if(editor.value!==model)editor.value=model;lastEditorModel=model;tagInvalid=false;editor.removeAttribute("aria-invalid")}editor.classList.toggle("karaoke-tagged",editKaraokeSummary(draft).karaoke);paintTags()}
   function invalidTags(){hint(t("Kiểm tra tag karaoke và tổng centisecond phải bằng thời lượng câu.","Check karaoke tags; total centiseconds must equal the line duration."),"error")}
   let waveformFile=null,waveRequest=null,waveDuration=0,explicitZoom=false,waveGain=1;
   const blank=at=>({start:at,end:at+250,text:"",words:[],review:false});
@@ -1487,6 +1505,7 @@ async function openManual(fromJob){
   q("MarkB").onclick=()=>{if(retime(draft.start,clock())){units();center()}};
   let originalWords;
   editor.oninput=()=>{
+    paintTags();if(composing)return;
     if(splitSession){syncEditor(true);return}
     if(/\\(?:kf|k)|\{\\/.test(editor.value)){
       const next=editParseTaggedText(draft,editor.value);
@@ -2057,7 +2076,7 @@ async function openManual(fromJob){
   window.addEventListener("beforeunload",unload);
   state.player?.pause();
   dialog.showModal();syncPlayback();
-  const observer=new ResizeObserver(()=>{if(dialog.open&&draft)paint()});observer.observe(canvas);
+  const observer=new ResizeObserver(()=>{if(dialog.open&&draft){paint();paintTags()}});observer.observe(canvas);observer.observe(editor);
   load(false);
   q("NoVideo").textContent=t("Chọn media để xem trước","Choose media to preview");
   if(file)attach(file);
