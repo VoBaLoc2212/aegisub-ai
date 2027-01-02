@@ -462,3 +462,29 @@ dialog.history-privacy-dialog{width:min(94vw,580px);max-height:90vh;overflow:aut
 .learning-status-dialog dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .learning-status-dialog button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(max-width:520px){.learning-status-dialog dl{grid-template-columns:minmax(0,1fr);gap:5px}.learning-status-dialog dd{margin-block-end:6px}.learning-status-dialog button{white-space:normal}}
+
+/* Keep individual launchers available as fallbacks if the hub fails to mount. */
+.learning-hub-ready :is(#historyPrivacy,#reviewActivitySettings,#feedbackDraftSettings,#personalProfile){display:none}
+#learningStatus{border:1px solid var(--blue);color:var(--blue);font-weight:650;white-space:nowrap}
+dialog.learning-status-dialog{width:min(94vw,680px);padding:24px;border-radius:16px;box-shadow:var(--shadow)}
+.learn-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.learn-heading h2{margin:0;font-size:1.35rem}
+#learningStatusNote,.learning-status-dialog .learn-foot{color:var(--muted);font-size:.9rem}
+.learn-tabs{display:flex;gap:4px;margin:18px 0 16px;padding:4px;background:var(--bg);border-radius:10px;flex-wrap:wrap}
+.learn-tabs button.quiet{flex:1 1 auto;background:transparent;border:1px solid transparent;color:var(--muted);padding:8px;font-size:.93rem}
+.learn-tabs button.quiet[aria-selected=true]{background:var(--surface);color:var(--blue);border-color:var(--edge);font-weight:700;box-shadow:0 1px 4px #0001}
+.learn-card{padding:16px;border:1px solid var(--edge);border-radius:12px;margin:10px 0}
+.learn-card h3{font-size:1.05rem}
+.learn-card p{font-size:.95rem}
+.learn-card button{margin-top:6px}
+.learn-steps{list-style:none;counter-reset:step;padding:0;margin:16px 0}
+.learn-steps li{counter-increment:step;display:flex;align-items:baseline;gap:10px;margin:12px 0}
+.learn-steps li::before{content:counter(step);flex:none;border-radius:50%;width:25px;line-height:25px;background:var(--surface2);text-align:center;color:var(--blue);font-weight:700}
+.learn-panel details{border-top:1px solid var(--edge);margin-top:12px;padding-top:12px}
+.learn-panel summary{cursor:pointer;font-weight:600}
+.learn-panel summary:focus-visible{outline:2px solid var(--blue)}
+@media(max-width:520px){
+ dialog.learning-status-dialog{padding:14px}
+ .learn-tabs button.quiet{flex-basis:28%;font-size:.86rem;padding:7px 3px}
+ .learn-card{padding:12px}
+}
