@@ -10,6 +10,7 @@ administrator racing filesystem replacement.
 import os
 import re
 import stat
+import time
 from pathlib import Path, PureWindowsPath
 
 
@@ -118,7 +119,8 @@ def sqlite_sidecar(root, name):
         raise PathBoundaryError("Invalid SQLite sidecar")
     root = exact_path(root, kind="dir")
     path = root / component(name)
-    for _ in range(4):
+    for attempt in range(4):
+        exact_path(root, kind="dir")
         before = _check_entry(path, "file", True, False)
         if before is None:
             exact_path(root, kind="dir")
@@ -131,6 +133,16 @@ def sqlite_sidecar(root, name):
             # A disappearance is not evidence that the path may be
             # redirected; repeat all entry and parent checks.
             exact_path(root, kind="dir")
+            continue
+        except PermissionError as exc:
+            # Windows strict realpath can receive a short native access or
+            # sharing denial while SQLite closes/reopens its own sidecar.
+            # Only this fixed leaf is eligible for bounded retry. Persistent
+            # or unrelated denial still propagates; no unchecked path returns.
+            if getattr(exc, "winerror", None) not in (5, 32, 33) or attempt == 3:
+                raise
+            exact_path(root, kind="dir")
+            time.sleep(0.01 * (attempt + 1))
             continue
         after = _check_entry(path, "file", True, False)
         if after is None:

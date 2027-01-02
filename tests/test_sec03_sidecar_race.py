@@ -4,6 +4,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from aegisub_ai.backend.path_boundary import PathBoundaryError, owned_path, sqlite_sidecar
@@ -155,3 +156,107 @@ class SidecarRaceTests(unittest.TestCase):
         with patch.object(Path, "resolve", transient):
             with store.connect() as con:
                 self.assertEqual(con.execute("SELECT count(*) FROM jobs").fetchone()[0], 0)
+
+    @staticmethod
+    def native_denial(code):
+        exc = PermissionError(13, "synthetic sidecar contention")
+        exc.winerror = code
+        return exc
+
+    def test_native_resolve_contention_retries_then_verifies(self):
+        leaf = self.root / NAMES[1]
+        leaf.write_bytes(b"synthetic")
+        original = Path.resolve
+        for code in (5, 32, 33):
+            with self.subTest(code=code):
+                calls = []
+
+                def transient(path, *args, **kwargs):
+                    if path == leaf:
+                        self.assertTrue(kwargs.get("strict"))
+                        calls.append(path)
+                        if len(calls) == 1:
+                            raise self.native_denial(code)
+                    return original(path, *args, **kwargs)
+
+                with patch.object(Path, "resolve", transient):
+                    self.assertEqual(sqlite_sidecar(self.root, leaf.name), leaf)
+                self.assertEqual(len(calls), 2)
+
+    def test_native_resolve_persistent_or_other_denial_fails_closed(self):
+        leaf = self.root / NAMES[1]
+        leaf.write_bytes(b"synthetic")
+        original = Path.resolve
+        for code, attempts in ((5, 4), (32, 4), (33, 4), (123, 1), (None, 1)):
+            with self.subTest(code=code):
+                calls = []
+
+                def denied(path, *args, **kwargs):
+                    if path == leaf:
+                        calls.append(path)
+                        if code is None:
+                            raise PermissionError(13, "generic denial")
+                        raise self.native_denial(code)
+                    return original(path, *args, **kwargs)
+
+                with patch.object(Path, "resolve", denied), self.assertRaises(PermissionError):
+                    sqlite_sidecar(self.root, leaf.name)
+                self.assertEqual(len(calls), attempts)
+
+    def test_native_resolve_retry_rejects_alias_and_replaced_leaf(self):
+        leaf = self.root / NAMES[1]
+        leaf.write_bytes(b"synthetic")
+        original = Path.resolve
+        calls = []
+
+        def alias(path, *args, **kwargs):
+            if path == leaf:
+                calls.append(path)
+                if len(calls) == 1:
+                    raise self.native_denial(5)
+                return path.with_name(path.name.upper())
+            return original(path, *args, **kwargs)
+
+        with patch.object(Path, "resolve", alias), self.assertRaises(PathBoundaryError):
+            sqlite_sidecar(self.root, leaf.name)
+        self.assertEqual(len(calls), 2)
+
+        def replace_with_directory(path, *args, **kwargs):
+            if path == leaf:
+                leaf.unlink()
+                leaf.mkdir()
+                raise self.native_denial(5)
+            return original(path, *args, **kwargs)
+
+        with patch.object(Path, "resolve", replace_with_directory), self.assertRaises(PathBoundaryError):
+            sqlite_sidecar(self.root, leaf.name)
+
+    def test_native_resolve_retry_rechecks_root_and_leaf_reparse(self):
+        leaf = self.root / NAMES[1]
+        leaf.write_bytes(b"synthetic")
+        original_resolve = Path.resolve
+        original_lstat = Path.lstat
+        for target in (self.root, leaf):
+            with self.subTest(target=target.name):
+                denied = False
+
+                def transient(path, *args, **kwargs):
+                    nonlocal denied
+                    if path == leaf and not denied:
+                        denied = True
+                        raise self.native_denial(5)
+                    return original_resolve(path, *args, **kwargs)
+
+                def redirected(path):
+                    info = original_lstat(path)
+                    if denied and path == target:
+                        return SimpleNamespace(
+                            st_mode=info.st_mode, st_nlink=info.st_nlink,
+                            st_file_attributes=0x400,
+                        )
+                    return info
+
+                with patch.object(Path, "resolve", transient), patch.object(
+                        Path, "lstat", redirected), self.assertRaises(PathBoundaryError):
+                    sqlite_sidecar(self.root, leaf.name)
+                self.assertTrue(denied)
