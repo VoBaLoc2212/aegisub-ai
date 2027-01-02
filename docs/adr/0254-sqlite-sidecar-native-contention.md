@@ -33,7 +33,7 @@ not a guarantee against malicious concurrent filesystem mutation or
 persistent OS access failure. A durable permission denial remains an
 error. No broad retries of database operations, ASR, or user I/O.
 
-## Verification
+## Consequences
 
 Synthetic regression against the original code reproduced 3 subtest
 failures and 4 errors across the initial three methods. The final
@@ -41,7 +41,7 @@ four new test methods exercise transient native codes, persistent and
 unrelated denial, canonical alias, wrong-type replacement and renewed
 root/leaf reparse checks. Existing path-boundary and worker tests remain
 enabled. Exact local focused Windows run: 40 tests, 39 pass, 1 host
-symlink skip, no failures. Real synthetic worker lifecycle repetitions
-and fresh hosted Windows/Ubuntu/ADR/CodeQL are tracked in the PR receipt.
+symlink skip, no failures. The affected real synthetic worker test passed 40/40 repeated executions.
+Fresh hosted Windows/Ubuntu/ADR/CodeQL are tracked in the PR receipt.
 The original failing main run remains historical evidence. All tests
 use disposable synthetic files; no actual model or data/frozen split.
