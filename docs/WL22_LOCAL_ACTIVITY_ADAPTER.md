@@ -26,7 +26,7 @@ remain independent.
 
 ## Schema and field purposes
 
-Local storage retains version 1 and policy timing-only-local-v1.
+Local canonical payload retains version 1 and policy timing-only-local-v1.
 The numeric event is a strict versioned allowlist:
 
 | Field | Purpose | Limit |
@@ -71,8 +71,20 @@ conversion, receiver mounting or network sender.
 
 ## Storage and accounting
 
-Consent is sampled at operation start then rechecked under the workspace
-Web Lock. Withdrawal removes local data; new consent creates a new session.
+Consent is sampled from a local cached session at operation start, then
+rechecked against canonical IndexedDB under the workspace Web Lock. The
+first implementation used shared LocalStorage and failed a repeated
+two-tab test: renderer cache visibility could lag the lock handoff,
+causing a missing write. The fix uses a committed IndexedDB transaction
+for canonical state, not timing sleeps. LocalStorage retains only a tiny
+invalidation signal; other tabs queue a refresh behind the same lock.
+A stale cache can miss an operation but cannot authorize completion.
+Existing v1 inbox state migrates only after validation/normalization,
+retains original consent and counts, removes the legacy copy after commit,
+and never creates a new consent or backfilled event. A committed null
+tombstone blocks resurrection from an obsolete legacy mirror. Off-state
+does not create an inbox record. IndexedDB or Web Lock unavailability
+fails closed; ordinary editing remains available. Withdrawal removes local data; new consent creates a new session.
 Project deletion removes records and increments session-wide epoch,
 conservatively invalidating all outstanding operations. Duplicate retained
 operation IDs do not create another record. Reopening does not replay.
@@ -98,19 +110,20 @@ Run the existing Node test entry tests/studio_learning_status.test.js with
 the --test option, then the headless fixture entry
 tests/studio_learning_status_smoke.cjs with Node from the project worktree.
 
-Targeted Node 13/13: six kinds, concurrent replay (12 invocations, six retained,
+Targeted Node 15/15: six kinds, concurrent replay (12 invocations, six retained,
 six duplicates), stale session and epoch, legacy and corruption, no locks,
 quota, 500 limit, byte cap, expiry, incompatible rows, 64 truncation, counts-only
-runtime. Synthetic benchmark 100 one-row saves: 0.21 ms off and 38.55 ms on
-in the in-memory harness (0.383 ms per-operation excess). Not a production
+runtime, canonical async retrieval despite stale cache, and unavailable authority.
+Synthetic benchmark 100 one-row saves: 0.45 ms off and 61.10 ms on in the
+in-memory harness (0.607 ms per-operation excess). Not a production
 latency or full-inbox guarantee.
 
-Headless UI fixture 12/12: actual Generate/retry/apply functions with
+Headless UI fixture 13/13 in three consecutive runs: actual Generate/retry/apply functions with
 synthetic mock job transport; actual Save, saved ASS replacement, ignored
 cancel/no-op, export dispatch; identical off/on canonical rows and ASS;
-quota and missing locks leave Save/ASS intact; two real same-origin tabs
-serialize updates and old deletion token does not resurrect; reload no
-replay; one bilingual consent dialog with keyboard opening/closing; zero
+quota and missing locks leave Save/ASS intact; two real same-origin tabs each submit 20 operations concurrently (40/40 retained
+in each of three repetitions), old deletion and withdrawal tokens fail,
+legacy migration and tombstone prevent resurrection, reload no replay; one bilingual consent dialog with keyboard opening/closing; zero
 contribution requests; no runtime exceptions. Local fixture uses no model
 or real media processing. Receiver tests exercise independent synthetic
 authorization, replay/conflict/withdrawal; WL24 owns receiver lifecycle

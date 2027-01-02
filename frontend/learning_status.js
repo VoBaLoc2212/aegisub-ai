@@ -163,12 +163,16 @@ function activityEvent(kind,result,evidence){
     evidence:{status:e.status,compared:e.compared,unchanged:e.unchanged,skipped:e.skipped,truncated:e.truncated,changes:e.changes}};
   return validActivity(event)?JSON.parse(JSON.stringify(event)):null;
 }
-function createLocalInbox({storage,key,lock,uuid=()=>root.crypto.randomUUID(),now=()=>Date.now()}){
+function createLocalInbox({storage,key,lock,authority=null,uuid=()=>root.crypto.randomUUID(),now=()=>Date.now()}){
   const ttl=30*86400000,limit=2*1024*1024;
-  let failed=false,unaccounted=false;
+  let failed=false,unaccounted=false,cachedRaw=null,loaded=!authority;
   const zero=()=>({observed:0,duplicates:0,dropped:0,expired:0,deleted:0,incomplete:0,legacy:0});
-  function read(){
-    const raw=storage.getItem(key);
+  function read(){return decode(authority?cachedRaw:storage.getItem(key))}
+  async function current(){
+    if(authority){cachedRaw=await authority.get();loaded=true}
+    return read();
+  }
+  function decode(raw){
     if(raw===null)return null;
     if(new TextEncoder().encode(raw).length>limit)throw Error("oversize inbox");
     const s=JSON.parse(raw);
@@ -194,17 +198,18 @@ function createLocalInbox({storage,key,lock,uuid=()=>root.crypto.randomUUID(),no
     s.ledger.expired+=count-s.items.length;
     return {version:1,policy:s.policy,session:s.session,epoch:s.epoch,accepted:s.accepted,items:s.items,ledger:Object.fromEntries(Object.keys(zero()).map(k=>[k,s.ledger[k]]))};
   }
-  function write(s){
+  async function write(s){
     const raw=JSON.stringify(s);
     if(new TextEncoder().encode(raw).length>limit||s.items.length>500)throw Error("inbox full");
-    storage.setItem(key,raw);failed=false;
+    if(authority){await authority.set(raw);cachedRaw=raw;loaded=true}else storage.setItem(key,raw);failed=false;
   }
   function status(){
     try{
+      if(!loaded)return {enabled:false,available:false,failed};
       const s=read();
       return {enabled:!!s,pending:s?.items.length||0,failed,paused:unaccounted,available:!!lock};
     }catch{
-      let enabled=false;try{enabled=storage.getItem(key)!==null}catch{}
+      let enabled=false;try{enabled=(authority?cachedRaw:storage.getItem(key))!==null}catch{}
       return {enabled,available:false,failed:true};
     }
   }
@@ -212,46 +217,112 @@ function createLocalInbox({storage,key,lock,uuid=()=>root.crypto.randomUUID(),no
     try{const s=read();return !s||unaccounted?null:{...s.ledger,retained:s.items.length,admitted:0}}catch{return null}
   }
   const session=s=>s?JSON.stringify([s.session,s.epoch]):null;
-  function start(){try{return lock&&!unaccounted?session(read()):null}catch{return null}}
+  function start(){try{return lock&&loaded&&!unaccounted?session(read()):null}catch{return null}}
   function begin(){try{const token=start();return token?{session:token,operation:uuid()}:null}catch{return null}}
   async function accept(){
-    await lock(()=>{if(!read()){write({version:1,policy:"timing-only-local-v1",session:uuid(),epoch:0,accepted:now(),items:[],ledger:zero()});unaccounted=false}});
+    await lock(async()=>{if(!await current()){await write({version:1,policy:"timing-only-local-v1",session:uuid(),epoch:0,accepted:now(),items:[],ledger:zero()});unaccounted=false}});
   }
-  async function withdraw(){await lock(()=>{storage.removeItem(key);failed=false;unaccounted=false})}
+  async function withdraw(){await lock(async()=>{
+    if(authority){await authority.clear();cachedRaw=null;loaded=true}else storage.removeItem(key);
+    failed=false;unaccounted=false;
+  })}
   async function record(token,job,kind,result,evidence){
     if(!token||typeof job?.id!=="string"||!job.id||job.id.length>128||!lock)return;
     const operation=typeof token==="object"?token.operation:uuid();
     const expected=typeof token==="object"?token.session:token;
     try{
-      await lock(()=>{
-        const s=read();
+      await lock(async()=>{
+        const s=await current();
         if(!s||expected!==session(s)||unaccounted)return;
         if(typeof operation!=="string"||operation.length>128)return;
         s.ledger.observed++;
-        if(s.items.some(i=>i.operation===operation)){s.ledger.duplicates++;write(s);return}
+        if(s.items.some(i=>i.operation===operation)){s.ledger.duplicates++;await write(s);return}
         const event=activityEvent(kind,result,evidence);
-        if(!event){s.ledger.dropped++;write(s);return}
+        if(!event){s.ledger.dropped++;await write(s);return}
         if(event.evidence.status==="incomplete"||(["save","import"].includes(kind)&&event.evidence.status==="not-compared"))s.ledger.incomplete++;
         const item={at:now(),lookup:job.id,operation,event};
         s.items.push(item);
         if(s.items.length>500||new TextEncoder().encode(JSON.stringify(s)).length>limit){
-          s.items.pop();s.ledger.dropped++;write(s);failed=true;return;
+          s.items.pop();s.ledger.dropped++;await write(s);failed=true;return;
         }
-        write(s);
+        await write(s);
       });
     }catch{failed=true;unaccounted=true}
   }
   async function removeProjects(ids){
     if(!lock)return;
-    try{await lock(()=>{const s=read();if(s){
+    try{await lock(async()=>{const s=await current();if(s){
       const n=s.items.length;s.items=s.items.filter(i=>!ids.includes(i.lookup));
-      s.ledger.deleted+=n-s.items.length;s.epoch++;try{write(s)}catch{storage.removeItem(key);throw Error("inbox withdrawn after deletion failure")}
+      s.ledger.deleted+=n-s.items.length;s.epoch++;try{await write(s)}catch{if(authority){await authority.clear();cachedRaw=null}else storage.removeItem(key);throw Error("inbox withdrawn after deletion failure")}
     }})}catch{failed=true;unaccounted=true}
   }
   async function maintain(){
-    try{await lock(()=>{const s=read();if(s&&JSON.stringify(s)!==storage.getItem(key))write(s)})}catch{failed=true;unaccounted=true}
+    try{await lock(async()=>{const s=await current();if(s&&(authority?.needsMigration?.()||JSON.stringify(s)!==(authority?cachedRaw:storage.getItem(key))))await write(s)})}catch{failed=true;unaccounted=true}
   }
-  return {status,summary,start,begin,accept,withdraw,record,removeProjects,maintain};
+  function kindCounts(){
+    try{const s=read();return !s||unaccounted?null:Object.fromEntries(kinds.map(k=>[k,s.items.filter(i=>i.event.kind===k).length]))}catch{return null}
+  }
+  return {status,summary,start,begin,accept,withdraw,record,removeProjects,maintain,kindCounts};
+}
+
+// Browser storage uses a single IndexedDB value per workspace. LocalStorage
+// is only the legacy source and a small invalidation signal, never the
+// authoritative cross-tab payload. Calls to this adapter are under Web Locks.
+function browserInboxAuthority({key,storage,indexedDB=root.indexedDB,uuid=()=>root.crypto.randomUUID(),onChange}){
+  if(!indexedDB)throw Error("IndexedDB unavailable");
+  let database=null,migrationPending=false;
+  const signalKey=key+":signal";
+  async function db(){
+    if(!database)database=new Promise((resolve,reject)=>{
+      const q=indexedDB.open("studio-karaoke-local-inbox",1);
+      q.onupgradeneeded=()=>q.result.createObjectStore("inboxes");
+      q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
+      q.onblocked=()=>reject(Error("inbox database blocked"));
+    });
+    return database;
+  }
+  async function transaction(mode,fn){
+    const d=await db();
+    return new Promise((resolve,reject)=>{
+      const tx=d.transaction("inboxes",mode),store=tx.objectStore("inboxes");
+      let request;
+      try{request=fn(store)}catch(e){tx.abort();reject(e);return}
+      tx.oncomplete=()=>resolve(request.result);
+      tx.onerror=()=>reject(tx.error||Error("inbox transaction failed"));
+      tx.onabort=()=>reject(tx.error||Error("inbox transaction aborted"));
+    });
+  }
+  // Signal before mutation while holding Web Lock. Listener queues a refresh
+  // behind that lock, so it reads IDB's committed value rather than a stale cache.
+  const signal=()=>storage.setItem(signalKey,uuid());
+  async function get(){
+    const value=await transaction("readonly",s=>s.get(key));
+    if(value!==undefined){
+      migrationPending=false;
+      // Once a canonical value/tombstone exists, an obsolete mirror cannot win.
+      try{storage.removeItem(key)}catch{}
+      return value.raw;
+    }
+    const legacy=storage.getItem(key);
+    // Do not copy arbitrary corrupt/oversized legacy content into the database.
+    // The inbox decoder validates and normalizes first, then maintain commits.
+    migrationPending=legacy!==null;
+    return legacy;
+  }
+  async function set(raw){
+    signal(); // A storage/notification quota failure must not commit new data.
+    await transaction("readwrite",s=>s.put({raw},key));migrationPending=false;
+    try{storage.removeItem(key)}catch{}
+  }
+  async function clear(){
+    // A failed notification cannot block withdrawal; the committed null
+    // authority rejects all stale tokens even if another tab has a stale view.
+    try{signal()}catch{}
+    await transaction("readwrite",s=>s.put({raw:null},key));migrationPending=false;
+    try{storage.removeItem(key)}catch{}
+  }
+  root.addEventListener?.("storage",e=>{if(e.key===signalKey)onChange?.()});
+  return {get,set,clear,needsMigration:()=>migrationPending};
 }
 function install({button,labels,sharing,document=root.document}){
   const t=(vi,en)=>labels(vi,en),title=()=>t("Huấn luyện AI","AI training");
@@ -306,6 +377,6 @@ function install({button,labels,sharing,document=root.document}){
   };
   refresh();return Object.freeze({refresh});
 }
-const api=Object.freeze({summarize,view,install,createLocalInbox,timingChanges,timingEvidence,activityEvent});
+const api=Object.freeze({summarize,view,install,createLocalInbox,browserInboxAuthority,timingChanges,timingEvidence,activityEvent});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.StudioLearningStatus=api;
 })(globalThis);

@@ -762,7 +762,8 @@ function installLocalInbox(){
     const workspace=document.querySelector('meta[name="aegisub-feedback-workspace"]')?.content;
     if(!/^[a-f0-9]{64}$/.test(workspace)||!navigator.locks)return;
     const key="studio.karaoke.local-inbox.v1:"+workspace;
-    localInbox=StudioLearningStatus.createLocalInbox({storage:localStorage,key,
+    const authority=StudioLearningStatus.browserInboxAuthority({key,storage:localStorage,onChange:()=>{void localInbox?.maintain()}});
+    localInbox=StudioLearningStatus.createLocalInbox({storage:localStorage,key,authority,
       lock:fn=>navigator.locks.request(key,fn)});
     void localInbox.maintain();
   }catch{localInbox=null}

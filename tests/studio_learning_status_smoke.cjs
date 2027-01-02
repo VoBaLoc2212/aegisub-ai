@@ -144,11 +144,11 @@ try{
  await ev('$("meSave").click()');await sleep(100);assert.equal(await ev('localInbox.status().pending'),5);
  await ev('$("meB").value="0:00:01.56";$("meB").dispatchEvent(new Event("change",{bubbles:true}));$("meSave").click()');
  await wait(()=>ev('localInbox.status().pending===6'));
- assert.deepEqual(await ev('JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith("studio.karaoke.local-inbox")))).items.map(i=>i.event.kind)'),["generate","retry","regeneration","export","import","save"]);
+ assert.deepEqual(await ev('localInbox.kindCounts()'),{generate:1,retry:1,regeneration:1,export:1,import:1,save:1});
  await ev('$("meClose").click()');await wait(()=>ev('!$("manualDialog")'));
  report.checks.savedImportOnlyAndSubsequentSave=true;
  // A reload keeps retained records but does not replay anything.
- await cdp("Page.reload");await wait(()=>ev('document.readyState==="complete"&&typeof localInbox!=="undefined"&&localInbox?.status().enabled'));
+ await ev("window.preReloadMark=true");await cdp("Page.reload");await wait(()=>ev('!window.preReloadMark&&document.readyState==="complete"&&typeof localInbox!=="undefined"&&localInbox?.status().enabled'));
  assert.equal(await ev('localInbox.status().pending'),6);
  report.checks.reloadNoReplay=true;
  // Real second browser tab on the same origin with native Web Locks.
@@ -164,13 +164,19 @@ try{
  });
  try{
    await wait(()=>ev2('document.readyState==="complete"&&typeof localInbox!=="undefined"&&localInbox?.status().enabled'));
-   const expr='localInbox.record(localInbox.begin(),{id:"synthetic-tab" },"export",{lines:[{review:false}]})';
+   const expr='(async()=>{for(let i=0;i<20;i++)await localInbox.record(localInbox.begin(),{id:"synthetic-tab" },"export",{lines:[{review:false}]})})()';
    await Promise.all([ev(expr),ev2(expr)]);
-   await wait(()=>ev('localInbox.status().pending===8'));
+   await wait(()=>ev('localInbox.status().pending===46'));
+   await wait(()=>ev2('localInbox.status().pending===46'));
    const old=await ev2('localInbox.begin()');
    await ev('localInbox.removeProjects(["synthetic-tab"])');
    await ev2('localInbox.record('+JSON.stringify(old)+',{id:"synthetic-tab"},"export",{lines:[{review:false}]})');
    assert.equal(await ev('localInbox.status().pending'),6);
+   const withdrawnToken=await ev2('localInbox.begin()');
+   await ev('localInbox.withdraw()');await ev('localInbox.accept()');
+   await ev2('localInbox.record('+JSON.stringify(withdrawnToken)+',{id:"synthetic-tab"},"export",{lines:[{review:false}]})');
+   await wait(()=>ev2('localInbox.status().enabled&&localInbox.status().pending===0'));
+   assert.equal(await ev('localInbox.status().pending'),0);
    // A tab without locks cannot accept or start capture; ordinary UI still opens.
    await ev2('Object.defineProperty(navigator,"locks",{value:undefined,configurable:true});localInbox=null;installLocalInbox()');
    assert.equal(await ev2('localInbox'),null);
@@ -180,9 +186,20 @@ try{
    await ev2('$("meB").value="0:00:01.66";$("meB").dispatchEvent(new Event("change",{bubbles:true}));$("meSave").click()');
    await wait(()=>ev2('state.editedResult?.lines[0].end===166'));
    assert.ok(await ev2('editExportPayload(state.result,"/render?karaoke=true&tag=kf").content'));
-   assert.equal(await ev('localInbox.status().pending'),6);
+   assert.equal(await ev('localInbox.status().pending'),0);
  }finally{second.close();await cdp("Target.closeTarget",{targetId:otherTarget.targetId})}
  report.checks.twoTabsLockDeleteAndNoLocks=true;
+ // Use a new, fixture-only key to test pre-upgrade localStorage migration.
+ await ev('(async()=>{const key="synthetic-inbox-migration";localStorage.setItem(key,JSON.stringify({version:1,policy:"timing-only-local-v1",session:"synthetic-session",accepted:Date.now()-1000,items:[{at:Date.now()-500,job:"fixture",kind:"save",lines:1,checks:0,changes:[[70,0,65,[],[]]]}]}));window.migrated=StudioLearningStatus.createLocalInbox({storage:localStorage,key,authority:StudioLearningStatus.browserInboxAuthority({key,storage:localStorage}),lock:f=>navigator.locks.request(key,f)});await migrated.maintain()})()');
+ assert.equal(await ev('migrated.summary().retained'),1);assert.equal(await ev('migrated.summary().legacy'),1);
+ assert.equal(await ev('localStorage.getItem("synthetic-inbox-migration")'),null);
+ await ev('migrated.withdraw()');
+ // A stale legacy mirror cannot override committed withdrawal tombstone.
+ await ev('localStorage.setItem("synthetic-inbox-migration",JSON.stringify({version:1,policy:"timing-only-local-v1",session:"old",accepted:Date.now(),items:[]}));migrated.maintain()');
+ assert.equal(await ev('migrated.status().enabled'),false);
+ await ev('localStorage.removeItem("synthetic-inbox-migration")');
+ report.checks.atomicAuthorityMigrationNoResurrection=true;
+
 
 
 

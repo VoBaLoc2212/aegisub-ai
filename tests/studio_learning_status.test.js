@@ -246,3 +246,32 @@ test("synthetic operation overhead, counts only (not a production latency guaran
   assert.equal(a.summary().retained,runs);
   t.diagnostic(JSON.stringify({synthetic:true,operations:runs,off_ms:Math.round(off*100)/100,on_ms:Math.round(on*100)/100,delta_per_op_ms:Math.round((on-off)/runs*1000)/1000}));
 });
+
+test("authoritative async state rejects stale cached consent and merges two writers",async()=>{
+  const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+  let raw=null,seq=0,queue=Promise.resolve(),blocked=false;
+  const lock=fn=>{const out=queue.then(fn);queue=out.catch(()=>{});return out};
+  const authority={get:async()=>raw,set:async v=>{if(blocked)throw Error("unavailable");raw=v},clear:async()=>{raw=null}};
+  const create=()=>P.createLocalInbox({storage,key:"q",authority,lock,uuid:()=>String(++seq)});
+  const a=create(),b=create();await Promise.all([a.maintain(),b.maintain()]);
+  assert.equal(a.status().enabled,false);assert.equal(raw,null);
+  await a.accept();await b.maintain();
+  const options=[a.begin(),b.begin()];
+  await Promise.all([a.record(options[0],fixtureJob,"generate",fixtureResult),b.record(options[1],fixtureJob,"export",fixtureResult)]);
+  await a.maintain();assert.equal(a.summary().retained,2);
+  const stale=b.begin();await a.withdraw();await a.accept();
+  // Deliberately omit the simulated cross-tab invalidation; canonical read
+  // still rejects old token even though tab b's synchronous cache is stale.
+  await b.record(stale,fixtureJob,"save",fixtureResult);
+  await a.maintain();assert.equal(a.summary().retained,0);
+  blocked=true;await a.record(a.begin(),fixtureJob,"save",fixtureResult);
+  assert.equal(a.status().paused,true);assert.equal(a.summary(),null);assert.equal(a.begin(),null);
+  assert.equal(JSON.parse(raw).items.length,0);
+  await b.withdraw();assert.equal(raw,null);
+});
+test("unavailable authority never enables capture",async()=>{
+  const authority={get:async()=>{throw Error("database unavailable")}};
+  const a=P.createLocalInbox({storage:{},key:"q",authority,lock:f=>f()});
+  await a.maintain();assert.equal(a.status().available,false);assert.equal(a.begin(),null);
+  assert.equal(a.summary(),null);
+});
