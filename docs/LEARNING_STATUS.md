@@ -1,9 +1,23 @@
 # CL13 local learning activity and reversible controls (#129)
 
+## AI training dialog
+
+Open **AI training** in the Studio header. **Start** explains the editing
+workflow. **Corrections** opens saved changes and draft settings.
+**Personal** opens the timing profile for the current project. **Privacy**
+groups history and review suggestions. **Counts** contains expandable
+statistics. Choose **Load local counts** to read the authenticated local
+snapshot. Opening the dialog and changing tabs make no network requests.
+
+Use arrow keys, Home and End to navigate the tabs. Escape returns to Studio.
+The dialog cannot start a training job. Saving, exporting and local review
+remain independent of model training.
+
+
 ## What is available
 
-Studio has a Vietnamese/English **Learning activity** dialog in history
-actions, using English fallback for other interface languages. Opening
+Studio has a Vietnamese/English **AI training** dialog in the Studio
+header, using English fallback for other interface languages. Opening
 it reads only current local-browser aggregate controllers; there is no
 request, collection, upload, new review record, or storage mutation on
 open. Existing independent Studio connection health polling is unchanged.
