@@ -122,7 +122,7 @@ function install({review,diff,request,context,button,labels,draftMatch}){
       player.currentTime=start;player.play().catch(()=>stop());
       timer=setInterval(()=>{if(!player.seeking&&(player.currentTime>=end||player.ended)){stop();player.currentTime=end}},25);
     }
-    if(ctx.file){player=node("audio");player.preload="metadata";player.hidden=true;d.append(player);url=URL.createObjectURL(ctx.file);player.src=url;player.load();player.addEventListener("ended",stop);}
+    if(ctx.file){player=node("audio");player.preload="metadata";player.hidden=true;d.append(player);url=URL.createObjectURL(new Blob([ctx.file],{type:"application/octet-stream"}));player.src=url;player.load();player.addEventListener("ended",stop);}
     else content.append(node("p",t("No media attached; review is still available without audition.","Chưa gắn media; vẫn có thể xem xét mà không nghe."),"muted"));
     // No text from unselected relations is passed to the request functions.
     function side(rows,statuses,name){

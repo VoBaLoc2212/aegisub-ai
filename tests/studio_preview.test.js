@@ -139,3 +139,12 @@ test("playback animation is not disabled when karaoke caption preview is off",()
   scheduled[0]();assert.equal(scheduled.length,2);
   media.paused=true;scheduled[1]();assert.equal(scheduled.length,2);
 });
+
+test("local preview object URLs use a fixed inert MIME rather than File.type",()=>{
+  for(const [file,variable] of [["../index.html","f"],["../frontend/studio.js","f"],
+      ["../frontend/studio.js","file"],["../frontend/feedback_ui.js","ctx.file"],["../frontend/personal_profile_ui.js","initial.file"]]){
+    const text=fs.readFileSync(path.join(__dirname,file),"utf8");
+    assert.ok(text.includes('URL.createObjectURL(new Blob(['+variable+'],{type:"application/octet-stream"}))'),file+" "+variable);
+    assert.ok(!text.includes('URL.createObjectURL('+variable+')'),file+" raw File URL");
+  }
+});
