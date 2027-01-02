@@ -147,7 +147,9 @@ class LegacyErrorBoundaryTests(unittest.TestCase):
             with self.subTest(status=status):
                 with patch("aegisub_ai.subtitle_export.render_ass", side_effect=exc) as render:
                     response = self.client.post(
-                        "/render/ass", json={"lines": [{}]}, headers=self.headers,
+                        "/render/ass", json={"lines": [
+                            {"start": 0, "end": 10, "text": "fixture", "review": False}
+                        ]}, headers=self.headers,
                     )
                 self.assert_safe(response, status)
                 self.assertEqual(response.json(), {"error": expected})
@@ -174,7 +176,8 @@ class LegacyErrorBoundaryTests(unittest.TestCase):
             backend.assert_not_called()
 
     def test_known_wrapped_train_cause_is_safe_but_unknown_cause_is_not_public(self):
-        files = [("files", (SENTINEL + ".words.json", b"{}")),
+        data = b'{"format":"aegisub-words-1","duration":100,"words":[{"start":0,"end":10,"text":"fixture","plain":false,"prob":0.9,"dip":0.1,"segment":0}]}'
+        files = [("files", (SENTINEL + ".words.json", data)),
                  ("files", (SENTINEL + ".ass", b"fixture"))]
 
         def known(*args):

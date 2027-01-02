@@ -2,6 +2,7 @@
 
 import itertools
 import re
+from numbers import Integral
 
 
 # Match the default Python 3.12 decimal conversion limit explicitly, even
@@ -88,7 +89,21 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
 
 
+def _centisecond(value):
+    if isinstance(value, bool) or not isinstance(value, Integral) or value < 0:
+        raise ValueError("ASS timestamp must be a nonnegative integer centisecond")
+    return int(value)
+
+
+def _dialogue_span(line):
+    start, end = _centisecond(line["start"]), _centisecond(line["end"])
+    if end <= start:
+        raise ValueError("ASS dialogue must have positive duration")
+    return start, end
+
+
 def timestamp(t):
+    t = _centisecond(t)
     h, rem = divmod(t, 360000)
     m, rem = divmod(rem, 6000)
     s, cs = divmod(rem, 100)
@@ -99,21 +114,58 @@ def safe(text):
     return re.sub(r"[\r\n\t]", " ", text).translate(str.maketrans("{}\\", "（）＼"))
 
 
+def _karaoke_spans(words, line_start, line_end):
+    """Yield valid, ordered intersections with the dialogue interval.
+
+    Legacy timing.group profiles keep original word evidence and intentionally
+    trim the first or last word when a learned line head/tail moves inward.
+    Permit just those outer-edge trims; never repair an overlap between words,
+    reorder them or fabricate a duration for a wholly excluded word.
+    """
+    raw_end = 0
+    for i, word in enumerate(words):
+        start, end = _centisecond(word["start"]), _centisecond(word["end"])
+        if not raw_end <= start <= end:
+            raise ValueError("Karaoke words must be ordered, non-overlapping, nonnegative intervals")
+        raw_end = end
+        if start == end:
+            # ASS permits explicit instant units (k0/kf0). Do not fabricate
+            # one by clipping a positive unit completely out of the dialogue.
+            if not line_start <= start <= line_end:
+                raise ValueError("Zero-duration karaoke word is outside dialogue")
+            yield start, end, word["text"]
+            continue
+        if (start < line_start and i != 0) or (end > line_end and i != len(words) - 1):
+            raise ValueError("Karaoke word extends beyond an interior dialogue boundary")
+        start, end = max(start, line_start), min(end, line_end)
+        if end <= start:
+            raise ValueError("Karaoke word has no positive intersection with dialogue")
+        yield start, end, word["text"]
+
+
 def karaoke(line, tag):
-    if tag == "off" or any(w["plain"] for w in line["words"]):
-        return safe(line["text"])
-    if tag not in ("k", "kf"):
+    line_start, line_end = _dialogue_span(line)
+    if tag not in ("off", "k", "kf"):
         raise ValueError("Kiểu karaoke không hợp lệ.")
-    cursor, out = line["start"], []
-    for i, w in enumerate(line["words"]):
-        start, end = max(cursor, w["start"]), min(line["end"], w["end"])
+    if tag == "off":
+        return safe(line["text"])
+    words = line["words"]
+    if not words or any(w["plain"] for w in words):
+        # No trustworthy timed units: keep the ordinary dialogue text.
+        return safe(line["text"])
+
+    cursor, out = line_start, []
+    for i, (start, end, text) in enumerate(_karaoke_spans(words, line_start, line_end)):
         if start > cursor:
             out.append(f"{{\\k{start - cursor}}}")
-        text = w["text"] if i else w["text"].lstrip()
+        # Legacy ASR word evidence may contain a prefix stripped from line.text.
+        # Keep it when the supplied line preserves it, and keep authored rests.
+        if i == 0 and text.strip() and not line["text"].startswith(text):
+            text = text.lstrip()
         out.append(f"{{\\{tag}{end - start}}}{safe(text)}")
         cursor = end
-    if cursor < line["end"]:
-        out.append(f"{{\\k{line['end'] - cursor}}}")
+    if cursor < line_end:
+        out.append(f"{{\\k{line_end - cursor}}}")
     return "".join(out)
 
 
