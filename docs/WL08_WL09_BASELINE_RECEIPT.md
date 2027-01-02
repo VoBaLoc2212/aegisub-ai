@@ -17,7 +17,7 @@ Important: process completion is not scoring validity. Five attempts per arm
 ran through the stable seam, but only two per arm validated under WL07; three
 per arm are invalid. Keep the invalid rows and their reference misses. No
 substitution, denominator relaxation, rematching or retry. Exposure is unknown:
-this is historical in-sample ASS display-time disagreement, not independent
+this is historical training-set ASS display-time disagreement, with exact deployed-model exposure unknown, not independent
 vocal onset or generalization. See WL06/WL07 receipts for failure investigation.
 The full sanitized numeric ledger is [WL08_WL09_BASELINE_AGGREGATE.json](WL08_WL09_BASELINE_AGGREGATE.json).
 Each source digest in it is a **code** hash, not a private reference digest.
