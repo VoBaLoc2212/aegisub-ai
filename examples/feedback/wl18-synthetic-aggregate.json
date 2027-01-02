@@ -1,0 +1,104 @@
+{
+  "actual_real_labels": 0,
+  "actual_scope": "no_authorized_real_pilot",
+  "evidence": "synthetic_only",
+  "fit_authorized": false,
+  "observations": 6,
+  "schema": "wl18-synthetic-aggregate-v1",
+  "source_observations": {
+    "browser_activity": 1,
+    "historical_wl01": 1,
+    "legacy_fixture": 1,
+    "screened_inbox": 2,
+    "unverified_real": 1
+  },
+  "tasks": {
+    "acoustic_text": {
+      "actual_verified_groups": 0,
+      "contributor_isolation": true,
+      "decision": "blocked",
+      "dispositions": {
+        "activity_only": 4,
+        "task_not_authorized_or_eligible": 2
+      },
+      "distinct_fixture_recordings": 0,
+      "fixture_groups": 0,
+      "fixture_support_ready": false,
+      "groups_by_split": {
+        "development": 0,
+        "evaluation": 0,
+        "fit": 0
+      },
+      "reason": "synthetic_only_no_actual_authority",
+      "reconciles": true,
+      "required_groups": 40,
+      "unique_fixture_targets": 0
+    },
+    "acoustic_timing": {
+      "actual_verified_groups": 0,
+      "contributor_isolation": true,
+      "decision": "blocked",
+      "dispositions": {
+        "activity_only": 4,
+        "duplicate": 1,
+        "fixture_eligible": 1
+      },
+      "distinct_fixture_recordings": 1,
+      "fixture_groups": 1,
+      "fixture_support_ready": false,
+      "groups_by_split": {
+        "development": 0,
+        "evaluation": 0,
+        "fit": 1
+      },
+      "reason": "synthetic_only_no_actual_authority",
+      "reconciles": true,
+      "required_groups": 40,
+      "unique_fixture_targets": 1
+    },
+    "text_only": {
+      "actual_verified_groups": 0,
+      "contributor_isolation": true,
+      "decision": "blocked",
+      "dispositions": {
+        "activity_only": 4,
+        "task_not_authorized_or_eligible": 2
+      },
+      "distinct_fixture_recordings": 0,
+      "fixture_groups": 0,
+      "fixture_support_ready": false,
+      "groups_by_split": {
+        "development": 0,
+        "evaluation": 0,
+        "fit": 0
+      },
+      "reason": "synthetic_only_no_actual_authority",
+      "reconciles": true,
+      "required_groups": 20,
+      "unique_fixture_targets": 0
+    },
+    "timing_only": {
+      "actual_verified_groups": 0,
+      "contributor_isolation": true,
+      "decision": "blocked",
+      "dispositions": {
+        "activity_only": 4,
+        "duplicate": 1,
+        "fixture_eligible": 1
+      },
+      "distinct_fixture_recordings": 1,
+      "fixture_groups": 1,
+      "fixture_support_ready": false,
+      "groups_by_split": {
+        "development": 0,
+        "evaluation": 0,
+        "fit": 1
+      },
+      "reason": "synthetic_only_no_actual_authority",
+      "reconciles": true,
+      "required_groups": 20,
+      "unique_fixture_targets": 1
+    }
+  },
+  "unique_confirmed_revisions": 1
+}
