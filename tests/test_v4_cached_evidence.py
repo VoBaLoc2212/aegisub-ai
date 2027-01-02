@@ -16,7 +16,7 @@ class V4CachedEvidenceTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.run = self.root / "candidate"
         self.run.mkdir()
         (self.run / "model.pt").write_bytes(b"synthetic candidate")
