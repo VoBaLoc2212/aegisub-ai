@@ -37,9 +37,13 @@ holds old duration, signed start delta, new duration and the before/after
 lists of relative unit starts, ends and rest bits, all in centiseconds.
 The receiver rejects browser inbox records, extra fields, local-only
 consent and malformed timing. Acknowledgement does not authorize fitting.
-Withdrawal redacts a received event and keeps a temporary receipt hash.
-The receiver limits intake to 10,000 records and 32 MiB of serialized
-payload. The 30-day expiry sweep runs on intake, not as a background job.
+Withdrawal (even before a submit arrives) and 30-day expiry remove the
+active event body and retain a bounded receipt-digest tombstone to prevent
+replay. The receiver serializes these transitions. Its 10,000-receipt cap
+includes tombstones; intake also limits 32 MiB of serialized event bodies.
+On capacity exhaustion it fails closed, never evicting replay barriers.
+Expiry runs on intake, not as a background job. This is logical deletion,
+not secure erasure. See [WL24 lifecycle](WL24_CONSENT_LIFECYCLE.md).
 
 No remote deployment or credential distribution has been configured.
 Before future integration, supply a trusted destination, separate user
