@@ -33,7 +33,12 @@ remain available; corrupt or redirected owned storage fails closed.
 Evidence distinguishes existing guard behavior and new capability
 checks. This is not a kernel sandbox against a local administrator
 racing path replacement; private service roots must remain protected
-by normal OS access control. Existing authorized configured external
+by normal OS access control. Production built-in catalog paths are registered from the canonical
+project root; test-injected maps must likewise construct their entries
+from an explicitly resolved trusted fixture root. This startup
+registration normalization is distinct from accepting request aliases or
+following later redirects.
+Existing authorized configured external
 roots are not silently removed or widened. No raw media, user data,
 model or test holdout is processed in SEC03.
 

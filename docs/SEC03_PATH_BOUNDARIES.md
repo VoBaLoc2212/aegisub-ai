@@ -135,3 +135,36 @@ python -B -m unittest tests.test_sec03_path_boundaries tests.test_backend tests.
 
 No model fitting, media processing, actual database/user records,
 network contribution, release or external transfer occurred.
+
+### Hosted Windows fixture compatibility follow-up
+
+Initial PR #237 Windows CI (job 164939071420, head 30a1079)
+reported 9 assertion failures and 1 error among 1,081 tests; Ubuntu
+and ADR passed. All ten failures were in fixtures that patched built-in
+catalog entries to paths under unresolved temporary directories:
+model selection returned 422 (nine failures); dataset metadata was
+unavailable (one missing splits key). The exact hosted temporary path
+spelling was not recorded in the log.
+
+The production catalog has no operator or HTTP override of its constant
+maps. Its paths originate in the canonical `PROJECT =
+Path(__file__).resolve().parents[2]`; unlike this registration, the three
+failing fixture setup methods constructed paths from raw temporary names.
+Windows can supply a valid alternate case or short-name ancestor
+spelling. A local synthetic regression reproduces the same catalog
+rejections using an actual differently cased ancestor; registering its
+resolved root restores both model and dataset selection, and subsequent
+reparse-attribute substitution still fails closed. The six original
+production path validators and guards are unchanged.
+
+The three affected fixture roots and two additional equivalent test
+fixture registrations now explicitly resolve the trusted temporary root
+before constructing catalog paths. Service/frontend startup root
+canonicalization remains separate from request selection; arbitrary
+request path, case alias, redirect and cross-job checks remain strict.
+
+After merging SEC04's main head, the bounded local integrated test
+command included both SEC02 and the synthetic With Lyrics baseline:
+101 tests total, 98 passed, 3 host symlink-privilege skips, zero failed;
+the new Windows ancestor alias regression passed. The hosted Windows
+rerun must still independently confirm the ten failures are fixed.

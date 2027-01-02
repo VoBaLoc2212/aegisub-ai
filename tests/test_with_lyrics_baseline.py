@@ -188,7 +188,7 @@ class WithLyricsBaselineTests(unittest.TestCase):
         root.mkdir(exist_ok=True)
         key="ka01-legacy-fixture-key-not-production"
         with TemporaryDirectory(prefix=".ka01-legacy-",dir=root) as tmp:
-            base=Path(tmp); timing=base/"dummy-timing.bin"; timing.write_bytes(b"synthetic, not a weight file")
+            base=Path(tmp).resolve(); timing=base/"dummy-timing.bin"; timing.write_bytes(b"synthetic, not a weight file")
             with patch.dict("aegisub_ai.backend.catalog.BUILTIN_MODELS",{"timing-default":("timing_v2",timing)},clear=True), \
                  patch("aegisub_ai.v2.automatic.run_auto",side_effect=AssertionError("recognition forbidden")) as auto, \
                  patch("aegisub_ai.recognize.recognize",side_effect=AssertionError("recognition forbidden")) as multilingual, \

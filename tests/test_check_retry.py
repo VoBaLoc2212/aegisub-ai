@@ -69,7 +69,7 @@ class CheckRetryPureTests(unittest.TestCase):
 class CheckRetryApiTests(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
-        self.root=Path(tmp.name)
+        self.root=Path(tmp.name).resolve()
         checkpoint=self.root/"model.pt";checkpoint.write_bytes(b"fixture")
         patcher=patch.dict("aegisub_ai.backend.catalog.BUILTIN_MODELS",{"timing-default":("timing_v2",checkpoint)},clear=True)
         patcher.start();self.addCleanup(patcher.stop)

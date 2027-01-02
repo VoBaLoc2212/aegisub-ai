@@ -106,6 +106,40 @@ class PathBoundaryTests(unittest.TestCase):
                 with self.assertRaises(KeyError):
                     model_path(service, "fixture")
 
+    @unittest.skipUnless(os.name == "nt", "Windows spelling alias regression")
+    def test_catalog_registered_root_with_alternate_ancestor_spelling(self):
+        # Hosted Windows TEMP can be reported using a different physical
+        # spelling (including 8.3 aliases). Register only its resolved root,
+        # just as production PROJECT is resolved before building the maps.
+        configured = self.root / "Sec03-Configured"
+        configured.mkdir()
+        manifest = configured / "manifest.json"
+        manifest.write_text("[]", encoding="utf8")
+        model = configured / "fixture.pt"
+        model.write_bytes(b"synthetic")
+        alternate = configured.with_name(configured.name.upper())
+        self.assertTrue(alternate.is_dir())
+        self.assertNotEqual(str(alternate.resolve()), str(alternate))
+        service = Store(self.root / "service")
+        with patch.dict("aegisub_ai.backend.catalog.BUILTIN_MODELS",
+                        {"fixture": ("timing_v2", alternate / "fixture.pt")}, clear=True), patch.dict(
+                "aegisub_ai.backend.catalog.BUILTIN_DATASETS", {"fixture": alternate}, clear=True):
+            with self.assertRaises(KeyError):
+                model_path(service, "fixture")
+            with self.assertRaises(KeyError):
+                dataset_path(service, "fixture")
+        trusted_root = alternate.resolve()
+        with patch.dict("aegisub_ai.backend.catalog.BUILTIN_MODELS",
+                        {"fixture": ("timing_v2", trusted_root / "fixture.pt")}, clear=True), patch.dict(
+                "aegisub_ai.backend.catalog.BUILTIN_DATASETS", {"fixture": trusted_root}, clear=True):
+            self.assertEqual(model_path(service, "fixture"), ("timing_v2", model))
+            self.assertEqual(dataset_path(service, "fixture"), configured)
+            with fake_reparse(configured):
+                with self.assertRaises(KeyError):
+                    model_path(service, "fixture")
+                with self.assertRaises(KeyError):
+                    dataset_path(service, "fixture")
+
     def test_configured_hardlink_inventory_remains_readable(self):
         store = Store(self.root / "service")
         configured = self.root / "authorized"
