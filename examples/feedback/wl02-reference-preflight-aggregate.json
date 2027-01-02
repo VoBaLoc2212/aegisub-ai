@@ -1,0 +1,22 @@
+{
+  "schema": "wl02-preflight-v1",
+  "evidence": "historical_metadata_only",
+  "train_slots": 108,
+  "timed_candidates": 107,
+  "families": 103,
+  "weak_excluded": 1,
+  "local_path_presence": {
+    "wav": 107,
+    "label": 107,
+    "ass": 107
+  },
+  "independent_track_clock_receipts": 0,
+  "admitted": 0,
+  "actual_references_extracted": 0,
+  "real_event_counts": null,
+  "real_unit_counts": null,
+  "payload_reads": 0,
+  "media_copies": 0,
+  "fits": 0,
+  "decision": "reference_contract_complete_real_extraction_blocked"
+}

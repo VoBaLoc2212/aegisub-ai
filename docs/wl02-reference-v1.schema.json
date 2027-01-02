@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WL02 offline extraction contract",
+  "type": "object",
+  "required": [
+    "schema",
+    "primary_text",
+    "reference_rows",
+    "outcomes",
+    "aggregate"
+  ],
+  "properties": {
+    "schema": {
+      "const": "wl02-reference-v1"
+    },
+    "primary_text": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reference_rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source_event",
+          "start_cs",
+          "end_cs",
+          "text",
+          "units"
+        ],
+        "properties": {
+          "source_event": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "start_cs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_cs": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "index",
+                "start_cs",
+                "end_cs",
+                "text",
+                "char_start",
+                "char_end",
+                "rest",
+                "tag",
+                "implicit"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "outcomes": {
+      "type": "array"
+    },
+    "aggregate": {
+      "type": "object",
+      "required": [
+        "events",
+        "selected",
+        "excluded",
+        "selected_units",
+        "explicit_rests",
+        "implicit_rests",
+        "recognized_excluded_tags",
+        "reasons",
+        "usable"
+      ]
+    }
+  },
+  "additionalProperties": false
+}
