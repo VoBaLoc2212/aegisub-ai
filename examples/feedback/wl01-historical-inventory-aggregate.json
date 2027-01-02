@@ -1,0 +1,306 @@
+{
+  "authorized_verification_candidates": {
+    "families": 103,
+    "purpose": "read_only_reference_and_baseline_preflight",
+    "recordings": 107
+  },
+  "evidence": "historical_metadata_only",
+  "families": 104,
+  "fits": 0,
+  "holdout_identity_receipt_verified": true,
+  "media_copies": 0,
+  "new_feedback_admitted": 0,
+  "observed_selected_track_clock_receipts": 0,
+  "owner_scope": {
+    "allowed": [
+      "reference_extraction",
+      "baseline_measurement"
+    ],
+    "copy_media": false,
+    "fit": false,
+    "frozen_access": false,
+    "local_only": true,
+    "receipt": "wl01-owner-approved-2027-01-02",
+    "timed_train_only": true
+  },
+  "payload_reads": 0,
+  "recognition_only_pairs": 1,
+  "schema": "wl01-inventory-v1",
+  "slots": 108,
+  "tasks": {
+    "acoustic_supervision": {
+      "duplicate": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "eligible": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "missing": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "quarantined": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "restricted": {
+        "families": 104,
+        "reasons": {
+          "task_rights_unconfirmed_or_denied": 107,
+          "weak_only_no_timing": 1
+        },
+        "recordings": 108
+      }
+    },
+    "ass_import_measurement": {
+      "duplicate": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "eligible": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "missing": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "quarantined": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "restricted": {
+        "families": 104,
+        "reasons": {
+          "task_rights_unconfirmed_or_denied": 107,
+          "weak_only_no_timing": 1
+        },
+        "recordings": 108
+      }
+    },
+    "baseline_measurement": {
+      "duplicate": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "eligible": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "missing": {
+        "families": 103,
+        "reasons": {
+          "selected_track_and_clock_unverified": 107
+        },
+        "recordings": 107
+      },
+      "quarantined": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "restricted": {
+        "families": 1,
+        "reasons": {
+          "weak_only_no_timing": 1
+        },
+        "recordings": 1
+      }
+    },
+    "historical_timing_preflight": {
+      "duplicate": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "eligible": {
+        "families": 103,
+        "reasons": {
+          "historical_timing_metadata_only": 107
+        },
+        "recordings": 107
+      },
+      "missing": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "quarantined": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "restricted": {
+        "families": 1,
+        "reasons": {
+          "weak_only_no_timing": 1
+        },
+        "recordings": 1
+      }
+    },
+    "media_reselection": {
+      "duplicate": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "eligible": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "missing": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "quarantined": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "restricted": {
+        "families": 104,
+        "reasons": {
+          "task_rights_unconfirmed_or_denied": 107,
+          "weak_only_no_timing": 1
+        },
+        "recordings": 108
+      }
+    },
+    "metadata_inventory": {
+      "duplicate": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "eligible": {
+        "families": 104,
+        "reasons": {
+          "metadata_only": 108
+        },
+        "recordings": 108
+      },
+      "missing": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "quarantined": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "restricted": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      }
+    },
+    "new_owner_feedback": {
+      "duplicate": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "eligible": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "missing": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "quarantined": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "restricted": {
+        "families": 104,
+        "reasons": {
+          "historical_not_new_feedback": 108
+        },
+        "recordings": 108
+      }
+    },
+    "reference_extraction": {
+      "duplicate": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "eligible": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "missing": {
+        "families": 103,
+        "reasons": {
+          "selected_track_and_clock_unverified": 107
+        },
+        "recordings": 107
+      },
+      "quarantined": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "restricted": {
+        "families": 1,
+        "reasons": {
+          "weak_only_no_timing": 1
+        },
+        "recordings": 1
+      }
+    },
+    "timing_supervision": {
+      "duplicate": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "eligible": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "missing": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "quarantined": {
+        "families": 0,
+        "reasons": {},
+        "recordings": 0
+      },
+      "restricted": {
+        "families": 104,
+        "reasons": {
+          "task_rights_unconfirmed_or_denied": 107,
+          "weak_only_no_timing": 1
+        },
+        "recordings": 108
+      }
+    }
+  },
+  "test_pairs": 12,
+  "timing_pairs": 107,
+  "validation_pairs": 12
+}
