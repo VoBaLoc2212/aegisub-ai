@@ -281,6 +281,10 @@ def evaluate(run,args,state=None):
     if state is None:
         state=read(path)
     if state is None:
+        # A mistyped/nonexistent run must not reserve its name. Existing
+        # registries still have their positive flag revoked below.
+        if not (run/"model.pt").is_file():
+            raise ValueError("No completed V4 candidate to evaluate")
         state={"version":1,"run":run.name,"created_utc":now(),"stage":"adopted",
                "events":[],"production_changed":False,"release_eligible":False}
         atomic_json(path,state,exclusive=True)

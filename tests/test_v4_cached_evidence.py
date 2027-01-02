@@ -316,3 +316,9 @@ class V4CachedEvidenceTests(unittest.TestCase):
                 p.main(args)
         self.call.assert_not_called()
         self.assertFalse(self.state()["release_eligible"])
+    def test_new_missing_model_does_not_reserve_run_name(self):
+        (self.run / "model.pt").unlink()
+        with self.assertRaises(ValueError):
+            p.evaluate(self.run, self.args)
+        self.assertFalse(p.registry_path(self.run).exists())
+        self.call.assert_not_called()
