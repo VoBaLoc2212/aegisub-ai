@@ -221,6 +221,46 @@ def assess(previous,submissions,authority,plan,ctx):
             "plan_receipt":plan_receipt,"context_receipt":pins}
 
 
+def _bind_wl18(report, wl18, submissions, authority, plan, now):
+    """Optional *synthetic* WL18 pin; exact current membership or closed.
+
+    No private bodies in the proposal pin and no real execution rights.
+    Existing unbound legacy proposals retain their prior behavior.
+    """
+    report["wl18_receipt"] = None
+    if wl18 is None:
+        return report
+    try:
+        from .wl18_admission import recheck_before_use as recheck_wl18
+        if not _exact(wl18, {"previous", "observations", "confirmations"}):
+            raise ValueError("invalid binding")
+        prior = wl18["previous"]
+        check = recheck_wl18(prior, wl18["observations"], wl18["confirmations"],
+                             submissions, authority, now)
+        receipt = prior["receipt"]
+        if (check["stale"] is not False or check["training_allowed"] is not False
+                or check["current_receipt"] != receipt or receipt["training_allowed"] is not False
+                or receipt["evidence"] != "synthetic_only"
+                or prior["private_manifest"]["legacy_authority_digest"] != report["manifest_receipt"]
+                or report["task"] not in receipt["permitted_tasks"]):
+            raise ValueError("stale binding")
+        rows = [r for r in prior["private_manifest"]["members"] if r["task"] == report["task"]]
+        actual = {(r["target"], r["family"], r["label"], r["split"], r["contributor"]) for r in rows}
+        expected = {(r["target"], r["family"], r["label"],
+                     plan["assignments"][r["target"]], plan["contributors"][r["target"]])
+                    for r in report["eligible"]}
+        if not actual or actual != expected or len(rows) != len(expected):
+            raise ValueError("membership mismatch")
+        report["wl18_receipt"] = receipt["receipt_digest"]
+        if not _sha(report["wl18_receipt"]):
+            raise ValueError("malformed pin")
+    except (AdmissionError, ImportError, KeyError, TypeError, ValueError, AttributeError, RecursionError):
+        report["wl18_receipt"] = None
+        report["state"] = "blocked"
+        report["reasons"] = sorted(set(report["reasons"]) | {"wl18_stale_or_mismatched_membership"})
+    return report
+
+
 def _base(task,manifest):
     return canonical_digest({"task":task,"manifest_receipt":manifest,"policy_receipt":policy_receipt()})
 
@@ -302,8 +342,8 @@ class DryRunLedger:
         con.execute("UPDATE proposals SET state='canceled',reason=?,updated=? WHERE key=?",
                     (json.dumps(sorted(set(reasons))),now,row["key"]))
 
-    def consider(self,previous,submissions,authority,plan,ctx,now):
-        report=assess(previous,submissions,authority,plan,ctx)
+    def consider(self,previous,submissions,authority,plan,ctx,now,*,wl18=None):
+        report=_bind_wl18(assess(previous,submissions,authority,plan,ctx),wl18,submissions,authority,plan,now)
         task,manifest=report["task"],report["manifest_receipt"]
         if task not in TASK_MINIMA or not _sha(manifest):
             return _public("blocked",report["reasons"],proposal_count=0,mock_review_count=0)
@@ -313,7 +353,7 @@ class DryRunLedger:
             self._clock(con,now)
             # Recheck under the ledger transaction rather than committing a
             # report computed before a competing synthetic worker.
-            report=assess(previous,submissions,authority,plan,ctx)
+            report=_bind_wl18(assess(previous,submissions,authority,plan,ctx),wl18,submissions,authority,plan,now)
             if report["task"]!=task or report["manifest_receipt"]!=manifest:
                 return _public("blocked",["proposal_input_changed"],proposal_count=0,mock_review_count=0)
             # A new authoritative snapshot or parent invalidates prior
@@ -326,7 +366,7 @@ class DryRunLedger:
                 return self._read(old)
             if old and old["state"] in ("proposed","reviewed"):
                 p=json.loads(old["payload"])
-                if (report["state"]!="proposed" or p["plan_receipt"]!=report["plan_receipt"]
+                if (report["state"]!="proposed" or p.get("wl18_receipt")!=report["wl18_receipt"] or p["plan_receipt"]!=report["plan_receipt"]
                         or p["context_receipt"]!=report["context_receipt"]):
                     self._cancel(con,old,now,report["reasons"]+["proposal_pin_changed"])
                     return self._read(con.execute("SELECT * FROM proposals WHERE key=?",(key,)).fetchone())
@@ -363,6 +403,8 @@ class DryRunLedger:
                          "evaluation_requirements":list(EVALUATION_REQUIREMENTS),
                          "rollback_requirements":list(ROLLBACK_REQUIREMENTS),
                          "actual_fit_allowed":False,"promotion_allowed":False,"work_scheduled":0}
+                if report["wl18_receipt"] is not None:
+                    payload["wl18_receipt"]=report["wl18_receipt"]
                 target_text=json.dumps(sorted(targets));group_text=json.dumps(sorted(groups))
             body=canonical_bytes(payload).decode() if payload else ""
             if not self._room(con,key,body,target_text,group_text):
@@ -379,19 +421,19 @@ class DryRunLedger:
                      now if payload else None,parent,body or None,target_text or None,group_text or None))
             return self._read(con.execute("SELECT * FROM proposals WHERE key=?",(key,)).fetchone())
 
-    def review(self,key,previous,submissions,authority,plan,ctx,now,*,executor):
+    def review(self,key,previous,submissions,authority,plan,ctx,now,*,executor,wl18=None):
         if type(executor) is not MockExecutor:
             raise ProposalError("Only synthetic mock executor allowed")
         with self._tx() as con:
             self._clock(con,now)
-            report=assess(previous,submissions,authority,plan,ctx)
+            report=_bind_wl18(assess(previous,submissions,authority,plan,ctx),wl18,submissions,authority,plan,now)
             row=con.execute("SELECT * FROM proposals WHERE key=?",(key,)).fetchone()
             if not row:
                 return _public("blocked",["proposal_unavailable"],proposal_count=0,mock_review_count=0)
             if row["state"] not in ("proposed","reviewed"):
                 return self._read(row)
             p=json.loads(row["payload"])
-            if (report["state"]!="proposed" or p["task"]!=report["task"]
+            if (report["state"]!="proposed" or p.get("wl18_receipt")!=report["wl18_receipt"] or p["task"]!=report["task"]
                     or p["manifest_receipt"]!=report["manifest_receipt"]
                     or p["plan_receipt"]!=report["plan_receipt"]
                     or p["context_receipt"]!=report["context_receipt"]
@@ -402,11 +444,13 @@ class DryRunLedger:
                 boundary={"manifest_receipt":report["manifest_receipt"],"plan_receipt":report["plan_receipt"],
                           "context_receipt":report["context_receipt"],"f6":report["f6"],
                           "resources":deepcopy(ctx["resources"])}
+                if p.get("wl18_receipt") is not None:
+                    boundary["wl18_receipt"]=p["wl18_receipt"]
                 mock=executor.review(p,boundary)
                 # A simulated withdrawal can arrive even while review is
                 # producing its receipt. Never commit a stale outcome.
-                after=assess(previous,submissions,authority,plan,ctx)
-                if (after["state"]!="proposed" or after["manifest_receipt"]!=report["manifest_receipt"]
+                after=_bind_wl18(assess(previous,submissions,authority,plan,ctx),wl18,submissions,authority,plan,now)
+                if (after["state"]!="proposed" or after["wl18_receipt"]!=report["wl18_receipt"] or after["manifest_receipt"]!=report["manifest_receipt"]
                         or after["plan_receipt"]!=report["plan_receipt"]
                         or after["context_receipt"]!=report["context_receipt"]
                         or ctx["resources"]!=boundary["resources"]):
