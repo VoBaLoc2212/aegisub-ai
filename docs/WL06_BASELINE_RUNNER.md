@@ -13,7 +13,7 @@ cancelled on any pilot branch mismatch/failure. No substitution or retries.
 
 The runner checks private WL02 cohort and WL03 split receipts, the explicit
 train-only owner scope and exact staged WAV SHA-256. It preregisters WL07
-scoring references and protocol byte receipts before any attempt. Each child
+scoring references and protocol byte receipts before any attempt, including the prospectively versioned WL09 inbox effort extension; the baseline remains independent of capture. Each child
 process receives only a local staged WAV path, its digest, unsegmented
 target-blind plain lyric text and the condition, plus pinned installed asset
 receipts. No reference timings, private label packet, or reference-derived
