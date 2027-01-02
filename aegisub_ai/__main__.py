@@ -7,7 +7,7 @@ from pathlib import Path
 from .batch import audit
 from .learn import evaluate, train
 from .pipeline import export_project, resolve_model
-from .recognize import recognize
+from .recognize import MAX_AUDIO_TRACK, recognize
 
 
 def load(path):
@@ -50,7 +50,7 @@ def main():
                 help="Whisper model name or CTranslate2 folder",
             )
             a.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
-            a.add_argument("--track", type=int, default=0)
+            a.add_argument("--track", type=int, choices=range(MAX_AUDIO_TRACK + 1), default=0, metavar="0..100")
             a.add_argument("--vocals", action="store_true")
             a.add_argument("--prompt", default="")
     check = sub.add_parser("audit", help="Validate pairs without loading ASR")

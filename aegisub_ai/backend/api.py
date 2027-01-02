@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field, StrictInt, StrictStr
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from ..batch import MEDIA
+from ..recognize import MAX_AUDIO_TRACK
 from .catalog import dataset_path, list_datasets, list_models, model_path
 from .manager import Manager, PROJECT
 from .store import Store, VIDEO_FILES, HistoryConflict, HISTORY_BATCH_LIMIT
@@ -438,7 +439,7 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         mode: Literal["auto", "auto_romaji", "align_romaji", "multilingual"] = Form("auto"),
         lyrics_format: Literal["auto", "romaji", "japanese"] = Form("auto"),
         language: str = Form("ja", min_length=2, max_length=8, pattern=r"^(auto|[a-z]{2,3})$"),
-        track: int = Form(0, ge=0, le=100),
+        track: int = Form(0, ge=0, le=MAX_AUDIO_TRACK),
         size: Literal["tiny", "base", "small", "medium", "large-v3"] = Form("small"),
         device: Literal["cpu", "cuda"] = Form("cpu"),
         vocals: bool = Form(False),

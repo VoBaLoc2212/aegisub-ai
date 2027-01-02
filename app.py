@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from aegisub_ai.backend.manager import ComputeLock
 from aegisub_ai.learn import train
 from aegisub_ai.pipeline import export_project, resolve_model
-from aegisub_ai.recognize import recognize
+from aegisub_ai.recognize import MAX_AUDIO_TRACK, recognize
 
 ROOT = Path(__file__).resolve().parent
 TOKEN = secrets.token_hex(24)
@@ -60,7 +60,7 @@ def read(
     device: Literal["cpu", "cuda"] = Form("cpu"),
     size: Literal["tiny", "base", "small", "medium", "large-v3"] = Form("small"),
     vocals: bool = Form(False),
-    track: int = Form(0, ge=0),
+    track: int = Form(0, ge=0, le=MAX_AUDIO_TRACK),
     prompt: str = Form("", max_length=300),
 ):
     with LOCK, TemporaryDirectory() as folder:
@@ -92,7 +92,7 @@ def karaoke_versions(result, timing_only=False):
 @app.post("/v2/auto")
 def automatic_romaji(
     media: UploadFile,
-    track: int = Form(0, ge=0),
+    track: int = Form(0, ge=0, le=MAX_AUDIO_TRACK),
     size: Literal["base", "small", "medium", "large-v3"] = Form("small"),
     device: Literal["cpu", "cuda"] = Form("cpu"),
     vocals: bool = Form(False),
@@ -124,7 +124,7 @@ def automatic_romaji(
 def align_romaji(
     media: UploadFile,
     lyrics: str = Form(min_length=1, max_length=30000),
-    track: int = Form(0, ge=0),
+    track: int = Form(0, ge=0, le=MAX_AUDIO_TRACK),
     timing_only: bool = Form(False),
 ):
     from aegisub_ai.v2.align import run

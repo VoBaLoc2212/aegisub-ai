@@ -7,7 +7,7 @@ import torch
 
 from ..backend.manager import ComputeLock
 from ..checkpoints import save_json, sha256
-from ..recognize import decode
+from ..recognize import MAX_AUDIO_TRACK, decode
 from ..v2.automatic import automatic_project, transcriber
 from ..v2.duration import Prior, retime
 from ..v2.features import features
@@ -76,7 +76,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("media", type=Path)
     parser.add_argument("output", type=Path, help="Fresh directory under outputs/")
-    parser.add_argument("--track", type=int, default=0)
+    parser.add_argument("--track", type=int, choices=range(MAX_AUDIO_TRACK + 1), default=0, metavar="0..100")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     args = parser.parse_args()
     out = inside(PROJECT, args.output)
