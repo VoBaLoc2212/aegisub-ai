@@ -1,14 +1,13 @@
 "use strict";
-const fs=require("node:fs"),path=require("node:path"),net=require("node:net"),assert=require("node:assert/strict"),{spawn}=require("node:child_process");
-const root=path.resolve(__dirname,".."),dir=path.join(root,"outputs",".f4b-browser-"+Date.now());
-fs.mkdirSync(dir,{recursive:true});
-const workspace=path.resolve(root,"..","..","..","..");
+const fs=require("node:fs"),path=require("node:path"),net=require("node:net"),assert=require("node:assert/strict");
+const {createSmokeLauncher}=require("./synthetic_smoke_launcher.cjs");
+const launch=createSmokeLauncher(path.resolve(__dirname,".."),"mock_sync_browser_fixture.py"),{root,dir}=launch;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function wait(fn,ms=20000){const until=Date.now()+ms;let last;while(Date.now()<until){try{const x=await fn();if(x)return x}catch(e){last=e}await sleep(70)}throw Error("wait timeout: "+(last?.message||""))}
 const port=()=>new Promise((r,j)=>{const s=net.createServer();s.on("error",j);s.listen(0,"127.0.0.1",()=>{const p=s.address().port;s.close(()=>r(p))})});
 (async()=>{let backend,chrome,ws,idle;const report={synthetic:true,checks:{}};
 try{
- backend=spawn("cmd.exe",["/d","/c",path.join(workspace,"workspace.bat"),"--cuda","--","-B",path.join(root,"tests","mock_sync_browser_fixture.py"),dir],{cwd:workspace,windowsHide:true,stdio:"inherit"});
+ backend=launch.startBackend();
  const fixture=await wait(()=>JSON.parse(fs.readFileSync(path.join(dir,"fixture.json"),"utf8"))),url="http://127.0.0.1:"+fixture.port;
  // Verify the fixture responds before opening the isolated browser.
  await wait(async()=>{const r=await fetch(url+"/health",{signal:AbortSignal.timeout(3000)});return r.ok&&(await r.json()).synthetic_mock_ready===true});
@@ -17,7 +16,7 @@ try{
  idle=net.createConnection({host:"127.0.0.1",port:fixture.port});
  await new Promise((resolve,reject)=>{idle.once("connect",resolve);idle.once("error",reject)});
  const debug=await port();
- chrome=spawn(process.env.CHROME_EXE||"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",["--headless=new","--disable-gpu","--disable-background-networking","--disable-sync","--disable-component-update","--no-first-run","--no-default-browser-check","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost","--remote-debugging-port="+debug,"--user-data-dir="+path.join(dir,"chrome"),"about:blank"],{stdio:"ignore",windowsHide:true});
+ chrome=launch.startChrome(debug,"about:blank");
  const target=await wait(async()=>{const list=await(await fetch("http://127.0.0.1:"+debug+"/json/list")).json();return list.find(x=>x.type==="page"&&x.url==="about:blank")});
  ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener("open",r,{once:true});ws.addEventListener("error",j,{once:true})});
  const pending=new Map(),exceptions=[];let seq=0;

@@ -1,17 +1,17 @@
 "use strict";
-const fs=require("node:fs"),path=require("node:path"),net=require("node:net"),{spawn}=require("node:child_process"),assert=require("node:assert/strict");
-const root=path.resolve(__dirname,".."),dir=path.join(root,"outputs",".feedback-browser-"+Date.now());fs.mkdirSync(dir,{recursive:true});
-const workspace=fs.existsSync(path.join(root,".venv","Scripts","python.exe"))?root:path.resolve(root,"..","..","..","..");
+const fs=require("node:fs"),path=require("node:path"),net=require("node:net"),assert=require("node:assert/strict");
+const {createSmokeLauncher}=require("./synthetic_smoke_launcher.cjs");
+const launch=createSmokeLauncher(path.resolve(__dirname,".."),"feedback_review_browser_fixture.py"),{root,dir}=launch;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function wait(fn,ms=20000){const end=Date.now()+ms;let last;while(Date.now()<end){try{const x=await fn();if(x)return x}catch(e){last=e}await sleep(60)}throw Error("wait timeout: "+(last?.message||""))}
 const port=()=>new Promise((r,j)=>{const s=net.createServer();s.on("error",j);s.listen(0,"127.0.0.1",()=>{const p=s.address().port;s.close(()=>r(p))})});
 (async()=>{let backend,chrome,ws;const report={synthetic:true,checks:{}};
 try{
- backend=spawn("cmd.exe",["/d","/c",path.join(workspace,"workspace.bat"),"--cuda","--","-B",path.join(root,"tests","feedback_review_browser_fixture.py"),dir],{cwd:workspace,windowsHide:true,stdio:"inherit"});
+ backend=launch.startBackend();
  const fixture=await wait(()=>JSON.parse(fs.readFileSync(path.join(dir,"fixture.json"),"utf8"))),url="http://127.0.0.1:"+fixture.port;
  await wait(async()=>{const r=await fetch(url+"/studio");return r.ok});
  const debug=await port();
- chrome=spawn(process.env.CHROME_EXE||"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",["--headless=new","--disable-gpu","--autoplay-policy=no-user-gesture-required","--disable-background-networking","--disable-sync","--disable-component-update","--no-first-run","--no-default-browser-check","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost","--remote-debugging-port="+debug,"--user-data-dir="+path.join(dir,"chrome"),"--window-size=1440,1000",url+"/studio"],{stdio:"ignore",windowsHide:true});
+ chrome=launch.startChrome(debug,url+"/studio");
  const target=await wait(async()=>{const list=await(await fetch("http://127.0.0.1:"+debug+"/json/list")).json();return list.find(x=>x.type==="page"&&x.url.startsWith(url))});
  ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.addEventListener("open",r,{once:true});ws.addEventListener("error",j,{once:true})});
  let serial=0;const pending=new Map(),exceptions=[];
