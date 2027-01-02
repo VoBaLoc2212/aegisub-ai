@@ -144,3 +144,105 @@ test("one local consent, revocation and privacy-safe timing changes",async()=>{
   time+=31*86400000;await sharing.maintain();assert.equal(JSON.parse(data.get("q")).items.length,0);
   assert.equal(requests,0);
 });
+
+function inboxHarness(){
+  const data=new Map();let clock=100,seq=0,queue=Promise.resolve(),quota=false;
+  const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>{if(quota)throw Error("quota");data.set(k,v)},removeItem:k=>data.delete(k)};
+  const lock=fn=>{const out=queue.then(fn);queue=out.catch(()=>{});return out};
+  const create=(enabled=true)=>P.createLocalInbox({storage,key:"q",lock:enabled?lock:null,now:()=>clock,uuid:()=>String(++seq)});
+  return {data,create,tick:n=>clock+=n,quota:v=>quota=v};
+}
+const row=(start=100,end=170,text="synthetic")=>({start,end,text,review:true,words:[{start,end,text}]});
+const fixtureResult={lines:[row()]}, fixtureJob={id:"private-local-lookup",filename:"NEVER-EXPOSE"};
+test("six completion kinds: default off, prospective consent, duplicates, stale operations, and no backfill",async()=>{
+  const h=inboxHarness(),a=h.create(),b=h.create();
+  assert.equal(a.begin(),null);await a.record(null,fixtureJob,"generate",fixtureResult);assert.equal(h.data.size,0);
+  await a.accept();
+  for(const kind of ["generate","save","import","retry","regeneration","export"]){
+    const token=a.begin(),ev=P.timingEvidence([row()],[row(100,165)]);
+    await Promise.all([a.record(token,fixtureJob,kind,fixtureResult,ev),b.record(token,fixtureJob,kind,fixtureResult,ev)]);
+  }
+  assert.deepEqual(a.summary(),{observed:12,duplicates:6,dropped:0,expired:0,deleted:0,incomplete:0,legacy:0,retained:6,admitted:0});
+  const items=JSON.parse(h.data.get("q")).items;
+  assert.equal(items.length,6);
+  for(const {event} of items){
+    assert.deepEqual(Object.keys(event),["schema","kind","lines","checks","evidence"]);
+    assert.ok(!JSON.stringify(event).includes("private"));
+    assert.ok(!JSON.stringify(event).includes("synthetic"));
+    assert.ok(!JSON.stringify(event).includes("NEVER-EXPOSE"));
+  }
+  const stale=b.begin();await a.removeProjects([fixtureJob.id]);
+  await b.record(stale,fixtureJob,"generate",fixtureResult);
+  assert.equal(a.summary().deleted,6);assert.equal(a.summary().retained,0);
+  const old=a.begin();await b.withdraw();await b.accept();await a.record(old,fixtureJob,"save",fixtureResult);
+  assert.equal(b.summary().observed,0);
+});
+test("comparison reports unknown rather than zero for changed text, unequal rows, unsupported units, caps",()=>{
+  const changed=P.timingEvidence([row(),row(100,170,"a")],[row(100,165),row(100,170,"b")]);
+  assert.deepEqual([changed.status,changed.compared,changed.unchanged,changed.skipped,changed.truncated,changed.changes.length],["incomplete",1,0,1,0,1]);
+  assert.equal(P.timingEvidence([row()],[]).skipped,1);
+  assert.equal(P.timingEvidence([{...row(),words:Array(129).fill({start:100,end:170})}],[row()]).skipped,1);
+  const limited=P.timingEvidence(Array.from({length:70},()=>row()),Array.from({length:70},()=>row(100,165)));
+  assert.deepEqual([limited.status,limited.compared,limited.truncated,limited.changes.length],["incomplete",70,6,64]);
+  const none=P.activityEvent("export",fixtureResult,changed);
+  assert.equal(none.evidence.status,"not-compared");assert.equal(none.evidence.changes.length,0);
+  assert.equal(P.activityEvent("save",fixtureResult,{...changed,changes:[["private"]]}),null);
+});
+test("bounded event ledger, expiry, quota and unavailable locks cannot create default records",async()=>{
+  const h=inboxHarness(),a=h.create(),b=h.create(false);
+  assert.equal(b.status().available,false);
+  await a.accept();assert.equal(b.begin(),null);
+  const begin=performance.now();
+  for(let i=0;i<501;i++)await a.record(a.begin(),fixtureJob,"generate",fixtureResult);
+  const summary=a.summary();assert.equal(summary.retained,500);assert.equal(summary.dropped,1);
+  assert.equal(summary.observed,summary.retained+summary.duplicates+summary.dropped+summary.deleted+summary.expired);
+  assert.ok(new TextEncoder().encode(h.data.get("q")).length<=2*1024*1024);
+  assert.ok(performance.now()-begin>=0);
+  h.tick(31*86400000);await a.maintain();
+  assert.equal(a.summary().expired,500);assert.equal(a.summary().retained,0);
+  const pending=a.begin();h.quota(true);
+  await a.record(pending,fixtureJob,"save",fixtureResult);
+  assert.equal(a.summary(),null);assert.equal(a.status().failed,true);
+  h.quota(false);await a.withdraw();assert.equal(h.data.size,0);
+});
+test("byte cap rejects records without damaging retained evidence",async()=>{
+  const h=inboxHarness(),a=h.create();await a.accept();
+  const large={...row(0,128),words:Array.from({length:128},(_,i)=>({start:i,end:i+1}))};
+  const changed={...large,start:1,end:129,words:large.words.map(w=>({start:w.start+1,end:w.end+1}))};
+  const lines=Array.from({length:64},()=>large),after=Array.from({length:64},()=>changed);
+  const ev=P.timingEvidence(lines,after);
+  for(let i=0;i<75;i++)await a.record(a.begin(),fixtureJob,"save",{lines:after},ev);
+  const s=a.summary();assert.ok(s.dropped>0);assert.ok(s.retained>0);
+  assert.equal(s.observed,s.retained+s.dropped);
+  assert.ok(new TextEncoder().encode(h.data.get("q")).length<=2*1024*1024);
+});
+test("legacy activity not a delta or approval; corrupt history stays revocable",async()=>{
+  const h=inboxHarness();
+  h.data.set("q",JSON.stringify({version:1,policy:"timing-only-local-v1",session:"legacy",accepted:1,
+    items:[{job:"private",at:2,kind:"save",lines:1,checks:0,changes:[[70,0,65,[],[]]]}]}));
+  const a=h.create();await a.maintain();
+  assert.equal(a.summary().legacy,1);
+  assert.equal(JSON.parse(h.data.get("q")).items[0].event.evidence.status,"not-compared");
+  h.data.set("q","corrupt");assert.equal(a.begin(),null);assert.equal(a.status().enabled,true);
+  await a.withdraw();assert.equal(h.data.size,0);
+});
+
+test("stored payload rejects forged private fields even with version marker",async()=>{
+  const h=inboxHarness(),a=h.create();await a.accept();
+  await a.record(a.begin(),fixtureJob,"generate",fixtureResult);
+  const data=JSON.parse(h.data.get("q"));
+  data.items[0].event.raw_identifier="SYNTHETIC_CANARY";
+  h.data.set("q",JSON.stringify(data));
+  assert.equal(a.summary(),null);assert.equal(a.begin(),null);
+  await a.withdraw();assert.equal(h.data.size,0);
+});
+test("synthetic operation overhead, counts only (not a production latency guarantee)",async t=>{
+  const h=inboxHarness(),a=h.create(),runs=100;
+  let clock=performance.now();
+  for(let i=0;i<runs;i++)await a.record(a.begin(),fixtureJob,"save",fixtureResult);
+  const off=performance.now()-clock;await a.accept();clock=performance.now();
+  for(let i=0;i<runs;i++)await a.record(a.begin(),fixtureJob,"save",fixtureResult,P.timingEvidence([row()],[row(100,165)]));
+  const on=performance.now()-clock;
+  assert.equal(a.summary().retained,runs);
+  t.diagnostic(JSON.stringify({synthetic:true,operations:runs,off_ms:Math.round(off*100)/100,on_ms:Math.round(on*100)/100,delta_per_op_ms:Math.round((on-off)/runs*1000)/1000}));
+});
