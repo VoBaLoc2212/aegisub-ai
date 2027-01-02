@@ -148,11 +148,12 @@ function clearOutput(){
  $('summary').textContent='';$('inspect').textContent='';$('saveWords').disabled=$('saveAss').disabled=true
 }
 function selectFile(f){
- if(busy||!f)return
+ if(busy||!(f instanceof File)||!f.size)return
  clearOutput();statusMsg();data=null;aligned=null;file=f;base=f.name.replace(/\.[^.]+$/,'')
  $('fileText').textContent=f.name
  if(url)URL.revokeObjectURL(url)
- audio.src=url=URL.createObjectURL(f);audio.hidden=false
+ // Preview bytes must never inherit an untrusted File MIME (e.g. HTML or SVG).
+ audio.src=url=URL.createObjectURL(new Blob([f],{type:"application/octet-stream"}));audio.hidden=false
 }
 $('media').onchange=e=>selectFile(e.target.files[0])
 $('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('hover')}
