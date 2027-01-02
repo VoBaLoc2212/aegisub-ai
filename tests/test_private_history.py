@@ -31,7 +31,7 @@ class PrivateHistoryTests(unittest.TestCase):
         root=Path(__file__).resolve().parents[1]/"outputs";root.mkdir(exist_ok=True)
         self.temp=TemporaryDirectory(prefix=".cl02-synthetic-",dir=root)
         self.addCleanup(self.temp.cleanup)
-        self.directory=Path(self.temp.name)/DIRECTORY
+        self.directory=Path(self.temp.name).resolve()/DIRECTORY
         self.directory.mkdir()
         timing=self.directory/"synthetic-timing.bin";timing.write_bytes(b"fixture")
         self.patcher=patch.dict("aegisub_ai.backend.catalog.BUILTIN_MODELS",

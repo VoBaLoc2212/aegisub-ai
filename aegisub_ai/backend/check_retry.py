@@ -9,6 +9,7 @@ import json
 from ..ass import timestamp
 from ..v2.review import LOW_ONSET, UNIT_DURATION, mark, reasons
 from .store import is_job_id
+from .path_boundary import media_filename, owned_path
 
 MAX_RETRY_LINES = 1000
 MARGIN_CS = 100
@@ -23,7 +24,7 @@ def read_artifact(store, job, name):
     meta = store.metadata(job)
     if not meta.get("result") or not any(a["name"] == name for a in meta["result"]["artifacts"]):
         raise ValueError("Saved artifact is unavailable")
-    path = store.directory(job["id"]) / "artifacts" / name
+    path = store.job_path(job["id"], "artifacts", name, kind="file")
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -53,11 +54,8 @@ def media_source(store, job):
     root = store.get(root_id)
     if not root or root["kind"] not in ("subtitles", "karaoke") or root["status"] != "succeeded":
         raise ValueError("Original media job unavailable")
-    name = root["params"]["media_file"]
-    base = (store.directory(root_id) / "inputs").resolve()
-    media = (base / name).resolve()
-    if media.parent != base or not media.is_file() or not name.startswith("media."):
-        raise ValueError("Original media is unavailable")
+    name = media_filename(root["params"]["media_file"])
+    media = store.job_path(root["id"], "inputs", name, kind="file")
     if root["params"].get("media_size_bytes") and media.stat().st_size != root["params"]["media_size_bytes"]:
         raise ValueError("Original media size changed")
     return root_id, media
@@ -165,12 +163,12 @@ def generate_candidates(store, job_dir, params, progress):
         from .store import VIDEO_FILES
         if params["media_file"] not in VIDEO_FILES:
             raise ValueError("Invalid video input")
-        media = job_dir / "inputs" / params["media_file"]
+        media = owned_path(job_dir, "inputs", media_filename(params["media_file"]), kind="file")
         if digest(media) != source["params"]["media_sha256"]:
             raise ValueError("Retry video changed")
     else:
         _, media = media_source(store, source)
-    if digest(store.directory(source["id"]) / "artifacts" / "result.json") != params["source_sha256"]:
+    if digest(store.job_path(source["id"], "artifacts", "result.json", kind="file")) != params["source_sha256"]:
         raise ValueError("Original timing snapshot changed")
     strategy = params["strategy"]
     _, checkpoint = model_path(store, source["params"]["timing_model"], {"timing_v2"})

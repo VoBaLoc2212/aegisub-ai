@@ -29,6 +29,7 @@ from .history_api import install_private_history
 from .manual_waveform import install_waveform, MAX_UPLOAD as MAX_WAVEFORM_UPLOAD
 from .check_retry import MAX_RETRY_LINES, base_result, selected_checks, media_source, read_artifact, apply_candidates
 from .worker import digest
+from .path_boundary import component, exact_path, owned_path
 
 DEFAULT_ROOT = PROJECT / "outputs" / "backend"
 MAX_MEDIA = 2 * 1024**3
@@ -62,6 +63,7 @@ def get_token(root):
 def save_upload(upload, path, limit):
     checksum = hashlib.sha256()
     copied = 0
+    path = exact_path(path, kind="file", missing_ok=True)
     with path.open("xb") as f:
         while True:
             chunk = upload.file.read(1024 * 1024)
@@ -199,17 +201,32 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         except KeyError:
             raise HTTPException(422, "Unknown, unavailable or incompatible model") from None
 
+    def discard_created_job(job_id):
+        # This is only a newly allocated, uncommitted job, never arbitrary
+        # caller-supplied storage. Leave anything unsafe for local inspection.
+        try:
+            if store.get(job_id) is None and store._check_job_tree(job_id):
+                shutil.rmtree(store.directory(job_id), ignore_errors=True)
+        except (OSError, HistoryConflict, KeyError, sqlite3.Error):
+            pass
+
     def create_job(kind, params, prepare=None, *, collect_statistics=False):
-        job_id, path = store.allocate()
+        try:
+            job_id, path = store.allocate()
+        except OSError:
+            raise HTTPException(409, "Job storage is unsafe or unavailable") from None
         try:
             if prepare:
                 prepare(path)
             job = store.enqueue(job_id, kind, params,collect_statistics=collect_statistics)
         except HistoryConflict as exc:
-            shutil.rmtree(path, ignore_errors=True)
+            discard_created_job(job_id)
             raise HTTPException(409, str(exc)) from None
+        except OSError:
+            discard_created_job(job_id)
+            raise HTTPException(409, "Job storage is unsafe or unavailable") from None
         except BaseException:
-            shutil.rmtree(path, ignore_errors=True)
+            discard_created_job(job_id)
             raise
         manager.notify()
         return store.metadata(job)
@@ -267,13 +284,16 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
 
     @router.get("/jobs/{job_id}/log", response_class=PlainTextResponse)
     def log(job_id: str, tail_bytes: int = Query(65536, ge=1024, le=262144)):
-        job_or_404(job_id)
-        path = store.directory(job_id) / "worker.log"
-        if not path.is_file():
+        source = job_or_404(job_id)
+        try:
+            path = store.job_path(source["id"], "worker.log", kind="file")
+            with path.open("rb") as f:
+                f.seek(max(0, os.fstat(f.fileno()).st_size - tail_bytes))
+                return f.read(tail_bytes).decode("utf-8", errors="replace")
+        except FileNotFoundError:
             return ""
-        with path.open("rb") as f:
-            f.seek(max(0, path.stat().st_size - tail_bytes))
-            return f.read(tail_bytes).decode("utf-8", errors="replace")
+        except (OSError, KeyError):
+            raise HTTPException(404, "Job log unavailable") from None
 
     @router.get("/jobs/{job_id}/artifacts")
     def artifacts(job_id: str):
@@ -287,12 +307,16 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         value = store.metadata(job_or_404(job_id))
         if value["status"] != "succeeded" or not value["result"]:
             raise HTTPException(409, "Job has no completed artifacts")
-        item = next((a for a in value["result"]["artifacts"] if a["name"] == name), None)
-        base = store.directory(job_id) / "artifacts"
-        path = (base / name).resolve()
-        if not item or path.parent != base.resolve() or not path.is_file():
-            raise HTTPException(404, "Artifact not found")
-        return FileResponse(path, media_type=item["media_type"], filename=name)
+        try:
+            # Match the exact published server-owned manifest leaf, not a
+            # request-relative path or alias. Validate it as a portable leaf.
+            component(name)
+            item = next(a for a in value["result"]["artifacts"] if a["name"] == name)
+            stored_name = component(item["name"])
+            path = store.job_path(value["id"], "artifacts", stored_name, kind="file")
+            return FileResponse(path, media_type=item["media_type"], filename=stored_name)
+        except (OSError, ValueError, KeyError, TypeError, StopIteration):
+            raise HTTPException(404, "Artifact not found") from None
 
     @router.get("/jobs/{job_id}/render")
     def render_completed(job_id: str, karaoke: bool = Query(False), tag: Literal["k", "kf"] = Query("kf")):
@@ -304,10 +328,10 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
             raise HTTPException(422, "Job does not contain subtitle timings")
         if value["status"] != "succeeded" or not value["result"]:
             raise HTTPException(409, "Timing job is not complete")
-        if not any(a["name"] == "result.json" for a in value["result"]["artifacts"]):
-            raise HTTPException(409, "Saved timing data is unavailable")
-        path = store.directory(job_id) / "artifacts" / "result.json"
         try:
+            if not any(a["name"] == "result.json" for a in value["result"]["artifacts"]):
+                raise HTTPException(409, "Saved timing data is unavailable")
+            path = store.job_path(value["id"], "artifacts", "result.json", kind="file")
             saved = json.loads(path.read_text(encoding="utf-8"))
             ass = render_ass(saved["lines"], karaoke=karaoke, tag=tag)
         except (OSError, ValueError, TypeError, KeyError):
@@ -338,7 +362,7 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
                 raise ValueError("Recognition retry requires an automatic Romaji job")
             if spec.strategy == "recognize" and source["params"].get("vocals"):
                 raise ValueError("Recognition retry does not support vocal separation; use realign")
-            source_sha = digest(store.directory(job_id) / "artifacts" / "result.json")
+            source_sha = digest(store.job_path(source["id"], "artifacts", "result.json", kind="file"))
         except (ValueError, KeyError, OSError, TypeError) as exc:
             raise HTTPException(422, str(exc) if isinstance(exc, ValueError) else "Original timing or media is unavailable") from None
         ensure_model(source["params"]["timing_model"], {"timing_v2"})
@@ -355,7 +379,8 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
             raise HTTPException(422, "Expected a temporary video job")
 
         def prepare_retry(path):
-            checksum = save_upload(upload, path / "inputs" / params["media_file"], MAX_MEDIA)
+            checksum = save_upload(upload, owned_path(path, "inputs", params["media_file"],
+                                                       kind="file", missing_ok=True), MAX_MEDIA)
             if checksum != params["media_sha256"]:
                 raise HTTPException(422, "Video does not match the original upload")
 
@@ -371,11 +396,11 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
             comparison = read_artifact(store, retry, "retry.json")
             result = base_result(store, source)
             root_id = source["params"].get("media_source_id", source["id"])
-            source_sha = digest(store.directory(source["id"]) / "artifacts" / "result.json")
+            source_sha = digest(store.job_path(source["id"], "artifacts", "result.json", kind="file"))
             if comparison["source_sha256"] != source_sha or comparison["source_job_id"] != source["id"]:
                 raise ValueError("Original timing snapshot changed")
             apply_candidates(result, comparison, spec.indices)
-            retry_sha = digest(store.directory(job_id) / "artifacts" / "retry.json")
+            retry_sha = digest(store.job_path(retry["id"], "artifacts", "retry.json", kind="file"))
         except (ValueError, KeyError, OSError, TypeError, IndexError) as exc:
             raise HTTPException(422, str(exc) if isinstance(exc, ValueError) else "Invalid saved candidates") from None
         params = {**source["params"], "operation": "apply_retry", "source_job_id": source["id"],
@@ -391,7 +416,9 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
     def dataset_info(identifier: str):
         root = ensure_dataset(identifier)
         try:
-            rows = json.loads((root / "manifest.json").read_text(encoding="utf-8-sig"))
+            # Catalog has already checked the exact configured/job manifest.
+            manifest = owned_path(root, "manifest.json", kind="file", allow_hardlinks=True)
+            rows = json.loads(manifest.read_text(encoding="utf-8-sig"))
             return {
                 "id": identifier, "songs": len(rows),
                 "splits": dict(Counter(r["split"] for r in rows)),
@@ -405,7 +432,8 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
         if Path(archive.filename or "").suffix.lower() != ".zip":
             raise HTTPException(422, "Upload a ZIP containing pairs.csv and matching media/ASS files")
         def prepare(path):
-            save_upload(archive, path / "inputs" / "dataset.zip", MAX_ZIP)
+            save_upload(archive, owned_path(path, "inputs", "dataset.zip",
+                                            kind="file", missing_ok=True), MAX_ZIP)
         return create_job("prepare_dataset", {}, prepare)
 
     @router.get("/models")
@@ -497,13 +525,16 @@ def create_app(root=DEFAULT_ROOT, token=None, *, start_worker=True, trusted_host
             "timing_model": timing_model, "lyrics_model": lyrics_model,
         }
         def prepare(path):
-            media_path=path / "inputs" / params["media_file"]
+            media_path=owned_path(path, "inputs", params["media_file"],
+                                  kind="file", missing_ok=True)
             checksum = save_upload(media, media_path, MAX_MEDIA)
             if params["media_file"] in VIDEO_FILES:
                 params.update(temporary_video=True, media_sha256=checksum)
             params["media_size_bytes"]=media_path.stat().st_size
             if lyrics is not None:
-                (path / "inputs" / "lyrics.txt").write_text(lyrics, encoding="utf-8")
+                with owned_path(path, "inputs", "lyrics.txt", kind="file",
+                                missing_ok=True).open("x", encoding="utf-8") as stream:
+                    stream.write(lyrics)
         return create_job("karaoke" if legacy else "subtitles", params, prepare,
                           collect_statistics=studio_statistics and not legacy and mode=="align_romaji")
 

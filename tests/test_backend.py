@@ -23,7 +23,7 @@ HEADERS = {"X-Aegisub-Key": KEY}
 class BackendTests(unittest.TestCase):
     def setUp(self):
         self.temp = TemporaryDirectory()
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.model = self.root / "timing.pt"
         self.model.write_bytes(b"test")
         self.lyrics_model = self.root / "lyrics.pt"

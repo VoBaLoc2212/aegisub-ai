@@ -19,7 +19,7 @@ class StudioTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.root=Path(self.tmp.name)
+        self.root=Path(self.tmp.name).resolve()
         self.model=self.root/"timing.pt";self.model.write_bytes(b"fixture")
         self.patcher=patch.dict("aegisub_ai.backend.catalog.BUILTIN_MODELS",
                                  {"timing-default":("timing_v2",self.model)},clear=True)
