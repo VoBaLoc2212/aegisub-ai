@@ -1,0 +1,58 @@
+{
+  "actual_acoustic_capture_enabled": false,
+  "actual_live_pairing": {
+    "attempts": 0,
+    "negative": null,
+    "positive": null,
+    "reason": "no_authorized_independent_live_pairing_population",
+    "unknown": null
+  },
+  "comparable": {
+    "false_positive": 0,
+    "matched": 9,
+    "missed": 0,
+    "p90_ms": 10,
+    "planned": 4,
+    "scored": 4,
+    "support_pass": true,
+    "targets": 9
+  },
+  "lifecycle": {
+    "feature_retained_bytes": 0,
+    "peak_modeled_buffer_bytes": 6000,
+    "raw_retained_bytes": 0,
+    "states": [
+      "cancelled",
+      "cancelled",
+      "failed"
+    ],
+    "temporary_bytes_after": 0,
+    "wrong_fixture": "pairing_only",
+    "wrong_stream": "blocked"
+  },
+  "pairing": {
+    "dispositions": {
+      "negative": {
+        "rejected": 13
+      },
+      "positive": {
+        "verified": 2
+      },
+      "unknown": {
+        "ambiguous": 2,
+        "unpaired": 12
+      }
+    },
+    "false_accepts": 0,
+    "population": {
+      "negative": 13,
+      "positive": 2,
+      "unknown": 14
+    },
+    "unexpected": 0,
+    "unknown_accepts": 0
+  },
+  "protocol_digest": "d712b2f6013b46274d83164731e8dae7c5d6a3d6af7a2f3221bfc2e1ffe20350",
+  "schema": "wl05-reselection-report-v1",
+  "training_allowed": false
+}
