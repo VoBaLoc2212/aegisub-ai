@@ -2,8 +2,11 @@
 
 import hashlib
 import json
+import tempfile
+import time
 from collections import defaultdict
 from datetime import datetime
+from pathlib import Path
 
 from .ass import read_ass, references
 from .learn import evaluate, examples, train
@@ -59,11 +62,106 @@ def media_digest(path):
 
 
 def dump(path, value):
-    temporary = path.with_suffix(".part")
-    temporary.write_text(
-        json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    temporary.replace(path)
+    """Publish complete JSON from an exclusive temporary sibling.
+
+    Close before replace (important on Windows), and only ever remove the
+    unique temporary path owned by this call. The destination is never
+    unlinked, even if serialization or publication fails.
+    """
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, suffix=".part", delete=False
+        ) as stream:
+            temporary = Path(stream.name)
+            json.dump(value, stream, ensure_ascii=False, indent=2, allow_nan=False)
+        # Windows MoveFileEx may return access-denied or a sharing/lock
+        # violation while another writer replaces the same destination.
+        # Give that native filesystem transition a short, finite window.
+        # Never repeat recognition, and surface persistent/other I/O errors.
+        for attempt in range(4):
+            try:
+                temporary.replace(path)
+                break
+            except OSError as exc:
+                if getattr(exc, "winerror", None) not in (5, 32, 33) or attempt == 3:
+                    raise
+                time.sleep(0.01 * (attempt + 1))
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def _validate_recognition_data(data):
+    """Validate the batch cache's complete consumed word schema.
+
+    The shared timing validator checks ordering and bounds, but historically
+    assumes a mapping and omits fields used by learn.examples/group. Check
+    those structures before handing them to it.
+    """
+    if (
+        type(data) is not dict
+        or data.get("format") != "aegisub-words-1"
+        or type(data.get("duration")) is not int
+        or data["duration"] <= 0
+        or type(data.get("words")) is not list
+        or not data["words"]
+        or (
+            "language" in data
+            and (type(data["language"]) is not str or not data["language"].strip())
+        )
+    ):
+        raise ValueError("Invalid recognition cache schema.")
+    if "language" in data:
+        data["language"].encode("utf-8")
+    for word in data["words"]:
+        if (
+            type(word) is not dict
+            or type(word.get("start")) is not int
+            or type(word.get("end")) is not int
+            or type(word.get("text")) is not str
+            or type(word.get("segment")) is not int
+            or word["segment"] < 0
+            or type(word.get("plain")) is not bool
+            or type(word.get("prob")) not in (int, float)
+            or type(word.get("dip")) not in (int, float)
+        ):
+            raise ValueError("Invalid recognition cache word schema.")
+        # JSON escape sequences can produce unpaired UTF-16 surrogates.
+        # A transcript must remain serializable as UTF-8.
+        word["text"].encode("utf-8")
+    validate(data)
+
+
+def _reject_constant(value):
+    raise ValueError("Nonstandard JSON constant in recognition cache.")
+
+
+def _unique_object(pairs):
+    data = {}
+    for key, value in pairs:
+        if key in data:
+            raise ValueError("Duplicate JSON key in recognition cache.")
+        data[key] = value
+    return data
+
+
+def _read_cache(path):
+    # A missing entry and corrupt bytes/schema are recoverable misses.
+    # Other OS errors (permissions, disappearing volume, wrong file type)
+    # are not corruption and must propagate without invoking recognition.
+    try:
+        raw = path.read_text("utf-8")
+    except (FileNotFoundError, UnicodeDecodeError):
+        return None
+    try:
+        data = json.loads(
+            raw, parse_constant=_reject_constant, object_pairs_hook=_unique_object
+        )
+        _validate_recognition_data(data)
+    except (ValueError, RecursionError):
+        return None
+    return data
 
 
 def prepare(media, digest, config, cache):
@@ -71,12 +169,22 @@ def prepare(media, digest, config, cache):
         json.dumps([digest, config, "batch-1"], sort_keys=True).encode()
     ).hexdigest()
     path = cache / (key + ".words.json")
-    if path.exists():
-        data = json.loads(path.read_text("utf-8"))
-        validate(data)
+    data = _read_cache(path)
+    if data is not None:
         return data, True
+
+    # Logically isolate bad contents: neither delete nor rename the cache
+    # path, because another writer may already have replaced it. Recognize
+    # at most once; any failed recognition or publication is surfaced.
     data = recognize(media, **config)
-    validate(data)
+    _validate_recognition_data(data)
+
+    # Prefer an already-published valid replacement. Two writers can still
+    # race after this check; each publishes complete validated data atomically,
+    # so the final entry is valid regardless of which write finishes last.
+    replacement = _read_cache(path)
+    if replacement is not None:
+        return replacement, False  # this operation did execute recognition
     dump(path, data)
     return data, False
 
