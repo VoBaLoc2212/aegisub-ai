@@ -4,12 +4,30 @@ import itertools
 import re
 
 
+# Match the default Python 3.12 decimal conversion limit explicitly, even
+# when an embedding application disables or raises its interpreter limit.
+_MAX_ASS_HOUR_DIGITS = 4300
+
+
 def read_time(value):
-    match = re.fullmatch(r"(\d+):([0-5]\d):([0-5]\d)\.(\d\d)", value.strip())
-    if not match:
-        raise ValueError(f"Mốc ASS không hợp lệ: {value}")
-    h, m, s, t = map(int, match.groups())
-    return ((h * 60 + m) * 60 + s) * 100 + t
+    # The old regexp accepted Unicode decimal digits, but only ASCII 0-5
+    # for the minute/second tens. Check the fixed suffix and bounded hours
+    # directly instead of searching/backtracking over an untrusted field.
+    clean = value.strip()
+    colon = clean.find(":", 0, _MAX_ASS_HOUR_DIGITS + 1)
+    if 1 <= colon <= _MAX_ASS_HOUR_DIGITS and len(clean) == colon + 9:
+        # Only make slices after checking the full bounded shape.
+        hours, tail = clean[:colon], clean[colon + 1:]
+        if (
+            hours.isdecimal() and tail[2] == ":" and tail[5] == "."
+            and tail[0] in "012345" and tail[3] in "012345"
+            and tail[1].isdecimal() and tail[4].isdecimal()
+            and tail[6:].isdecimal()
+        ):
+            h, m, s, t = int(hours), int(tail[:2]), int(tail[3:5]), int(tail[6:])
+            return ((h * 60 + m) * 60 + s) * 100 + t
+    detail = value if len(value) <= 128 else value[:128] + "..."
+    raise ValueError(f"Mốc ASS không hợp lệ: {detail}")
 
 
 def references(ass):
