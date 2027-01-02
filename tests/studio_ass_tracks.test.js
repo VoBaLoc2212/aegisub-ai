@@ -118,3 +118,6 @@ test("ASS pairing notice is always unpaired and explicitly distinguishes selecte
   assert.equal(notice({sourceJob:true,audioTrack:0,hasMedia:true},en).reason,"independent_association_missing");
   assert.match(notice({sourceJob:true,audioTrack:null,hasMedia:true},en).text,/ordinal is unknown/);
 });
+
+// WL04 project/event/unit accounting uses the same production parser.
+require("./wl04_import_audit.test.cjs");
