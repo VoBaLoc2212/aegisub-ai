@@ -1,7 +1,7 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path"),net=require("node:net"),{spawn}=require("node:child_process"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,".."),dir=path.join(root,"outputs",".feedback-browser-"+Date.now());fs.mkdirSync(dir,{recursive:true});
-const workspace=fs.existsSync(path.join(root,"workspace.bat"))?root:path.resolve(root,"..","..","..","..");
+const workspace=fs.existsSync(path.join(root,".venv","Scripts","python.exe"))?root:path.resolve(root,"..","..","..","..");
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function wait(fn,ms=20000){const end=Date.now()+ms;let last;while(Date.now()<end){try{const x=await fn();if(x)return x}catch(e){last=e}await sleep(60)}throw Error("wait timeout: "+(last?.message||""))}
 const port=()=>new Promise((r,j)=>{const s=net.createServer();s.on("error",j);s.listen(0,"127.0.0.1",()=>{const p=s.address().port;s.close(()=>r(p))})});
