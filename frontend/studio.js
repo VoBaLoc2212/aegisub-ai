@@ -737,15 +737,22 @@ let learningStatusUI=null;
 function installLearningStatus(){
   if(!globalThis.StudioLearningStatus)return;
   const button=el("button",undefined,"quiet");button.type="button";button.id="learningStatus";
-  $("historyPrivacy").insertAdjacentElement("afterend",button);
+  $("connection").insertAdjacentElement("beforebegin",button);
+  button.setAttribute("aria-haspopup","dialog");
   const action=id=>({available:()=>{const b=$(id);return !!b&&!b.hidden&&!b.disabled},
-    open:()=>{const b=$(id);if(b&&!b.hidden&&!b.disabled){b.focus();b.click()}}});
+    open:()=>{const b=$(id);if(b&&!b.hidden&&!b.disabled){b.click();
+      const child=document.querySelector("dialog[open]");
+      if(child)child.addEventListener("close",()=>{
+        if(!document.querySelector("dialog[open]"))button.focus();
+      },{once:true});
+      else button.focus()}}});
   learningStatusUI=StudioLearningStatus.install({button,labels:manualLabel,
     readers:{drafts:()=>feedbackDrafts?.summary(),activity:()=>reviewActivity?.summary(),
       personal:()=>{const p=globalThis.StudioPersonalProfile;return p?.summarize(p.load(localStorage.getItem(p.KEY)))}},
     request:()=>json("/studio/learning-status"),
     actions:{drafts:action("feedbackDraftSettings"),history:action("historyPrivacy"),
       activity:action("reviewActivitySettings"),review:action("feedbackReview"),personal:action("personalProfile")}});
+  document.body.classList.add("learning-hub-ready");
 }
 let personalProfileUI=null;
 function personalProfileContext(){

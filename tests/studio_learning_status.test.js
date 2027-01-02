@@ -100,9 +100,9 @@ test("keyboard cancel, focus, settings/withdraw delegation, and explicit-only lo
   let canceled=false;dialog.oncancel({preventDefault(){canceled=true}});
   assert.equal(canceled,true);assert.equal(doc.activeElement,button);assert.equal(requests,0);assert.deepEqual(opened,[]);
   button.onclick();await byText(doc,"Load local counts").onclick();assert.equal(requests,1);
-  assert.equal(byText(doc,"Personal profile / reset").disabled,true);
-  byText(doc,"Drafts: pause / erase").onclick();assert.deepEqual(opened,["drafts"]); // existing explicit control only
-  button.onclick();byText(doc,"Current project review / withdraw").onclick();assert.deepEqual(opened,["drafts","review"]);assert.equal(requests,1);
+  assert.equal(byText(doc,"Open timing profile").disabled,true);
+  byText(doc,"Manage drafts").onclick();assert.deepEqual(opened,["drafts"]); // existing explicit control only
+  button.onclick();byText(doc,"Review corrections").onclick();assert.deepEqual(opened,["drafts","review"]);assert.equal(requests,1);
 });
 test("failed explicit read clears authoritative values, no automatic retry or side effect",async()=>{
   const doc=dom(),button=doc.createElement("button");doc.body.append(button);let n=0;
@@ -113,4 +113,24 @@ test("failed explicit read clears authoritative values, no automatic retry or si
   assert.ok(status.textContent.startsWith("Counts unavailable"));assert.ok(!status.textContent.includes("private file"));
   assert.equal(byText(doc,"Load local counts").disabled,false);
   byText(doc,"Close").onclick();assert.equal(n,1);
+});
+
+test("training tabs switch without requests and expose one panel at a time",()=>{
+  const doc=dom(),button=doc.createElement("button");let calls=0;
+  P.install({button,labels:(vi,en)=>en,readers:fixture().readers,document:doc,actions:{},request:()=>calls++});
+  button.onclick();
+  const d=scan(doc.body,e=>e.tag==="dialog");
+  const panels=d.children.filter(e=>e.attributes.role==="tabpanel");
+  assert.equal(panels.length,5);
+  for(const [i,label] of ["Start","Corrections","Personal","Privacy","Counts"].entries()){
+    const tab=byText(doc,label);tab.onclick();
+    assert.equal(tab.attributes["aria-selected"],"true");
+    assert.deepEqual(panels.filter(p=>!p.hidden).map(p=>p.id),[tab.attributes["aria-controls"]]);
+    assert.equal(panels[i].attributes["aria-labelledby"],tab.id);
+  }
+  byText(doc,"Counts").onkeydown({key:"ArrowRight",preventDefault(){}});
+  assert.equal(doc.activeElement,byText(doc,"Start"));
+  byText(doc,"View corrections").onclick();
+  assert.equal(doc.activeElement,byText(doc,"Corrections"));
+  assert.equal(calls,0);
 });

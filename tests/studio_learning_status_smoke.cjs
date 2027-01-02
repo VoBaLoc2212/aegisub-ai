@@ -1,7 +1,7 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path"),net=require("node:net"),{spawn}=require("node:child_process"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,".."),dir=path.join(root,"outputs",".feedback-browser-"+Date.now());fs.mkdirSync(dir,{recursive:true});
-const workspace=path.resolve(root,"..","..","..","..");
+const workspace=fs.existsSync(path.join(root,"workspace.bat"))?root:path.resolve(root,"..","..","..","..");
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function wait(fn,ms=20000){const end=Date.now()+ms;let last;while(Date.now()<end){try{const x=await fn();if(x)return x}catch(e){last=e}await sleep(60)}throw Error("wait timeout: "+(last?.message||""))}
 const port=()=>new Promise((r,j)=>{const s=net.createServer();s.on("error",j);s.listen(0,"127.0.0.1",()=>{const p=s.address().port;s.close(()=>r(p))})});
@@ -27,14 +27,14 @@ try{
  const press=(label,which=selector)=>ev('(()=>{const b=[...document.querySelectorAll('+JSON.stringify(which+" button")+')].find(b=>b.textContent==='+JSON.stringify(label)+');if(!b||b.disabled)throw Error("unavailable button");b.click();return true})()');
  const value=label=>ev('(()=>{const e=[...document.querySelectorAll("dialog.learning-status-dialog dt")].find(e=>e.textContent==='+JSON.stringify(label)+');return e?.nextElementSibling.textContent})()');
  const counts=()=>ev('statusTraffic.filter(x=>x.path!=="/health")');
- const load=async()=>{await press("Load local counts");await wait(()=>ev('document.querySelector("dialog.learning-status-dialog [role=status]")?.textContent.startsWith("Local snapshot loaded")'))};
+ const load=async()=>{await press("Counts");await press("Load local counts");await wait(()=>ev('document.querySelector("dialog.learning-status-dialog [role=status]")?.textContent.startsWith("Local snapshot loaded")'))};
  const closePanel=()=>press("Close");
  const checkPrivacy=async()=>{
    const html=await ev('document.querySelector("dialog.learning-status-dialog").innerHTML');
    for(const forbidden of [fixture.job,fixture.other_job,"synthetic alpha","unselected secret beta","synthetic changed lyric"])assert.ok(!html.includes(forbidden));
  };
  const setLocale=async loc=>{await ev('StudioI18n.setLocale('+JSON.stringify(loc)+')');await wait(()=>ev('document.documentElement.lang==='+JSON.stringify(loc)))};
- await setLocale("en");await wait(()=>ev('$("learningStatus").textContent==="Learning activity"&&state.jobs.length===2'));
+ await setLocale("en");await wait(()=>ev('$("learningStatus").textContent==="AI training"&&state.jobs.length===2'));
  await sleep(200);await ev('statusTraffic=[];$("learningStatus").focus()');await key("Enter","Enter",13);
  await wait(()=>ev('document.querySelector("dialog.learning-status-dialog")?.open'));
  assert.equal(await ev('document.querySelector("dialog.learning-status-dialog").getAttribute("aria-labelledby")'),"learningStatusTitle");
@@ -46,7 +46,11 @@ try{
  await key("Escape","Escape",27);await wait(()=>ev('!document.querySelector("dialog.learning-status-dialog")'));
  assert.equal(await ev('document.activeElement===$("learningStatus")'),true);
  assert.deepEqual(await counts(),[]);report.checks.openKeyboardCancelNoRequests=true;
- await panel();await ev('document.querySelector("dialog.learning-status-dialog button").focus()');await key("Enter","Enter",13);
+ await panel();await press("Start");await key("ArrowRight","ArrowRight",39);
+ assert.equal(await ev('document.activeElement.textContent'),"Corrections");
+ await key("End","End",35);assert.equal(await ev('document.activeElement.textContent'),"Counts");
+ assert.deepEqual(await counts(),[]);
+ await ev('document.querySelector("#learn-panel-4 button").focus()');await key("Enter","Enter",13);
  await wait(()=>ev('document.querySelector("dialog.learning-status-dialog [role=status]")?.textContent.startsWith("Local snapshot loaded")'));
  assert.deepEqual(await counts(),[{path:"/api/v1/studio/learning-status",method:"GET"}]);
  assert.equal(await value("Active local approvals (not learning)"),"0 receipts · 0 distinct project revisions");
@@ -56,15 +60,20 @@ try{
  assert.match(await value("Proposal (#128)"),/Unavailable/);await checkPrivacy();await closePanel();
  report.checks.explicitOnlyLoadAndUnknownEvidence=true;
  // Verify language and responsive layout in actual DOM without real data.
- await setLocale("vi");await panel();assert.equal(await ev('$("learningStatusTitle").textContent'),"Hoạt động học");
+ await setLocale("vi");await panel();assert.equal(await ev('$("learningStatusTitle").textContent'),"Huấn luyện AI");
  await key("Escape","Escape",27);await setLocale("en");
  await cdp("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
  await panel();assert.ok(await ev('(()=>{const d=document.querySelector("dialog.learning-status-dialog");return d.scrollWidth<=d.clientWidth+1})()'));
  await closePanel();await cdp("Emulation.clearDeviceMetricsOverride");
  report.checks.bilingualNarrowDialog=true;
+ assert.ok(await ev('["historyPrivacy","reviewActivitySettings","feedbackDraftSettings","personalProfile"].every(id=>getComputedStyle($(id)).display==="none")'));
+ await panel();await press("Privacy");await press("History settings");
+ await wait(()=>ev('!!$("historyPrivacyTitle")'));await key("Escape","Escape",27);
+ await wait(()=>ev('document.activeElement===$("learningStatus")'));
+ report.checks.singleLauncherAndReturnFocus=true;
  // Dashboard delegates capture settings; actual Save uses existing controller.
  await ev('openJob('+JSON.stringify(fixture.job)+')');await wait(()=>ev('state.originalResult?.lines.length===2'));
- await panel();await press("Drafts: pause / erase");await wait(()=>ev('$("draftTitle")'));
+ await panel();await press("Corrections");await press("Manage drafts");await wait(()=>ev('$("draftTitle")'));
  await ev('document.querySelector("dialog.feedback-review input[value=timing]").click()');
  await press("Enable / apply selected scopes","dialog.feedback-review");await wait(()=>ev('feedbackDrafts.summary().enabled'));
  await press("Close","dialog.feedback-review");
@@ -80,7 +89,7 @@ try{
  await checkPrivacy();await load();assert.equal(await value("Active local approvals (not learning)"),"0 receipts · 0 distinct project revisions");
  report.checks.actualSaveOneDraftNoApproval=true;
  // Existing explicit F2 workflow remains the only route to approval.
- await press("Current project review / withdraw");await wait(()=>ev('document.querySelectorAll(".feedback-relation").length===2'));
+ await press("Corrections");await press("Review corrections");await wait(()=>ev('document.querySelectorAll(".feedback-relation").length===2'));
  assert.equal(await ev('document.querySelectorAll(".feedback-options input:checked").length'),0);
  await ev('(()=>{const o=document.querySelector(".feedback-options");o.querySelector("input").click();const s=o.querySelector("select");s.value="corrected_timing";s.dispatchEvent(new Event("change",{bubbles:true}));o.querySelectorAll("input")[2].click();document.querySelector(".feedback-actions button").click()})()');
  assert.ok(await ev('!document.querySelector(".feedback-approval").hidden'));
@@ -91,11 +100,11 @@ try{
  assert.equal(await value("Scope: Timing"),"1 receipts · 1 revisions");await checkPrivacy();
  report.checks.actualAuthoritativeApprovalAggregate=true;
  // Cancel an actual withdrawal prompt, then confirm separately.
- await press("Current project review / withdraw");await wait(()=>ev('document.querySelector(".feedback-receipt")?.textContent.includes("confirmed-local")'));
+ await press("Corrections");await press("Review corrections");await wait(()=>ev('document.querySelector(".feedback-receipt")?.textContent.includes("confirmed-local")'));
  await press("Withdraw","dialog.feedback-review");await wait(()=>ev('[...document.querySelectorAll("dialog.feedback-review button")].some(b=>b.textContent==="Confirm withdrawal")'));
  await key("Escape","Escape",27);await wait(()=>ev('!document.querySelector("dialog.feedback-review")'));
  await panel();await load();assert.equal(await value("Active local approvals (not learning)"),"1 receipts · 1 distinct project revisions");
- await press("Current project review / withdraw");await wait(()=>ev('document.querySelector(".feedback-receipt")?.textContent.includes("confirmed-local")'));
+ await press("Corrections");await press("Review corrections");await wait(()=>ev('document.querySelector(".feedback-receipt")?.textContent.includes("confirmed-local")'));
  await press("Withdraw","dialog.feedback-review");await press("Confirm withdrawal","dialog.feedback-review");
  await wait(()=>ev('document.querySelector(".feedback-receipt")?.textContent.includes("withdrawn")'));
  await press("Close","dialog.feedback-review");await panel();await load();
@@ -103,10 +112,10 @@ try{
  assert.equal(await value("Quarantined / withdrawn / deleted"),"0 / 1 / 0 receipts");
  report.checks.cancelAndConfirmedWithdrawal=true;
  // Cancel then confirm local draft erase via existing settings.
- await press("Drafts: pause / erase");await wait(()=>ev('$("draftTitle")'));await press("Erase all drafts","dialog.feedback-review");
+ await press("Corrections");await press("Manage drafts");await wait(()=>ev('$("draftTitle")'));await press("Erase all drafts","dialog.feedback-review");
  await wait(()=>ev('$("confirmDraftErase")'));await key("Escape","Escape",27);await wait(()=>ev('!$("draftTitle")'));
  assert.equal(await ev('feedbackDrafts.summary().count'),1);
- await panel();await press("Drafts: pause / erase");await wait(()=>ev('$("draftTitle")'));
+ await panel();await press("Corrections");await press("Manage drafts");await wait(()=>ev('$("draftTitle")'));
  await press("Erase all drafts","dialog.feedback-review");await press("Confirm erase and pause","dialog.feedback-review");
  await wait(()=>ev('feedbackDrafts.summary().count===0&&!feedbackDrafts.summary().enabled'));await press("Close","dialog.feedback-review");
  assert.equal(await ev('localStorage.getItem(editTimelineKey(state.job.id))'),saved);
@@ -114,7 +123,7 @@ try{
  report.checks.draftEraseCancelAndPreserveTimeline=true;
  // Simulate a failed aggregate load only; no automatic retry.
  await panel();await ev('window.previousStatusFetch=window.fetch;window.fetch=(u,o={})=>{if(String(u).endsWith("/studio/learning-status")){statusTraffic.push({path:"/api/v1/studio/learning-status",method:"GET"});return Promise.resolve(new Response("synthetic failure",{status:503}))}return previousStatusFetch(u,o)};statusTraffic=[]');
- await press("Load local counts");await wait(()=>ev('document.querySelector("dialog.learning-status-dialog [role=status]")?.textContent.startsWith("Counts unavailable")'));
+ await press("Counts");await press("Load local counts");await wait(()=>ev('document.querySelector("dialog.learning-status-dialog [role=status]")?.textContent.startsWith("Counts unavailable")'));
  assert.match(await value("Active local approvals (not learning)"),/Unavailable/);
  await sleep(150);assert.deepEqual(await counts(),[{path:"/api/v1/studio/learning-status",method:"GET"}]);await checkPrivacy();await closePanel();await ev('window.fetch=previousStatusFetch');
  report.checks.failedReadUnknownNoRetry=true;
