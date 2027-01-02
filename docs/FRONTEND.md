@@ -618,6 +618,24 @@ waveform's unit zone; in the split transaction both line edges remain locked.
 To alter the duration of the final touching unit, change End outside split
 mode. Independent edges next to a real gap remain editable.
 
+Karaoke lyric cells in both lists additionally show an Aegisub-style music
+note before each timed unit, including explicit whitespace rests. The
+notes are visual separators only: searching, editing, preview, stored
+lyrics and ASS export still use the underlying text, never the notes.
+
+The Manual Editor text box shows centisecond tags for supported timed
+lines (e.g. `{\k38}A{\k22}na`). Its selected K/KF export mode controls the
+displayed sung tags; empty k tags express gaps, while whitespace-bearing
+tags retain authored rests. Plain lines stay plain. Literal override
+characters that cannot be round-tripped safely remain plain text in the
+editor. Editing a tagged value accepts only positive k/kf durations,
+exactly covers the current line duration, and rejects arbitrary overrides.
+Changing line bounds, waveform or unit duration updates the displayed
+tags; malformed drafts block commit/export until corrected or undone.
+The line's original timing is not stretched or silently dropped.
+A raw-text caret maps back to a lyric offset when splitting a line; caret
+positions inside tags are not legal split positions.
+
 Both the result list (row number) and the Manual Editor's Kara column show
 ♪ for lines with actual karaoke units, with accessible labels explaining k/kf.
 Plain lines, including legacy backend plain-unit proxies, have no ♪. This is

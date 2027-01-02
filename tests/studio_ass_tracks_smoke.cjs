@@ -62,7 +62,7 @@ try{
  await ev('document.querySelector(".ass-track-actions button:last-child").click()');
  await wait(()=>ev('document.querySelector(".studio-confirm")?.open'));
  await ev('document.querySelector(".studio-confirm-actions button:last-child").click()');
- await wait(()=>ev('!document.querySelector(".ass-track-preview")&&$("meText").value==="Hi, ru"'));
+ await wait(()=>ev('!document.querySelector(".ass-track-preview")&&$("meText").value.replace(/\\{\\\\(?:kf|k)\\d+\\}/g,"")==="Hi, ru"'));
  assert.equal(await ev('$("meRows").querySelectorAll("tr").length'),1);
  assert.equal(await ev('localStorage.getItem(editTimelineKey(state.job.id))'),null);
  assert.equal(await ev('state.originalResult.lines.length'),2);

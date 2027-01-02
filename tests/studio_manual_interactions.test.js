@@ -205,3 +205,26 @@ test("KA07 prototype rejects altered source, lock, rest, gap and unauthorized sc
     const bad=structuredClone(p);change(bad);assert.throws(()=>prototype.createSession(bad));
   }
 });
+
+test("raw karaoke text displays actual per-unit durations and all gaps, without changing payload",()=>{
+  const original={start:50,end:200,text:"Hi  ru",review:true,words:[
+    {text:"Hi",start:55,end:100},{text:"  ",start:105,end:120,rest:true},{text:"ru",start:125,end:195}]};
+  const raw=ctx.editTaggedText(original,"kf");
+  assert.equal(raw,"{\\k5}{\\kf45}Hi{\\k5}{\\kf15}  {\\k5}{\\kf70}ru{\\k5}");
+  assert.deepEqual(json(ctx.editParseTaggedText(original,raw)),original);
+  assert.equal(ctx.editTaggedText({...original,words:[]},"k"),original.text);
+  assert.equal(ctx.editParseTaggedText(original,raw.replace("kf45","kf44")),null);
+  assert.equal(ctx.editParseTaggedText(original,raw.replace("kf45","bord45")),null);
+  assert.equal(ctx.editParseTaggedText(original,raw.replace("kf45","kf0")),null);
+  assert.equal(ctx.editParseTaggedText(original,raw.replace("Hi","{\\pos(4,2)}Hi")),null);
+  const edited=json(ctx.editParseTaggedText(original,raw.replace("kf45","kf46").replace("kf70","kf69")));
+  assert.equal(edited.end,original.end);assert.equal(edited.text,original.text);
+  assert.equal(edited.words[0].end,101);assert.equal(edited.words[2].end,195);
+});
+test("raw tag caret maps to literal lyric positions, not tag characters",()=>{
+  const raw="{\\k38}A{\\k22}na";
+  assert.equal(ctx.editTaggedCaret(raw,1),null);
+  assert.equal(ctx.editTaggedCaret(raw,7),1);
+  assert.equal(ctx.editTaggedCaret(raw,13),1);
+  assert.equal(ctx.editTaggedCaret(raw,raw.length),3);
+});

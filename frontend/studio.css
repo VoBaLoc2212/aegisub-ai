@@ -462,3 +462,8 @@ dialog.history-privacy-dialog{width:min(94vw,580px);max-height:90vh;overflow:aut
 .learning-status-dialog dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .learning-status-dialog button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(max-width:520px){.learning-status-dialog dl{grid-template-columns:minmax(0,1fr);gap:5px}.learning-status-dialog dd{margin-block-end:6px}.learning-status-dialog button{white-space:normal}}
+
+/* Aegisub-style karaoke unit separators are display only. */
+.karaoke-unit-marker{color:var(--accent,#8a72c1);font-size:.95em;margin-inline:1px;user-select:none}
+.manual #meText.karaoke-tagged{font-family:Consolas,monospace;font-size:15px;line-height:1.6}
+.manual #meText[aria-invalid="true"]{outline:2px solid #d44747}
