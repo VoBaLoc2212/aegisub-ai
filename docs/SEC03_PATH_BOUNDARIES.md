@@ -168,3 +168,31 @@ command included both SEC02 and the synthetic With Lyrics baseline:
 101 tests total, 98 passed, 3 host symlink-privilege skips, zero failed;
 the new Windows ancestor alias regression passed. The hosted Windows
 rerun must still independently confirm the ten failures are fixed.
+
+### SEC03 follow-up #241: SQLite sidecar lifecycle
+
+A later exact-main Windows push CI (SEC06, main 8c43d82,
+run 53264728317, job 164951482471) failed 1 of 1,090 tests:
+the synthetic successful worker stopped at the optional sidecar
+guard in Store.connect with Noncanonical path. Prior SEC03 catalog
+fixture failures had been fixed; this is a distinct concurrent
+transient-sidecar path. The precise leaf and spelling were not
+logged, so the native race is inferred, not claimed as directly
+reproduced on the runner.
+
+ADR 0241 introduces a narrowly scoped absence-aware guard for
+SQLite's three fixed sidecar leaves, leaving generic strict path
+checks unchanged. A bounded observed-transition retry uses
+a revalidated canonical parent, strict resolution for an existing
+leaf, identity comparison, and repeated absence observation.
+Stable aliases, redirected entries, hardlinks, nonregular files,
+and exhausted inconsistent observations fail closed.
+
+At the initial local implementation, 89 focused tests completed
+with 86 passed and 3 host symlink-privilege skips. A separate run
+executed 8 deterministic boundary/Store tests plus 20 repetitions
+of the exact synthetic worker-success test: all 28 passed.
+The deterministic absent-leaf schedule first demonstrates the
+old generic check raising the same error. Remote exact-head CI
+and default-branch CodeQL must be independently verified before
+closure; no security alert is dismissed or assumed fixed anew.

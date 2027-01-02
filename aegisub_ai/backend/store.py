@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .path_boundary import component, configured_root, exact_path, is_link, owned_path
+from .path_boundary import component, configured_root, exact_path, is_link, owned_path, sqlite_sidecar
 
 VIDEO_FILES = frozenset("media." + ext for ext in "mp4 mkv webm mov avi flv ts mpeg m4v".split())
 TERMINAL = {"succeeded", "failed", "cancelled"}
@@ -94,7 +94,7 @@ class Store:
     def connect(self):
         db = owned_path(self.root, "jobs.sqlite3", kind="file", missing_ok=True)
         for name in ("jobs.sqlite3-wal", "jobs.sqlite3-shm", "jobs.sqlite3-journal"):
-            owned_path(self.root, name, kind="file", missing_ok=True)
+            sqlite_sidecar(self.root, name)
         con = sqlite3.connect(db, timeout=2)
         con.row_factory = sqlite3.Row
         try:

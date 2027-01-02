@@ -57,6 +57,7 @@ def _check_entry(path, kind, missing_ok, allow_hardlinks=True):
         raise PathBoundaryError("Expected a directory")
     if kind is None and not (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)):
         raise PathBoundaryError("Unsupported filesystem entry")
+    return info
 
 
 def configured_root(path):
@@ -97,6 +98,54 @@ def owned_path(root, *parts, kind=None, missing_ok=False, allow_hardlinks=False)
     if canonical != path or not canonical.is_relative_to(root):
         raise PathBoundaryError("Path outside authorized root")
     return canonical
+
+
+# Only SQLite-managed transient sidecars need absence-aware resolution.
+_SQLITE_SIDECARS = frozenset(("jobs.sqlite3-wal", "jobs.sqlite3-shm",
+                             "jobs.sqlite3-journal"))
+
+
+def sqlite_sidecar(root, name):
+    """Guard an optional fixed SQLite sidecar through normal WAL cleanup.
+
+    Unlike a persisted artifact, a sidecar can disappear while another
+    connection closes. Resolve the stable parent separately, never ask
+    non-strict realpath to infer the spelling of a missing leaf, and
+    retry only an observed leaf transition. Existing aliases and redirects
+    must pass exactly the same entry and canonical checks as owned files.
+    """
+    if name not in _SQLITE_SIDECARS:
+        raise PathBoundaryError("Invalid SQLite sidecar")
+    root = exact_path(root, kind="dir")
+    path = root / component(name)
+    for _ in range(4):
+        before = _check_entry(path, "file", True, False)
+        if before is None:
+            exact_path(root, kind="dir")
+            if _check_entry(path, "file", True, False) is None:
+                return path
+            continue
+        try:
+            canonical = path.resolve(strict=True)
+        except FileNotFoundError:
+            # A disappearance is not evidence that the path may be
+            # redirected; repeat all entry and parent checks.
+            exact_path(root, kind="dir")
+            continue
+        after = _check_entry(path, "file", True, False)
+        if after is None:
+            # Do not judge a disappearing leaf by a stale resolved spelling.
+            exact_path(root, kind="dir")
+            continue
+        if str(canonical) != str(path) or not canonical.is_relative_to(root):
+            raise PathBoundaryError("Noncanonical SQLite sidecar")
+        exact_path(root, kind="dir")
+        # If a different regular entry appeared in the meantime, repeat
+        # canonical verification rather than relying on the old identity.
+        if (before.st_dev, before.st_ino) != (after.st_dev, after.st_ino):
+            continue
+        return path
+    raise PathBoundaryError("Unstable SQLite sidecar")
 
 
 def media_filename(value):
