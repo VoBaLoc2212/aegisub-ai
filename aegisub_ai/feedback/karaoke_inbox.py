@@ -13,6 +13,8 @@ from starlette.concurrency import run_in_threadpool
 
 LIFETIME = 30 * 86400
 MAX_BYTES = 65536
+MAX_RECEIPTS = 10000
+MAX_STORAGE_BYTES = 32 * 1024 * 1024
 
 
 def validate(event):
@@ -65,17 +67,29 @@ def create_receiver(database: Path, key: str):
     def process(receipt, body):
         now = int(time.time())
         with closing(sqlite3.connect(database)) as db, db:
-            db.execute("DELETE FROM inbox WHERE created <= ?", (now - LIFETIME,))
+            # Serialize tombstone/read/insert so withdrawal cannot race a submit.
+            # Keep receipt digests (not raw bearer receipts) as bounded tombstones.
+            # Expired contributions become inactive; removing tombstones here
+            # would allow an old receipt to resurrect after expiry.
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("UPDATE inbox SET body=NULL WHERE body IS NOT NULL AND created <= ?", (now - LIFETIME,))
             previous = db.execute("SELECT body FROM inbox WHERE receipt=?", (receipt,)).fetchone()
             if body is None:
-                db.execute("UPDATE inbox SET body=NULL, created=? WHERE receipt=?", (now, receipt))
+                if previous:
+                    db.execute("UPDATE inbox SET body=NULL WHERE receipt=?", (receipt,))
+                else:
+                    count = db.execute("SELECT count(*) FROM inbox").fetchone()[0]
+                    if count >= MAX_RECEIPTS:
+                        raise HTTPException(507, "Capacity reached")
+                    db.execute("INSERT INTO inbox VALUES (?,?,NULL)", (receipt, now))
                 return {"status": "withdrawn"}
             if previous:
                 if previous[0] != body:
-                    raise HTTPException(409, "Receipt unavailable")
+                    # Return after the transaction commits expiry maintenance.
+                    return {"status": "unavailable"}
             else:
                 count, size = db.execute("SELECT count(*), coalesce(sum(length(body)),0) FROM inbox").fetchone()
-                if count >= 10000 or size + len(body) > 32 * 1024 * 1024:
+                if count >= MAX_RECEIPTS or size + len(body) > MAX_STORAGE_BYTES:
                     raise HTTPException(507, "Capacity reached")
                 db.execute("INSERT INTO inbox VALUES (?,?,?)", (receipt, now, body))
             return {"status": "received", "training_eligible": False}
@@ -108,6 +122,9 @@ def create_receiver(database: Path, key: str):
                 or not validate(obj["event"])):
             raise HTTPException(422, "Invalid contribution")
         body = json.dumps(obj["event"], sort_keys=True, separators=(",", ":"))
-        return await run_in_threadpool(process, receipt, body)
+        result = await run_in_threadpool(process, receipt, body)
+        if result.get("status") == "unavailable":
+            raise HTTPException(409, "Receipt unavailable")
+        return result
 
     return app
