@@ -1,0 +1,366 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WL10 public resource aggregate v1",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "wl10-resource-v1"
+    },
+    "rules_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "evidence": {
+      "enum": [
+        "synthetic",
+        "measured_local"
+      ]
+    },
+    "duration_ns": {
+      "$ref": "#/$defs/summary"
+    },
+    "baseline": {
+      "$ref": "#/$defs/arm"
+    },
+    "candidate": {
+      "$ref": "#/$defs/arm"
+    },
+    "paired": {
+      "type": "object",
+      "properties": {
+        "cold": {
+          "type": "object",
+          "properties": {
+            "support": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "planned": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "median_ratio": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "support",
+            "planned",
+            "median_ratio"
+          ],
+          "additionalProperties": false
+        },
+        "warm": {
+          "type": "object",
+          "properties": {
+            "support": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "planned": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "median_ratio": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "support",
+            "planned",
+            "median_ratio"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "cold",
+        "warm"
+      ],
+      "additionalProperties": false
+    },
+    "runtime_gate": {
+      "enum": [
+        "pass",
+        "fail",
+        "unavailable"
+      ]
+    },
+    "storage_gate": {
+      "enum": [
+        "pass",
+        "blocked"
+      ]
+    },
+    "resource_recommendation_eligible": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema",
+    "rules_digest",
+    "evidence",
+    "duration_ns",
+    "baseline",
+    "candidate",
+    "paired",
+    "runtime_gate",
+    "storage_gate",
+    "resource_recommendation_eligible"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "summary": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "median": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "p90": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "count",
+        "median",
+        "p90",
+        "min",
+        "max"
+      ],
+      "additionalProperties": false
+    },
+    "arm": {
+      "type": "object",
+      "properties": {
+        "planned": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "attempted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "statuses": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cancelled": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "timeout": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "invalid": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "ok",
+            "failed",
+            "cancelled",
+            "timeout",
+            "invalid"
+          ],
+          "additionalProperties": false
+        },
+        "wall_ns": {
+          "type": "object",
+          "properties": {
+            "cold": {
+              "$ref": "#/$defs/summary"
+            },
+            "warm": {
+              "$ref": "#/$defs/summary"
+            }
+          },
+          "required": [
+            "cold",
+            "warm"
+          ],
+          "additionalProperties": false
+        },
+        "real_time_factor": {
+          "type": "object",
+          "properties": {
+            "cold": {
+              "$ref": "#/$defs/summary"
+            },
+            "warm": {
+              "$ref": "#/$defs/summary"
+            }
+          },
+          "required": [
+            "cold",
+            "warm"
+          ],
+          "additionalProperties": false
+        },
+        "phases_ns": {
+          "type": "object",
+          "properties": {
+            "upload": {
+              "$ref": "#/$defs/summary"
+            },
+            "decode": {
+              "$ref": "#/$defs/summary"
+            },
+            "features": {
+              "$ref": "#/$defs/summary"
+            },
+            "alignment": {
+              "$ref": "#/$defs/summary"
+            },
+            "render": {
+              "$ref": "#/$defs/summary"
+            }
+          },
+          "required": [
+            "upload",
+            "decode",
+            "features",
+            "alignment",
+            "render"
+          ],
+          "additionalProperties": false
+        },
+        "telemetry": {
+          "type": "object",
+          "properties": {
+            "process_peak_ram_bytes": {
+              "$ref": "#/$defs/summary"
+            },
+            "gpu_peak_allocated_bytes": {
+              "$ref": "#/$defs/summary"
+            },
+            "gpu_peak_reserved_bytes": {
+              "$ref": "#/$defs/summary"
+            },
+            "gpu_device_peak_used_bytes": {
+              "$ref": "#/$defs/summary"
+            }
+          },
+          "required": [
+            "process_peak_ram_bytes",
+            "gpu_peak_allocated_bytes",
+            "gpu_peak_reserved_bytes",
+            "gpu_device_peak_used_bytes"
+          ],
+          "additionalProperties": false
+        },
+        "storage": {
+          "type": "object",
+          "properties": {
+            "known": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unknown": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "violations": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "temporary_peak_unique_growth": {
+              "$ref": "#/$defs/summary"
+            },
+            "retained_unique_growth": {
+              "$ref": "#/$defs/summary"
+            }
+          },
+          "required": [
+            "known",
+            "unknown",
+            "violations",
+            "temporary_peak_unique_growth",
+            "retained_unique_growth"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "planned",
+        "attempted",
+        "missing",
+        "statuses",
+        "wall_ns",
+        "real_time_factor",
+        "phases_ns",
+        "telemetry",
+        "storage"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
