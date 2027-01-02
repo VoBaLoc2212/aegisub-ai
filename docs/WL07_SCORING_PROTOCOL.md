@@ -1,0 +1,37 @@
+# WL07 — With Lyrics annotation scoring protocol (#186)
+
+**Disposition: protocol implemented, locked before WL06. Actual measured scores unavailable until the registered baseline runs.** This is a pure offline comparison module, not a serving change, fit, or evidence of independent acoustic accuracy.
+
+Rules digest: `320e98363b2e4f3cb4549f1aef3e865326d94b1e7cf4749084675566a3389db7` (canonical compact UTF-8 JSON from `digest(rules())`). The historical KA09 protocol and archive are unchanged.
+
+## Input and registration
+
+Consume WL02's private rows `{id, family, duration_cs, lines}`, where each line has text, integer start/end centiseconds and ordered units with text, start/end and rest boolean. Other source/provenance fields are not used for matching. This is the **offline reference**, never a predictor input. The predictor sees WL02's separate primary plain text. Bind the saved result to the run-ledger recording ID and actual duration; never assign reference-derived line/unit IDs to a prediction. `prediction_from_result(id, result)` uses only saved line/word geometry and text; natural leading/internal/trailing gaps become empty karaoke tags as the standard renderer would do. They are marked derived gaps, not lexical units or proof of acoustic rest. Plain/nonkaraoke units and invalid spans reject. A missing result is None; a terminal failure envelope has id, duration_cs, lines (possibly empty), status failed/timeout/cancelled/invalid. A reference must first pass WL02 eligibility; invalid references block registration rather than silently disappear from evaluation.
+
+Before WL06, freeze the eligible cohort, conditions (default, fusion off, controlled fallback), exact reference/selection and exposure receipts and any explicit user-input constraints using `register`. Save the private lock locally; do not publish raw/private digests. `score_registered` revalidates the lock, exact registered reference population, scope and condition before scoring each saved arm. It does not run inference. Exposure categories are in_sample, out_of_fold, independent, unknown and synthetic. Use WL03 classification; do not infer independence from metadata or from annotation fidelity. A user-provided line anchor or explicit pipe/rest is a distinct constraint supplied by the registered input contract, NOT derived from the ASS reference's units. Text-only baseline has no such locks. Explicit constraints use source line_index with optional exact start_cs/end_cs and ordered text/rest units, optional unit locks. Every declared constraint must pass. No data or model access is performed by the scorer.
+
+## Matching and support
+
+- Normalize NFC only; preserve spaces, punctuation and order. The concatenated normalized unit texts must equal normalized line text, and integer spans must be in order, contained and valid. Zero-duration rest is allowed; spoken units require positive length. No hidden whitespace or pronunciation rewrite.
+- Match lines by exact normalized text and monotonic longest common subsequence; accept only pairs forced at their rank in **every** maximal monotonic alignment. When repeated lines are missing or ordering is ambiguous, abstain rather than using candidate timing or proximity to labels; keep misses and extras. Bound the matching matrix to 2,000,000 cells; excess budget becomes an invalid attempt with all reference misses.
+- For each forced line pair, derive canonical character intervals from each side's own ordered normalized text. Match only identical interval, text and rest semantics with unique keys on both sides. A split or merge with different intervals remains unmatched; no interpolation, post hoc timing alignment, or oracle mapping. Same-position repeated empty rests abstain if ambiguous. Treat separately spoken units and rests while also reporting the all-unit denominator. No line splitting can claim a better matched-only score through dropping hard lines.
+- Count **every eligible reference** in each arm, including missing, timeout, failed, invalid and abstaining references. Extra valid predictions are separate, equal valid predicted minus matched. Raw invalid output counts are separate and cannot count as matches. `raw_predictions = predicted + invalid_predictions`; invalid output stays visible even if malformed units lack a valid rest category. The number of maximal LCS pairs withheld is reported separately from unmatched counts. Expose zero reference support as null, not zero accuracy. Normalized text/order, valid spans and explicit source constraints are hard integrity checks, separate from annotation match coverage.
+
+## Metrics and aggregation
+
+All timing is integer centiseconds; convert absolute endpoint errors to integer milliseconds. Inclusive thresholds 5 cs (50 ms) and 10 cs (100 ms). Joint requires both endpoints of the same matched item. The numerator is exact hit count and denominator is the full eligible reference count. Report matched start/end q50 and q90 with linear interpolation; endpoint MAE is pooled absolute start and end errors, with matched/endpoint supports and exact numerator/denominator. Timing MAE is matched only and **cannot** qualify an improvement when coverage changes or hard safety gates fail. No candidate ranking or release gate is performed here; downstream WL08/09/20 requires paired safety and resource gates plus meaningful improvement. The pure cohort aggregation remains count-weighted, and includes equal-family means for every supported hit rate and matched MAE with their own support, overall and each exposure. It emits aggregate counts only; internal error samples from score_recording are local-only and never published. Zero denominator or unsupported strata remain unavailable. Actual family-level paired differences, uncertainty, candidate harm and effort are separate WL08–WL09 work.
+
+## Hand-calculated synthetic gold
+
+Reference one line ab [10,40] cs, units a [10,20], b [25,40]. Prediction ab [15,51], a [15,25], b [31,51]. Line errors 50/110 ms; unit errors start 50,60 and end 50,110 ms. Therefore:
+
+| Level | Reference | Predicted | Matched | Start50 | End50 | Joint50 | Start100 | End100 | Joint100 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Line | 1 | 1 | 1 | 1 | 0 | 0 | 1 | 0 | 0 |
+| Unit | 2 | 2 | 2 | 1 | 1 | 1 | 2 | 1 | 1 |
+
+Unit MAE (50+60+50+110)/4 = 67.5 ms, end q90 104 ms, support 2 matched units / 4 endpoints. Exact tests check this table, inclusive one-tick thresholds, invalid/missing/timeout attempts, repeated lines, ambiguity, shifted segmentation, explicit locks, rests, extra items, zero support, fixed registration and target-blind saved-output adapter. Repeated aggregation order is deterministic. Nine focused synthetic tests pass. The private index-only match_recording API returns status, line_pairs (reference-index, prediction-index), unit_pairs (reference-line, reference-unit, prediction-line, prediction-unit), raw counts and ambiguity. The scorer consumes this exact ledger; WL08/WL09 use it locally without exposing payloads or recalculating matches. This extraction is a refactor only: matching rules and digest are unchanged.
+
+Reproduction: guarded isolated worktree `python -B -m unittest tests.test_wl07_scoring -v`.
+
+No real reference/media, frozen payload, weights or inference was accessed by this protocol task. WL06 must use the predeclared cohort and saved results once per registered condition; publish aggregate scores only after actual allowed runs or a measured blocker. Real model benefit and production recommendation remain unavailable.
