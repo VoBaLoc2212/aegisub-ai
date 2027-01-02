@@ -83,6 +83,13 @@ class KaraokeBoundsTests(unittest.TestCase):
             adjacent = line(10, 30, [word(10, 20, "ta"), word(20, 30, "na")])
             self.assert_karaoke(adjacent, tag, [(tag, 10), (tag, 10)], ["ta", "na"])
 
+    def test_authored_leading_text_vs_legacy_recognition_padding(self):
+        for tag in ("k", "kf"):
+            authored = line(10, 30, [word(10, 30, " ta")])
+            self.assert_karaoke(authored, tag, [(tag, 20)], [" ta"])
+            legacy = line(10, 30, [word(10, 30, " ta")], text="ta")
+            self.assert_karaoke(legacy, tag, [(tag, 20)], ["ta"])
+
     def test_plain_only_and_unaligned_lines_preserve_text(self):
         # Plain export intentionally does not depend on individual timings.
         unsafe_text = "a{b}\\c"

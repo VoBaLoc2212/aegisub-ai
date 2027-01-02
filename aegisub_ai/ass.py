@@ -151,9 +151,9 @@ def karaoke(line, tag):
     for i, (start, end, text) in enumerate(_karaoke_spans(words, line_start, line_end)):
         if start > cursor:
             out.append(f"{{\\k{start - cursor}}}")
-        # Whitespace before the first recognized token is normally ASR
-        # padding. Preserve a whitespace-only authored rest verbatim.
-        if i == 0 and text.strip():
+        # Legacy ASR word evidence may contain a prefix stripped from line.text.
+        # Keep it when the supplied line preserves it, and keep authored rests.
+        if i == 0 and text.strip() and not line["text"].startswith(text):
             text = text.lstrip()
         out.append(f"{{\\{tag}{end - start}}}{safe(text)}")
         cursor = end

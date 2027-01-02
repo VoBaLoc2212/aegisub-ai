@@ -41,9 +41,9 @@ line. The accepted timestamp unit remains integer centiseconds.
   cursor order; add a trailing gap if needed. Thus emitted durations
   telescope to the dialogue duration. Preserve internal implicit gaps,
   explicit empty/whitespace rests, k and kf modes, CHECK flags, and the
-  existing ASS text escaping. Preserve the existing leading ASR
-  whitespace normalization for spoken tokens; keep authored
-  whitespace-only units.
+  existing ASS text escaping. Normalize leading ASR padding only when
+  it is absent from the supplied line text; preserve authored leading
+  whitespace and whitespace-only rests.
 - Ordinary export and the existing unaligned-word fallback serialize
   the line text without individual tags. Extend this fallback to empty
   word lists instead of dropping their text.
