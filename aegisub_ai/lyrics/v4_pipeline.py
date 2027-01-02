@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -138,52 +140,224 @@ def run_pipeline(run, args):
         raise
 
 
+def _reject_json_constant(value):
+    raise ValueError("Non-finite evaluation evidence")
+
+
+def _finite_json_float(value):
+    parsed = float(value)
+    if not math.isfinite(parsed):
+        raise ValueError("Non-finite evaluation evidence")
+    return parsed
+
+
+def _unique_json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate evaluation evidence key")
+        result[key] = value
+    return result
+
+
+def evidence_document(path):
+    """Parse and hash the same bytes; never coerce malformed evidence."""
+    raw = path.read_bytes()
+    doc = json.loads(raw, object_pairs_hook=_unique_json_object,
+                     parse_constant=_reject_json_constant, parse_float=_finite_json_float)
+    if not isinstance(doc, dict):
+        raise ValueError("Invalid evaluation evidence object")
+    return doc, {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
+
+
+def current_source_hashes(run):
+    # Reuse the exact evaluator identity contract without loading checkpoints,
+    # datasets, feature caches or running validation/test.
+    from .v4_eval import source_hashes
+    return source_hashes(run)
+
+
+def verify_recorded_artifact(state, name, identity):
+    recorded = state.get("artifacts", {})
+    if not isinstance(recorded, dict):
+        raise ValueError("Malformed evaluation artifact registry")
+    if name in recorded and recorded[name] != identity:
+        raise ValueError("Recorded evaluation artifact changed")
+
+
+def verified_validation(run, state, candidate):
+    lock, identity = evidence_document(run/"locked.json")
+    if "dataset_context" in lock:
+        raise ValueError("Explicit dataset candidates require direct v4_eval commands; pipeline auto-test disabled")
+    if (type(lock.get("schema")) is not int or lock["schema"] != 1
+            or lock.get("selected_on") != "validation"
+            or type(lock.get("eligible")) is not bool
+            or type(lock.get("diagnostic")) is not bool
+            or (lock["eligible"] and lock["diagnostic"])
+            or not isinstance(lock.get("selection"), dict)
+            or not isinstance(lock.get("model"), dict)):
+        raise ValueError("Malformed validation lock")
+    validation, validation_identity = evidence_document(run/"validation.json")
+    if ("dataset_context" in validation or validation.get("split") != "validation"
+            or lock.get("validation") != validation_identity["sha256"]
+            or lock.get("selection") != validation.get("selection")
+            or lock.get("model") != validation.get("calibrator")
+            or lock["eligible"] is not validation.get("eligible")
+            or lock["diagnostic"] is not validation.get("diagnostic")
+            or lock["eligible"] is not lock["selection"].get("eligible")):
+        raise ValueError("Validation lock and report differ")
+    hashes = current_source_hashes(run)
+    if (hashes.get("model") != candidate or lock.get("hashes") != hashes
+            or validation.get("hashes") != hashes
+            or validation.get("manifest") != hashes.get("manifest")):
+        raise ValueError("Validation candidate or source identities changed")
+    if ("validation_lock_sha256" in state
+            and state["validation_lock_sha256"] != identity["sha256"]):
+        raise ValueError("Recorded validation lock changed")
+    verify_recorded_artifact(state, "locked.json", identity)
+    verify_recorded_artifact(state, "validation.json", validation_identity)
+    return lock, identity
+
+
+def verify_test_report(summary, lock, lock_identity):
+    if (summary.get("split") != "test"
+            or summary.get("lock") != lock_identity["sha256"]
+            or summary.get("validation_eligible") is not lock["eligible"]
+            or summary.get("diagnostic_only") is not (not lock["eligible"])
+            or type(summary.get("release_eligible")) is not bool
+            or type(summary.get("relative_gate")) is not bool):
+        raise ValueError("Test report is missing verified linkage or flags")
+    # Recalculate the claimed gates from the cached aggregate counts only.
+    # No source test rows, labels, predictions or acoustic features are opened.
+    from .v4_eval import eligibility, aspirations, metrics
+    totals = summary.get("totals")
+    if not isinstance(totals, dict) or set(totals) != {"baseline", "v4"}:
+        raise ValueError("Test report is missing aggregate evidence")
+    required = {"errors", "chars", "check", "lines", "hit100", "units",
+                "unchecked_misses", "unchecked", "severe_unchecked"}
+    for counts in totals.values():
+        if (not isinstance(counts, dict) or not required <= counts.keys()
+                or any(type(counts[key]) is not int or counts[key] < 0 for key in required)
+                or any(counts[key] == 0 for key in ("chars", "lines", "units"))
+                or counts["check"] > counts["lines"]
+                or counts["hit100"] > counts["units"]
+                or counts["severe_unchecked"] > counts["lines"] - counts["check"]
+                or counts["unchecked_misses"] > counts["unchecked"]):
+            raise ValueError("Invalid aggregate test counts")
+    gates, relative = eligibility(totals["baseline"], totals["v4"])
+    goals = aspirations(totals["v4"])
+    expected_metrics = {key: metrics(value) for key, value in totals.items()}
+    for key, expected in (("gates", gates), ("aspirations", goals)):
+        actual = summary.get(key)
+        if (not isinstance(actual, dict) or set(actual) != set(expected)
+                or any(actual[name] is not value for name, value in expected.items())):
+            raise ValueError("Inconsistent test report gates")
+    if (summary["relative_gate"] is not relative
+            or summary.get("metrics") != expected_metrics
+            or summary["release_eligible"] is not bool(lock["eligible"] and relative and all(goals.values()))):
+        raise ValueError("Inconsistent test report release decision")
+
+
+def cached_test(run, state, lock, lock_identity):
+    reports = {}
+    for name in ("test.json", "test-summary.json"):
+        path = run/name
+        if path.exists():
+            doc, identity = evidence_document(path)
+            verify_recorded_artifact(state, name, identity)
+            verify_test_report(doc, lock, lock_identity)
+            reports[name] = doc
+        elif name in state.get("artifacts", {}):
+            raise ValueError("Recorded test report is missing")
+    if not reports:
+        raise ValueError("Verified test evidence is missing; automatic test retry disabled")
+    if len(reports) == 2 and reports["test.json"] != reports["test-summary.json"]:
+        raise ValueError("Conflicting cached test reports")
+    return next(iter(reports.values()))
+
+
 def evaluate(run,args,state=None):
     path=registry_path(run)
-    if not (run/"model.pt").is_file():
-        raise ValueError("No completed V4 candidate to evaluate")
-    candidate=sha256(run/"model.pt")
-    state=state or read(path)
     if state is None:
+        state=read(path)
+    if state is None:
+        # A mistyped/nonexistent run must not reserve its name. Existing
+        # registries still have their positive flag revoked below.
+        if not (run/"model.pt").is_file():
+            raise ValueError("No completed V4 candidate to evaluate")
         state={"version":1,"run":run.name,"created_utc":now(),"stage":"adopted",
-               "events":[],"candidate_sha256":candidate,"production_changed":False}
+               "events":[],"production_changed":False,"release_eligible":False}
         atomic_json(path,state,exclusive=True)
-    if state.get("candidate_sha256",candidate)!=candidate:
-        raise ValueError("Candidate changed after training")
+    # Revoke the previous positive registry flag before any verification or
+    # subprocess can fail. Preserve previously recorded artifact identities.
+    previously_eligible = state.get("release_eligible") is True
+    state["release_eligible"]=False
+    atomic_json(path,state)
     try:
-        if not (run/"locked.json").is_file():
+        if not (run/"model.pt").is_file():
+            raise ValueError("No completed V4 candidate to evaluate")
+        candidate=sha256(run/"model.pt")
+        if state.get("candidate_sha256",candidate)!=candidate:
+            raise ValueError("Candidate changed after training")
+        state["candidate_sha256"]=candidate
+        previously_tested = (
+            previously_eligible or "validation_lock_sha256" in state
+            or state.get("stage") in {"test","evaluated"}
+            or any(isinstance(event,dict) and event.get("stage") in {"test","evaluated"}
+                   for event in state.get("events", []))
+            or any(name in state.get("artifacts", {}) for name in
+                   ("locked.json","test.json","test-summary.json"))
+            or any((run/name).exists() for name in
+                   ("test.json","test-summary.json","test-exports","comparison.csv"))
+        )
+        fresh_validation=not (run/"locked.json").exists()
+        if fresh_validation:
+            if previously_tested or (run/"validation.json").exists():
+                raise ValueError("Prior validation/test evidence is missing; automatic recovery disabled")
             advance(path,state,"validation")
             cmd=["validation","--run",run]
             if args.diagnostic_failed_validation:
                 cmd.append("--diagnostic-failed-validation")
             call("aegisub_ai.lyrics.v4_eval",cmd)
-        lock=read(run/"locked.json")
-        if not isinstance(lock,dict):raise ValueError("Validation has not published a frozen lock")
-        if "dataset_context" in lock:
-            raise ValueError("Explicit dataset candidates require direct v4_eval commands; pipeline auto-test disabled")
-        eligible=lock_eligible(lock)
-        diagnostic=bool(lock.get("diagnostic") or lock.get("diagnostic_failed_validation"))
-        # Do not open the frozen test solely to search alternative settings.
-        if not eligible and not (args.diagnostic_failed_validation and diagnostic):
+        lock, lock_identity = verified_validation(run,state,candidate)
+        if not lock["eligible"] and not (args.diagnostic_failed_validation and lock["diagnostic"]):
             advance(path,state,"validation_rejected",candidate_sha256=candidate,
-                    validation_lock_sha256=sha256(run/"locked.json"))
+                    validation_lock_sha256=lock_identity["sha256"],release_eligible=False)
             return
-        if not (run/"test.json").is_file() and not (run/"test-summary.json").is_file():
-            advance(path,state,"test",validation_lock_sha256=sha256(run/"locked.json"))
+        if fresh_validation and not previously_tested:
+            # Only a new validation in this invocation can lead to a first
+            # test. Never infer that an absent report from an existing lock
+            # means the frozen test has not already been attempted.
+            if any((run/name).exists() for name in ("test.json","test-summary.json","test-exports","comparison.csv")):
+                raise ValueError("Unexpected test artifacts after fresh validation")
+            advance(path,state,"test",validation_lock_sha256=lock_identity["sha256"])
             cmd=["test","--run",run]
             if args.diagnostic_failed_validation:cmd.append("--diagnostic-failed-validation")
             call("aegisub_ai.lyrics.v4_eval",cmd)
-        if sha256(run/"model.pt")!=candidate:
-            raise ValueError("Candidate changed during evaluation")
-        if not (run/"test.json").is_file() and not (run/"test-summary.json").is_file():
-            raise ValueError("Test did not publish summary")
-        summary=read(run/"test.json") or read(run/"test-summary.json")
+        # Recheck sources and exact bytes after a possible first evaluation.
+        current_lock,current_identity=verified_validation(run,state,candidate)
+        if current_identity!=lock_identity or current_lock!=lock:
+            raise ValueError("Validation lock changed during evaluation")
+        summary=cached_test(run,state,lock,lock_identity)
+        recorded=artifacts(run)
+        if (recorded.get("model.pt", {}).get("sha256") != candidate
+                or recorded.get("locked.json") != lock_identity
+                or recorded.get("validation.json", {}).get("sha256") != lock["validation"]):
+            raise ValueError("Candidate or validation lock changed during evaluation")
+        # Do not publish a positive decision if the test report changed
+        # between parsing and artifact recording.
+        for name in ("model.pt", "locked.json", "validation.json", "test.json", "test-summary.json"):
+            verify_recorded_artifact(state, name, recorded.get(name))
+        verification_state={**state,"artifacts":recorded}
+        if cached_test(run,verification_state,lock,lock_identity)!=summary:
+            raise ValueError("Test report changed during evaluation")
+        state.pop("error", None)
         advance(path,state,"evaluated",candidate_sha256=candidate,
-                validation_lock_sha256=sha256(run/"locked.json"),artifacts=artifacts(run),
-                release_eligible=bool(summary.get("release_eligible",False)),
-                diagnostic_only=bool(summary.get("diagnostic_only",False)))
+                validation_lock_sha256=lock_identity["sha256"],artifacts=recorded,
+                release_eligible=summary["release_eligible"],
+                diagnostic_only=summary["diagnostic_only"])
     except BaseException as exc:
-        advance(path,state,"failed",error=type(exc).__name__)
+        advance(path,state,"failed",error=type(exc).__name__,release_eligible=False)
         raise
 
 
