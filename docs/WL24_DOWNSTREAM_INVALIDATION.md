@@ -103,3 +103,16 @@ synthetic CI. Re-run on exact integrated #196 head and verify no stale
 membership or executable proposals before #194. #198 must record both
 dated WL24 receipts, integration references, skipped checks and absent
 actual evidence.
+
+### Checkpoint 2 — integrated #196, 2027-01-02 12:16 ICT
+
+Rebased onto merged PR #221 (`5763e46611b1a00ada292976067233934d550cf4`).
+The committed #196 module was used, not a copied draft. Exact integrated
+synthetic core: 7 passed; 2 explicit skips because #194 has not landed.
+All 16 existing #128 proposal checks passed. Withdrawal, expiry, corrupted
+receipt, omitted binding, mismatched plan and replay cancelled bound mock
+proposals before use; no actual proposal or fit was executed. #194 must
+repeat both cross-checks after integrating its gate. The earlier #219
+preflight's legacy opt-out finding remains unresolved and real pilot
+remains blocked. No actual owner records, training, transmission or
+frozen payloads were accessed.
